@@ -57,8 +57,15 @@ export async function proxy(request: NextRequest) {
   const user = session.user as { role?: string; banned?: boolean }
   const role = user.role
 
-  // Authenticated user accessing landing or auth pages goes straight to /dashboard
-  if (pathname === "/" || pathname === "/sign-in" || pathname === "/sign-up") {
+  // Authenticated user accessing auth pages goes straight to /dashboard
+  const isAuthPath =
+    pathname === "/sign-in" ||
+    pathname === "/sign-up" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname === "/magic-link"
+
+  if (isAuthPath) {
     return NextResponse.redirect(new URL("/dashboard", request.url))
   }
 
