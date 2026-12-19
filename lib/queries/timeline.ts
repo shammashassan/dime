@@ -1,7 +1,8 @@
 import { cache } from "react"
-import { ObjectId } from "mongodb"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
+import { serializeData } from "@/lib/utils"
 import { getPreferences } from "@/lib/queries/preferences"
 import { getOrganizationSettings } from "@/lib/queries/organization"
 import { getCurrencyConverter } from "@/lib/currency"
@@ -22,7 +23,6 @@ import type {
   InvestmentTransaction,
   SharedSettlement,
   Asset,
-  AssetValuation,
   Wallet,
   Category,
   TimelineData,
@@ -37,24 +37,46 @@ export interface GetTimelineOptions {
   limit?: number
 }
 
-export const getTimelineData = cache(
-  async (userId: string, options: GetTimelineOptions = {}): Promise<TimelineData> => {
-    const scope = await getFinancialScope()
-    const scopeFilter = getScopeFilter(scope)
+async function fetchTimelineData(
+  userId: string,
+  orgId: string | null | undefined,
+  options: GetTimelineOptions
+): Promise<TimelineData> {
+  "use cache"
+  cacheTag(
+    `transactions-${userId}`,
+    `goals-${userId}`,
+    `loans-${userId}`,
+    `recurring-${userId}`,
+    `investments-${userId}`,
+    `shared-expenses-${userId}`,
+    `assets-${userId}`,
+    `wallets-${userId}`,
+    `categories-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
 
-    // Resolve base currency
-    let baseCurrency = "USD"
-    if (scope.isOrganization && scope.organizationId) {
-      const orgSettings = await getOrganizationSettings(scope.organizationId)
-      if (orgSettings?.baseCurrency) {
-        baseCurrency = orgSettings.baseCurrency
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
       }
-    } else {
-      const prefs = await getPreferences(userId)
-      if (prefs?.defaultCurrency) {
-        baseCurrency = prefs.defaultCurrency
-      }
+
+  // Resolve base currency
+  let baseCurrency = "USD"
+  if (orgId) {
+    const orgSettings = await getOrganizationSettings(orgId)
+    if (orgSettings?.baseCurrency) {
+      baseCurrency = orgSettings.baseCurrency
     }
+  } else {
+    const prefs = await getPreferences(userId)
+    if (prefs?.defaultCurrency) {
+      baseCurrency = prefs.defaultCurrency
+    }
+  }
 
     // Collections
     const [
@@ -259,11 +281,17 @@ export const getTimelineData = cache(
     const groups = groupEventsByDateBracket(filteredEvents)
     const stats = calculateTimelineStats(filteredEvents, baseCurrency)
 
-    return {
-      events: filteredEvents,
-      groups,
-      stats,
-      currency: baseCurrency,
-    }
+  return serializeData({
+    events: filteredEvents,
+    groups,
+    stats,
+    currency: baseCurrency,
+  })
+}
+
+export const getTimelineData = cache(
+  async (userId: string, options: GetTimelineOptions = {}): Promise<TimelineData> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchTimelineData(userId, scope.organizationId, options)
   }
 )

@@ -2,22 +2,21 @@
 
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getCollection } from "@/lib/db/collections"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { UserPreferences } from "@/lib/queries/preferences"
 
 export async function updatePreferences(input: Omit<UserPreferences, "userId">) {
   const session = await requireApprovedUser()
   const prefColl = await getCollection<UserPreferences>("preferences")
 
-  const updateData: Record<string, any> = {
+  const updateData: {
+    defaultCurrency: UserPreferences["defaultCurrency"]
+    dateFormat: UserPreferences["dateFormat"]
+    defaultWalletId?: string
+  } = {
     defaultCurrency: input.defaultCurrency,
     dateFormat: input.dateFormat,
-  }
-
-  if (input.defaultWalletId) {
-    updateData.defaultWalletId = input.defaultWalletId
-  } else {
-    updateData.defaultWalletId = null
+    ...(input.defaultWalletId ? { defaultWalletId: input.defaultWalletId } : {}),
   }
 
   await prefColl.updateOne(
@@ -26,8 +25,7 @@ export async function updatePreferences(input: Omit<UserPreferences, "userId">) 
     { upsert: true }
   )
 
-  updateTag("preferences")
-  updateTag("dashboard")
-  revalidatePath("/settings")
+  updateTag(`preferences-${session.user.id}`)
+  updateTag(`dashboard-${session.user.id}`)
   return { success: true }
 }

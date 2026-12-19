@@ -1,6 +1,6 @@
 "use client"
 
-import { Progress } from "@/components/ui/progress"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { NetWorthOverviewViewModel } from "@/types"
 import { formatCurrency, cn } from "@/lib/utils"
@@ -105,7 +105,7 @@ function RatioProgressRow({
         </span>
         <span className={cn("font-bold tabular-nums", textColorMap[color])}>{value}%</span>
       </div>
-      <Progress style={{ ['--progress-background' as any]: colorMap[color] }} value={value} className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-1.5"  />
+      <StatusProgress indicatorColor={colorMap[color]} value={value} className="h-1.5"  />
     </div>
   )
 }

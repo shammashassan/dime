@@ -11,7 +11,7 @@ export interface UserPreferences {
 
 async function fetchPreferences(userId: string): Promise<UserPreferences> {
   "use cache"
-  cacheTag("preferences", `preferences-${userId}`)
+  cacheTag(`preferences-${userId}`)
   cacheLife("hours")
 
   const prefColl = await getCollection<UserPreferences>("preferences")

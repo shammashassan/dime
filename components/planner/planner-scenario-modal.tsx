@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { InputGroup, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group"
 import { Sparkles, Loader2 } from "lucide-react"
@@ -61,8 +61,8 @@ export function PlannerScenarioModal({
       setDescription("")
       onOpenChange(false)
       onSavedSuccess()
-    } catch (err: any) {
-      toast.add({ title: err.message || "Failed to save scenario.", type: "error" })
+    } catch (err: unknown) {
+      toast.add({ title: (err as { message?: string })?.message || "Failed to save scenario.", type: "error" })
     } finally {
       setLoading(false)
     }
@@ -77,7 +77,7 @@ export function PlannerScenarioModal({
             Save Custom Scenario
           </DialogTitle>
           <DialogDescription>
-            Save your current slider adjustments as a reusable scenario (e.g., "Debt Rush", "Job Promotion").
+            Save your current slider adjustments as a reusable scenario (e.g., &quot;Debt Rush&quot;, &quot;Job Promotion&quot;).
           </DialogDescription>
         </DialogHeader>
 

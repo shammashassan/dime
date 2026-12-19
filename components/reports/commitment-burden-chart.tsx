@@ -74,7 +74,7 @@ export function CommitmentBurdenChart({
   return (
     <Card
       className={cn(
-        "@container/card bento-tile flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
         className
       )}
     >
@@ -85,7 +85,7 @@ export function CommitmentBurdenChart({
             commitment burden
           </span>
           {data.activeRulesCount > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
               {data.activeRulesCount} active
             </span>
           )}
@@ -134,11 +134,7 @@ export function CommitmentBurdenChart({
                         <Cell
                           key={entry.key}
                           fill={entry.color}
-                          style={{
-                            opacity: isHighlighted ? 1 : 0.35,
-                            transition: "opacity 0.2s ease-in-out",
-                            outline: "none",
-                          }}
+                          fillOpacity={isHighlighted ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                         />
                       )
                     })}
@@ -172,7 +168,7 @@ export function CommitmentBurdenChart({
                               <div className="flex items-center gap-1.5">
                                 <div
                                   className="size-2.5 shrink-0 rounded-[2px]"
-                                  style={{ backgroundColor: color }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                                 />
                                 <span className="text-muted-foreground font-medium">{label}</span>
                               </div>

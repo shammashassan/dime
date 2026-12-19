@@ -2,8 +2,8 @@
 
 import { InvestmentHolding } from "@/types"
 import { formatCurrency, cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -50,7 +50,7 @@ export function HoldingsList({ holdings, accountId, currency }: { holdings: Inve
             const linkHref = accountId ? `/investments/${accountId}/${holding.symbol}` : `/investments/${holding.walletId}/${holding.symbol}`
 
             return (
-              <TableRow key={`${holding.walletId}_${holding.symbol}`} className="group hover:bg-muted/40 transition-colors border-border/40">
+              <TableRow key={`${holding.walletId}_${holding.symbol}`} className="group hover:bg-muted/40 border-border/40">
                 <TableCell className="font-medium py-3">
                   <Link href={linkHref} className="flex items-center gap-3">
                     <div className="size-9 rounded-xl bg-primary/10 text-primary font-black text-xs flex items-center justify-center shrink-0 uppercase border border-primary/20">

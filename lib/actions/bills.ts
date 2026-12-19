@@ -4,7 +4,7 @@ import { requireApprovedUser } from "@/lib/auth-guard"
 import { getCollection } from "@/lib/db/collections"
 import { BillInstance, RecurringRule } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { createTransaction } from "./transactions"
 
@@ -55,12 +55,9 @@ export async function markBillAsPaid(billId: string, actualAmount: number, walle
     }
   )
 
-  updateTag("recurring")
-  updateTag("transactions")
-  revalidatePath("/recurring")
-  revalidatePath(`/recurring/${bill.ruleId}`)
-  revalidatePath("/transactions")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }
@@ -86,10 +83,8 @@ export async function deleteBillInstance(billId: string) {
 
   await billColl.deleteOne({ _id: new ObjectId(billId) })
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  revalidatePath(`/recurring/${bill.ruleId}`)
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }
@@ -113,10 +108,8 @@ export async function skipBillInstance(billId: string) {
     }
   )
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  revalidatePath(`/recurring/${bill.ruleId}`)
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }

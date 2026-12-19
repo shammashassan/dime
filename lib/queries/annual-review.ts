@@ -1,12 +1,14 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
+import { serializeData } from "@/lib/utils"
 import { getPreferences } from "./preferences"
-import { getAllWalletsIncludingArchived } from "./wallets"
-import { getCategories } from "./categories"
-import { getLoans } from "./loans"
-import { getAssetsAndValuationsForScope } from "./assets"
+import { fetchAllWalletsIncludingArchived } from "./wallets"
+import { fetchCategories } from "./categories"
+import { fetchLoans } from "./loans"
+import { fetchAssetsAndValuationsForScope } from "./assets"
 import {
   getWalletBalanceAt,
   getLoanBalanceAt,
@@ -32,9 +34,21 @@ import type {
   AnnualReviewData,
 } from "@/types"
 
-export const getAvailableYears = cache(async (_userId: string): Promise<number[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+function buildAnnualScopeFilter(userId: string, orgId?: string | null) {
+  return orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+}
+
+async function fetchAvailableYears(userId: string, orgId?: string | null): Promise<number[]> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  const filter = buildAnnualScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
 
   const distinctYears = await transactionsColl
@@ -55,62 +69,93 @@ export const getAvailableYears = cache(async (_userId: string): Promise<number[]
   yearsSet.add(currentYear - 1)
 
   return Array.from(yearsSet).sort((a, b) => b - a)
+}
+
+export const getAvailableYears = cache(async (userId: string): Promise<number[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchAvailableYears(userId, scope.organizationId)
 })
 
-export const getAvailableQuarters = cache(
-  async (_userId: string): Promise<{ year: number; quarter: 1 | 2 | 3 | 4; label: string }[]> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
+async function fetchAvailableQuarters(
+  userId: string,
+  orgId?: string | null
+): Promise<{ year: number; quarter: 1 | 2 | 3 | 4; label: string }[]> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
 
-    const distinctPeriods = await transactionsColl
-      .aggregate<{ _id: { year: number; month: number } }>([
-        { $match: filter },
-        {
-          $group: {
-            _id: {
-              year: { $year: "$date" },
-              month: { $month: "$date" },
-            },
+  const filter = buildAnnualScopeFilter(userId, orgId)
+  const transactionsColl = await getCollection<Transaction>("transactions")
+
+  const distinctPeriods = await transactionsColl
+    .aggregate<{ _id: { year: number; month: number } }>([
+      { $match: filter },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$date" },
+            month: { $month: "$date" },
           },
         },
-      ])
-      .toArray()
+      },
+    ])
+    .toArray()
 
-    const quartersSet = new Set<string>()
-    for (const item of distinctPeriods) {
-      if (item._id?.year && item._id?.month) {
-        const q = Math.ceil(item._id.month / 3)
-        quartersSet.add(`${item._id.year}-${q}`)
-      }
+  const quartersSet = new Set<string>()
+  for (const item of distinctPeriods) {
+    if (item._id?.year && item._id?.month) {
+      const q = Math.ceil(item._id.month / 3)
+      quartersSet.add(`${item._id.year}-${q}`)
     }
+  }
 
-    const now = new Date()
-    const currentYear = now.getFullYear()
-    const currentQuarter = Math.ceil((now.getMonth() + 1) / 3)
-    quartersSet.add(`${currentYear}-${currentQuarter}`)
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentQuarter = Math.ceil((now.getMonth() + 1) / 3)
+  quartersSet.add(`${currentYear}-${currentQuarter}`)
 
-    const sortedQuarters = Array.from(quartersSet).sort((a, b) => b.localeCompare(a))
+  const sortedQuarters = Array.from(quartersSet).sort((a, b) => b.localeCompare(a))
 
-    return sortedQuarters.map((key) => {
-      const [yStr, qStr] = key.split("-")
-      const year = parseInt(yStr, 10)
-      const quarter = parseInt(qStr, 10) as 1 | 2 | 3 | 4
-      return {
-        year,
-        quarter,
-        label: `Q${quarter} ${year}`,
-      }
-    })
+  return sortedQuarters.map((key) => {
+    const [yStr, qStr] = key.split("-")
+    const year = parseInt(yStr, 10)
+    const quarter = parseInt(qStr, 10) as 1 | 2 | 3 | 4
+    return {
+      year,
+      quarter,
+      label: `Q${quarter} ${year}`,
+    }
+  })
+}
+
+export const getAvailableQuarters = cache(
+  async (userId: string): Promise<{ year: number; quarter: 1 | 2 | 3 | 4; label: string }[]> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchAvailableQuarters(userId, scope.organizationId)
   }
 )
 
-export const getQuarterlyReviewData = cache(
-  async (userId: string, year: number, quarter: 1 | 2 | 3 | 4): Promise<QuarterlyReviewData> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const prefs = await getPreferences(userId)
-    const targetCurrency = prefs.defaultCurrency || "USD"
+async function fetchQuarterlyReviewData(
+  userId: string,
+  orgId: string | null | undefined,
+  year: number,
+  quarter: 1 | 2 | 3 | 4
+): Promise<QuarterlyReviewData> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `wallets-${userId}`,
+    `categories-${userId}`,
+    `loans-${userId}`,
+    `assets-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = buildAnnualScopeFilter(userId, orgId)
+  const prefs = await getPreferences(userId)
+  const targetCurrency = prefs.defaultCurrency || "USD"
 
     const { start: currentStart, end: currentEnd } = getQuarterDateRange(year, quarter)
     const prevQ = getPreviousQuarter(year, quarter)
@@ -124,12 +169,12 @@ export const getQuarterlyReviewData = cache(
       exchangeRates,
       availableQuarters,
     ] = await Promise.all([
-      getAllWalletsIncludingArchived(userId),
-      getCategories(userId),
-      getLoans(),
-      getAssetsAndValuationsForScope(),
+      fetchAllWalletsIncludingArchived(userId, orgId),
+      fetchCategories(userId, orgId),
+      fetchLoans(userId, orgId),
+      fetchAssetsAndValuationsForScope(userId, orgId),
       getExchangeRates(targetCurrency),
-      getAvailableQuarters(userId),
+      fetchAvailableQuarters(userId, orgId),
     ])
 
     const transactionsColl = await getCollection<Transaction>("transactions")
@@ -251,30 +296,50 @@ export const getQuarterlyReviewData = cache(
       exchangeRates,
     })
 
-    return {
-      period: "quarterly",
-      year,
-      quarter,
-      quarterLabel,
-      targetCurrency,
-      metrics,
-      previousQuarterMetrics,
-      monthlyBreakdown,
-      topCategories,
-      topExpenses: topTransactions.topExpenses,
-      topIncomes: topTransactions.topIncomes,
-      executiveBrief,
-      availableQuarters,
-    }
+  return serializeData({
+    period: "quarterly",
+    year,
+    quarter,
+    quarterLabel,
+    targetCurrency,
+    metrics,
+    previousQuarterMetrics,
+    monthlyBreakdown,
+    topCategories,
+    topExpenses: topTransactions.topExpenses,
+    topIncomes: topTransactions.topIncomes,
+    executiveBrief,
+    availableQuarters,
+  })
+}
+
+export const getQuarterlyReviewData = cache(
+  async (userId: string, year: number, quarter: 1 | 2 | 3 | 4): Promise<QuarterlyReviewData> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchQuarterlyReviewData(userId, scope.organizationId, year, quarter)
   }
 )
 
-export const getAnnualReviewData = cache(
-  async (userId: string, year: number): Promise<AnnualReviewData> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const prefs = await getPreferences(userId)
-    const targetCurrency = prefs.defaultCurrency || "USD"
+async function fetchAnnualReviewData(
+  userId: string,
+  orgId: string | null | undefined,
+  year: number
+): Promise<AnnualReviewData> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `wallets-${userId}`,
+    `categories-${userId}`,
+    `loans-${userId}`,
+    `assets-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = buildAnnualScopeFilter(userId, orgId)
+  const prefs = await getPreferences(userId)
+  const targetCurrency = prefs.defaultCurrency || "USD"
 
     const { start: currentStart, end: currentEnd } = getAnnualDateRange(year)
     const { start: prevStart, end: prevEnd } = getAnnualDateRange(year - 1)
@@ -287,12 +352,12 @@ export const getAnnualReviewData = cache(
       exchangeRates,
       availableYears,
     ] = await Promise.all([
-      getAllWalletsIncludingArchived(userId),
-      getCategories(userId),
-      getLoans(),
-      getAssetsAndValuationsForScope(),
+      fetchAllWalletsIncludingArchived(userId, orgId),
+      fetchCategories(userId, orgId),
+      fetchLoans(userId, orgId),
+      fetchAssetsAndValuationsForScope(userId, orgId),
       getExchangeRates(targetCurrency),
-      getAvailableYears(userId),
+      fetchAvailableYears(userId, orgId),
     ])
 
     const transactionsColl = await getCollection<Transaction>("transactions")
@@ -416,20 +481,26 @@ export const getAnnualReviewData = cache(
       exchangeRates,
     })
 
-    return {
-      period: "annual",
-      year,
-      yearLabel,
-      targetCurrency,
-      metrics,
-      previousYearMetrics,
-      monthlyBreakdown,
-      topCategories,
-      topExpenses: topTransactions.topExpenses,
-      topIncomes: topTransactions.topIncomes,
-      quarterlyBreakdown,
-      executiveBrief,
-      availableYears,
-    }
+  return serializeData({
+    period: "annual",
+    year,
+    yearLabel,
+    targetCurrency,
+    metrics,
+    previousYearMetrics,
+    monthlyBreakdown,
+    topCategories,
+    topExpenses: topTransactions.topExpenses,
+    topIncomes: topTransactions.topIncomes,
+    quarterlyBreakdown,
+    executiveBrief,
+    availableYears,
+  })
+}
+
+export const getAnnualReviewData = cache(
+  async (userId: string, year: number): Promise<AnnualReviewData> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchAnnualReviewData(userId, scope.organizationId, year)
   }
 )

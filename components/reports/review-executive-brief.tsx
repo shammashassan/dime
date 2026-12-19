@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Sparkles, Bot, CheckCircle2, AlertTriangle, Target } from "lucide-react"
 import type { MonthlyReviewSummaryBrief } from "@/types"
 

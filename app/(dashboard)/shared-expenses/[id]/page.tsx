@@ -1,81 +1,57 @@
+import type * as React from "react"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import SharedExpenseDetailLoading from "./loading"
+import { requirePageAuth } from "@/lib/auth-guard"
+import { getPrivateFinancialScope } from "@/lib/scope"
+import { getSharedExpenseDetails } from "@/lib/queries/shared-expenses"
+import { SharedExpenseDetails } from "@/components/shared-expenses/shared-expense-details"
 
 export const metadata: Metadata = {
   title: "Shared Expense Details",
   description: "Detailed breakdown of participant shares, payments, and settlements.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
-import { sharedExpensesCollection, sharedSettlementsCollection, contactsCollection, walletsCollection } from "@/lib/db/collections"
-import { SharedExpenseDetails } from "@/components/shared-expenses/shared-expense-details"
-import { ObjectId } from "mongodb"
 
-export default async function SharedExpenseDetailsPage({
+async function SharedExpenseDetailsPageContent({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  if (!ObjectId.isValid(id)) {
-    notFound()
-  }
-
-  const session = await requireApprovedUser()
-  const scope = await getFinancialScope()
-
-  const scopeFilter = getScopeFilter(scope)
-
-  const expense = await sharedExpensesCollection.findOne({
-    _id: new ObjectId(id),
-    ...scopeFilter,
-  })
-
-  if (!expense) {
-    notFound()
-  }
-
-  const participantIds = expense.participants.map((p) => p.participantId)
-
-  const [rawSettlements, rawContacts, rawWallets] = await Promise.all([
-    sharedSettlementsCollection
-      .find({
-        ...scopeFilter,
-        $or: [
-          { expenseId: id },
-          {
-            fromParticipantId: { $in: participantIds },
-            toParticipantId: { $in: participantIds },
-          },
-        ],
-      })
-      .sort({ settledAt: -1 })
-      .toArray(),
-    contactsCollection.find(scopeFilter).toArray(),
-    walletsCollection.find({ ...scopeFilter, isArchived: false }).toArray(),
+  const [session, scope] = await Promise.all([
+    requirePageAuth(),
+    getPrivateFinancialScope(),
   ])
 
-  const contacts = rawContacts.map((c) => ({
-    id: c._id.toString(),
-    name: c.name,
-  }))
+  const details = await getSharedExpenseDetails({
+    userId: session.user.id,
+    expenseId: id,
+    organizationId: scope.organizationId,
+  })
 
-  const wallets = rawWallets.map((w) => ({
-    id: w._id.toString(),
-    name: w.name,
-    currency: w.currency || "INR",
-    balanceCents: w.balance ?? 0,
-  }))
+  if (!details) {
+    notFound()
+  }
 
   return (
     <SharedExpenseDetails
-      expense={JSON.parse(JSON.stringify(expense))}
-      settlements={JSON.parse(JSON.stringify(rawSettlements))}
+      expense={details.expense}
+      settlements={details.settlements}
       currentUserId={session.user.id}
       currentUserName={session.user.name}
-      contacts={contacts}
-      wallets={wallets}
+      contacts={details.contacts}
+      wallets={details.wallets}
     />
+  )
+}
+
+export default function SharedExpenseDetailsPage(
+  props: React.ComponentProps<typeof SharedExpenseDetailsPageContent>
+) {
+  return (
+    <Suspense fallback={<SharedExpenseDetailLoading />}>
+      <SharedExpenseDetailsPageContent {...props} />
+    </Suspense>
   )
 }

@@ -7,7 +7,7 @@ import { AddTransactionDialog } from "./add-transaction-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TransactionForm } from "./transaction-form"
 import { Category, Wallet, Transaction } from "@/types"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Download, ArrowLeftRight, FileSpreadsheet } from "lucide-react"
 import { formatDate } from "@/lib/utils"
 import { CSVImportModal } from "./csv-import-modal"
@@ -123,7 +123,7 @@ export function TransactionsView({
     downloadCSV(headers, rows, `dime_transactions_expanded_${new Date().toISOString().split("T")[0]}.csv`)
   }
 
-  const downloadCSV = (headers: string[], rows: any[][], filename: string) => {
+  const downloadCSV = (headers: string[], rows: (string | number | boolean | null | undefined)[][], filename: string) => {
     const csvContent =
       "data:text/csv;charset=utf-8," +
       [headers.join(","), ...rows.map((r) => r.map((field) => `"${field}"`).join(","))].join("\n")

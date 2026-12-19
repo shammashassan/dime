@@ -1,24 +1,37 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
+import { Filter } from "mongodb"
 import { getCollection } from "@/lib/db/collections"
-import { getAllWalletsIncludingArchived } from "./wallets"
-import { getCategories } from "./categories"
-import { getActiveBudgets } from "./budgets"
+import { fetchAllWalletsIncludingArchived } from "./wallets"
+import { fetchCategories } from "./categories"
+import { fetchActiveBudgets } from "./budgets"
 import { getPreferences } from "./preferences"
 import { getCurrencyConverter } from "@/lib/currency"
-import { getLoans, getActiveBaseCurrency } from "./loans"
-import { getAssetsAndValuationsForScope } from "./assets"
-import { getActiveRecurringRules } from "./recurring"
+import { fetchLoans, fetchActiveBaseCurrency } from "./loans"
+import { fetchAssetsAndValuationsForScope } from "./assets"
+import { fetchActiveRecurringRules } from "./recurring"
 import { calculateNetWorthHistory } from "@/lib/calculations/net-worth"
 import { Transaction, Category, LoanRepayment, Goal, Loan } from "@/types"
 import { subDays, subMonths, eachDayOfInterval, startOfMonth, startOfDay } from "date-fns"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { expandTransactions } from "@/lib/calculations/split-utils"
 
+function buildReportScopeFilter(userId: string, orgId?: string | null) {
+  return orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+}
 
 // 1. Income vs Expense Trend: Area (dual-line) - 3 / 6 / 12 months
-export const getIncomeExpenseTrend = cache(async (userId: string, monthsCount: number = 6) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchIncomeExpenseTrend(userId: string, orgId: string | null | undefined, monthsCount: number) {
+  "use cache"
+  cacheTag(`dashboard-${userId}`, `transactions-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const filter = buildReportScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
   const now = new Date()
   
@@ -75,17 +88,28 @@ export const getIncomeExpenseTrend = cache(async (userId: string, monthsCount: n
       income: monthlyData[key].income / 100, // Convert cents to standard units
       expense: monthlyData[key].expense / 100,
     }))
+}
+
+export const getIncomeExpenseTrend = cache(async (userId: string, monthsCount: number = 6) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchIncomeExpenseTrend(userId, scope.organizationId, monthsCount)
 })
 
 // 1b. Daily Income vs Expense Trend for Dashboard (last 90 days)
-export const getDailyIncomeExpenseTrend = cache(async (
+async function fetchDailyIncomeExpenseTrend(
   userId: string,
-  daysCount: number = 90,
-  startDateParam?: Date,
-  endDateParam?: Date
-) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+  orgId: string | null | undefined,
+  daysCount: number,
+  startDateIso?: string,
+  endDateIso?: string
+) {
+  "use cache"
+  cacheTag(`dashboard-${userId}`, `transactions-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const startDateParam = startDateIso ? new Date(startDateIso) : undefined
+  const endDateParam = endDateIso ? new Date(endDateIso) : undefined
+  const filter = buildReportScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
   const now = new Date()
   
@@ -149,14 +173,40 @@ export const getDailyIncomeExpenseTrend = cache(async (
       income: dailyData[key].income / 100, // Convert cents to standard units
       expense: dailyData[key].expense / 100,
     }))
+}
+
+export const getDailyIncomeExpenseTrend = cache(async (
+  userId: string,
+  daysCount: number = 90,
+  startDateParam?: Date,
+  endDateParam?: Date
+) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchDailyIncomeExpenseTrend(
+    userId,
+    scope.organizationId,
+    daysCount,
+    startDateParam?.toISOString(),
+    endDateParam?.toISOString()
+  )
 })
 
 // 2. Category Breakdown: Pie - Current month / custom range
-export const getCategoryBreakdown = cache(async (userId: string, start?: Date, end?: Date) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchCategoryBreakdown(
+  userId: string,
+  orgId: string | null | undefined,
+  startIso?: string,
+  endIso?: string
+) {
+  "use cache"
+  cacheTag(`dashboard-${userId}`, `transactions-${userId}`, `categories-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const start = startIso ? new Date(startIso) : undefined
+  const end = endIso ? new Date(endIso) : undefined
+  const filter = buildReportScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
-  const categories = await getCategories(userId)
+  const categories = await fetchCategories(userId, orgId)
 
   const now = new Date()
   const startDate = start 
@@ -205,12 +255,20 @@ export const getCategoryBreakdown = cache(async (userId: string, start?: Date, e
     ...item,
     value: item.value / 100, // Convert cents to standard units
   }))
+}
+
+export const getCategoryBreakdown = cache(async (userId: string, start?: Date, end?: Date) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchCategoryBreakdown(userId, scope.organizationId, start?.toISOString(), end?.toISOString())
 })
 
 // 3. Spending by Day of Week: Bar - Last 30 days
-export const getSpendingByDayOfWeek = cache(async (userId: string) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchSpendingByDayOfWeek(userId: string, orgId?: string | null) {
+  "use cache"
+  cacheTag(`dashboard-${userId}`, `transactions-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const filter = buildReportScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
   const now = new Date()
   const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 30, 0, 0, 0, 0))
@@ -241,19 +299,34 @@ export const getSpendingByDayOfWeek = cache(async (userId: string) => {
     day: item.day,
     amount: item.amount / 100,
   }))
+}
+
+export const getSpendingByDayOfWeek = cache(async (userId: string) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchSpendingByDayOfWeek(userId, scope.organizationId)
 })
 
 // 4. Wallet Balance History: Multi-line - 3 / 6 / 12 months
 // Upgraded to calculate true Net Worth history (Assets, Liabilities, Net Worth)
-export const getWalletBalanceHistory = cache(async (userId: string, monthsCount: number = 6) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchWalletBalanceHistory(userId: string, orgId: string | null | undefined, monthsCount: number) {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `net-worth-${userId}`,
+    `wallets-${userId}`,
+    `loans-${userId}`,
+    `assets-${userId}`,
+    `transactions-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = buildReportScopeFilter(userId, orgId)
 
   const [wallets, loans, { assets, valuations }, baseCurrency] = await Promise.all([
-    getAllWalletsIncludingArchived(userId),
-    getLoans(),
-    getAssetsAndValuationsForScope(),
-    getActiveBaseCurrency(),
+    fetchAllWalletsIncludingArchived(userId, orgId),
+    fetchLoans(userId, orgId),
+    fetchAssetsAndValuationsForScope(userId, orgId),
+    fetchActiveBaseCurrency(userId, orgId),
   ])
 
   const loanIds = loans.map((l) => l._id.toString())
@@ -300,12 +373,20 @@ export const getWalletBalanceHistory = cache(async (userId: string, monthsCount:
     totalAssets: pt.totalAssets / 100,
     totalLiabilities: pt.totalLiabilities / 100,
   }))
+}
+
+export const getWalletBalanceHistory = cache(async (userId: string, monthsCount: number = 6) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchWalletBalanceHistory(userId, scope.organizationId, monthsCount)
 })
 
 // 5. Monthly Net Savings: Pos/neg bar - Configurable monthsCount
-export const getMonthlyNetSavings = cache(async (userId: string, monthsCount: number = 6) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchMonthlyNetSavings(userId: string, orgId: string | null | undefined, monthsCount: number) {
+  "use cache"
+  cacheTag(`dashboard-${userId}`, `transactions-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const filter = buildReportScopeFilter(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
   const now = new Date()
   const count = Math.max(1, monthsCount)
@@ -358,15 +439,29 @@ export const getMonthlyNetSavings = cache(async (userId: string, monthsCount: nu
         savings,
       }
     })
+}
+
+export const getMonthlyNetSavings = cache(async (userId: string, monthsCount: number = 6) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchMonthlyNetSavings(userId, scope.organizationId, monthsCount)
 })
 
 // 6. Budget Performance: Grouped bar - Current period
-export const getBudgetPerformance = cache(async (userId: string) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
-  const activeBudgets = await getActiveBudgets(userId)
+async function fetchBudgetPerformance(userId: string, orgId?: string | null) {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `budgets-${userId}`,
+    `transactions-${userId}`,
+    `categories-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = buildReportScopeFilter(userId, orgId)
+  const activeBudgets = await fetchActiveBudgets(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
-  const categories = await getCategories(userId)
+  const categories = await fetchCategories(userId, orgId)
 
   const prefs = await getPreferences(userId)
   const targetCurrency = prefs.defaultCurrency || "USD"
@@ -384,21 +479,17 @@ export const getBudgetPerformance = cache(async (userId: string) => {
       const start = budget.startDate
 
       // Find transactions in the category under the budget's duration
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const query: any = {
+      const query: Filter<Transaction> = {
         ...filter,
         $or: [
           { categoryId: budget.categoryId },
           { "splits.categoryId": budget.categoryId }
         ],
         type: { $in: ["expense", "transfer"] },
-        date: { $gte: start },
-      }
-      if (budget.endDate) {
-        query.date.$lte = budget.endDate
-      }
-      if (budget.walletId) {
-        query.walletId = budget.walletId
+        date: budget.endDate
+          ? { $gte: start, $lte: budget.endDate }
+          : { $gte: start },
+        ...(budget.walletId ? { walletId: budget.walletId } : {}),
       }
 
       const txs = await transactionsColl.find(query).toArray()
@@ -432,19 +523,35 @@ export const getBudgetPerformance = cache(async (userId: string) => {
   )
 
   return performanceData
+}
+
+export const getBudgetPerformance = cache(async (userId: string) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchBudgetPerformance(userId, scope.organizationId)
 })
 
 // 7. Commitment Burden: Fixed (Recurring) vs Discretionary Expenses
-export const getCommitmentBurden = cache(async (
+async function fetchCommitmentBurden(
   userId: string,
-  monthsCount: number = 6,
-  startDateParam?: Date,
-  endDateParam?: Date
-) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+  orgId: string | null | undefined,
+  monthsCount: number,
+  startDateIso?: string,
+  endDateIso?: string
+) {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `recurring-${userId}`,
+    `transactions-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const startDateParam = startDateIso ? new Date(startDateIso) : undefined
+  const endDateParam = endDateIso ? new Date(endDateIso) : undefined
+  const filter = buildReportScopeFilter(userId, orgId)
   const [recurringRules, transactionsColl, prefs] = await Promise.all([
-    getActiveRecurringRules(userId),
+    fetchActiveRecurringRules(userId, orgId),
     getCollection<Transaction>("transactions"),
     getPreferences(userId),
   ])
@@ -538,17 +645,45 @@ export const getCommitmentBurden = cache(async (
     activeRulesCount: recurringRules.filter(r => r.type === "expense").length,
     recurringItems,
   }
-})
+}
 
-// 8. Capital Allocation: Goals Contributions & Debt Payoffs
-export const getCapitalAllocation = cache(async (
+export const getCommitmentBurden = cache(async (
   userId: string,
   monthsCount: number = 6,
   startDateParam?: Date,
   endDateParam?: Date
 ) => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+  const scope = await getPrivateFinancialScope()
+  return fetchCommitmentBurden(
+    userId,
+    scope.organizationId,
+    monthsCount,
+    startDateParam?.toISOString(),
+    endDateParam?.toISOString()
+  )
+})
+
+// 8. Capital Allocation: Goals Contributions & Debt Payoffs
+async function fetchCapitalAllocation(
+  userId: string,
+  orgId: string | null | undefined,
+  monthsCount: number,
+  startDateIso?: string,
+  endDateIso?: string
+) {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `goals-${userId}`,
+    `loans-${userId}`,
+    `transactions-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const startDateParam = startDateIso ? new Date(startDateIso) : undefined
+  const endDateParam = endDateIso ? new Date(endDateIso) : undefined
+  const filter = buildReportScopeFilter(userId, orgId)
   const [goalsColl, loansColl, repaymentsColl, transactionsColl, prefs] = await Promise.all([
     getCollection<Goal>("goals"),
     getCollection<Loan>("loans"),
@@ -641,4 +776,20 @@ export const getCapitalAllocation = cache(async (
     totalDebt,
     totalAllocated: totalGoals + totalDebt,
   }
+}
+
+export const getCapitalAllocation = cache(async (
+  userId: string,
+  monthsCount: number = 6,
+  startDateParam?: Date,
+  endDateParam?: Date
+) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchCapitalAllocation(
+    userId,
+    scope.organizationId,
+    monthsCount,
+    startDateParam?.toISOString(),
+    endDateParam?.toISOString()
+  )
 })

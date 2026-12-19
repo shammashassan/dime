@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import { PillarScore, PillarId, HealthTier } from "@/types"
-import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusProgress } from "@/components/shared/status-progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Item, ItemMedia, ItemGroup } from "@/components/ui/item"
 import { cn } from "cn"
 import {
@@ -109,9 +109,9 @@ export function PillarsBreakdown({ pillars, onOpenSimulator }: PillarsBreakdownP
                       <span className="text-muted-foreground text-[10px] font-normal">/ {pillar.maxScore} pts</span>
                     </span>
                   </div>
-                  <Progress style={{ ['--progress-background' as any]: conf.indicatorColor }}
+                  <StatusProgress indicatorColor={conf.indicatorColor}
                     value={progressPct}
-                    className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-1.5 rounded-full"
+                    className="h-1.5 rounded-full"
                    />
                 </div>
 

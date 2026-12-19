@@ -8,20 +8,20 @@ import { useRouter } from "next/navigation"
 import { Wallet, Contact, Loan } from "@/types"
 import { createLoan, updateLoan } from "@/lib/actions/loans"
 import { ContactDialog } from "@/components/contacts/contact-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/shared/responsive-dialog"
-import { CalendarIcon, Loader2, Plus, Users, HandCoins, Mail, Phone, Percent, Info, ArrowUpRight, ArrowDownLeft } from "lucide-react"
+import { CalendarIcon, Loader2, Plus, Users, HandCoins, Mail, Phone, Info, ArrowUpRight, ArrowDownLeft } from "lucide-react"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
-import { cn, formatCurrency } from "@/lib/utils"
+import { cn, formatCurrency, getErrorMessage } from "@/lib/utils"
+import { LoanInput } from "@/lib/schemas/loan.schema"
 
 const clientLoanSchema = z.object({
   type: z.enum(["lent", "borrowed"]),
@@ -30,8 +30,8 @@ const clientLoanSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive"),
   interestRate: z.coerce.number().nonnegative("Interest rate cannot be negative").optional(),
   walletId: z.string().min(1, "Wallet is required"),
-  date: z.coerce.date(),
-  dueDate: z.coerce.date().optional().nullable(),
+  date: z.date(),
+  dueDate: z.date().optional().nullable(),
   notes: z.string().optional(),
   status: z.enum(["active", "partially_repaid", "fully_repaid", "overdue", "cancelled"]).default("active"),
   reminder_7d: z.boolean().default(true),
@@ -41,6 +41,7 @@ const clientLoanSchema = z.object({
 })
 
 type ClientLoanInput = z.infer<typeof clientLoanSchema>
+type ClientLoanFormInput = z.input<typeof clientLoanSchema>
 
 interface LoanDialogProps {
   wallets: Wallet[]
@@ -106,17 +107,14 @@ export function LoanDialog({
     watch,
     setValue,
     formState: { errors },
-  } = useForm<any>({
+  } = useForm<ClientLoanFormInput, unknown, ClientLoanInput>({
     resolver: zodResolver(clientLoanSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientLoanFormInput,
   })
 
-  const selectedType = watch("type")
   const selectedWalletId = watch("walletId")
   const selectedWallet = wallets.find((w) => w._id.toString() === selectedWalletId)
-  const selectedDate = watch("date")
   const selectedDueDate = watch("dueDate")
-  const selectedContactName = watch("personName")
 
   // Reset form when dialog opens/closes or initialLoan changes
   useEffect(() => {
@@ -152,7 +150,7 @@ export function LoanDialog({
     if (data.reminder_1d) reminderSchedule.push(1)
     if (data.reminder_0d) reminderSchedule.push(0)
 
-    const payload = {
+    const payload: LoanInput = {
       type: data.type,
       contactId: data.contactId || undefined,
       personName: data.personName,
@@ -172,9 +170,9 @@ export function LoanDialog({
       try {
         let result
         if (isEditing && initialLoan) {
-          result = await updateLoan(initialLoan._id.toString(), payload as any)
+          result = await updateLoan(initialLoan._id.toString(), payload)
         } else {
-          result = await createLoan(payload as any)
+          result = await createLoan(payload)
         }
 
         if (result && !result.success) {
@@ -194,8 +192,8 @@ export function LoanDialog({
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Recording loan...",
       success: isEditing ? "Loan updated successfully" : "Loan recorded successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to save loan. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to save loan. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -281,7 +279,15 @@ export function LoanDialog({
                     setValue("contactId", contactId)
                     setCurrentContacts((prev) => [
                       ...prev,
-                      { _id: contactId, name: contactName } as any
+                      {
+                        _id: contactId as unknown as import("mongodb").ObjectId,
+                        userId: "",
+                        organizationId: null,
+                        name: contactName,
+                        createdAt: new Date(),
+                        updatedAt: new Date(),
+                        version: 1,
+                      },
                     ])
                     toast.add({ title: `Selected newly created contact: ${contactName}`, type: "success" })
                   }}
@@ -350,7 +356,7 @@ export function LoanDialog({
                               }}
                             >
                               <Plus className="mr-1.5 size-3.5" />
-                              Use custom name "{searchQuery}"
+                              Use custom name &quot;{searchQuery}&quot;
                             </Button>
                           </CommandEmpty>
                           {currentContacts.length > 0 && (
@@ -384,7 +390,7 @@ export function LoanDialog({
                   </Popover>
                 )}
               />
-              {errors.personName && <FieldError>{(errors.personName as any).message}</FieldError>}
+              {errors.personName && <FieldError>{errors.personName?.message}</FieldError>}
             </Field>
 
             {/* Wallet Selection */}
@@ -408,7 +414,7 @@ export function LoanDialog({
                   </Select>
                 )}
               />
-              {errors.walletId && <FieldError>{(errors.walletId as any).message}</FieldError>}
+              {errors.walletId && <FieldError>{errors.walletId?.message}</FieldError>}
             </Field>
           </FieldGroup>
 
@@ -425,7 +431,7 @@ export function LoanDialog({
                   {...register("amount")}
                 />
               </InputGroup>
-              {errors.amount && <FieldError>{(errors.amount as any).message}</FieldError>}
+              {errors.amount && <FieldError>{errors.amount?.message}</FieldError>}
             </Field>
 
             {/* Interest Rate */}
@@ -451,7 +457,7 @@ export function LoanDialog({
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">%</span>
               </InputGroup>
-              {errors.interestRate && <FieldError>{(errors.interestRate as any).message}</FieldError>}
+              {errors.interestRate && <FieldError>{errors.interestRate?.message}</FieldError>}
             </Field>
           </div>
 
@@ -484,7 +490,7 @@ export function LoanDialog({
                   </Popover>
                 )}
               />
-              {errors.date && <FieldError>{(errors.date as any).message}</FieldError>}
+              {errors.date && <FieldError>{errors.date?.message}</FieldError>}
             </Field>
 
             {/* Due Date */}
@@ -528,7 +534,7 @@ export function LoanDialog({
                   </Popover>
                 )}
               />
-              {errors.dueDate && <FieldError>{(errors.dueDate as any).message}</FieldError>}
+              {errors.dueDate && <FieldError>{errors.dueDate?.message}</FieldError>}
             </Field>
           </div>
 
@@ -603,7 +609,7 @@ export function LoanDialog({
                   </Select>
                 )}
               />
-              {errors.status && <FieldError>{(errors.status as any).message}</FieldError>}
+              {errors.status && <FieldError>{errors.status?.message}</FieldError>}
             </Field>
           )}
 
@@ -617,7 +623,7 @@ export function LoanDialog({
                 {...register("notes")}
               />
             </InputGroup>
-            {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+            {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
           </Field>
 
           {/* Submit */}

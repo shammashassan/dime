@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -138,8 +138,8 @@ export function SettleUpDialog({
 
       onOpenChange(false)
       router.refresh()
-    } catch (err: any) {
-      setError(err.message || "Failed to record settlement")
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message || "Failed to record settlement")
     } finally {
       setLoading(false)
     }

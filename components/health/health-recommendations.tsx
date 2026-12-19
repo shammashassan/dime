@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { HealthRecommendation, PillarId } from "@/types"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Item,
@@ -75,8 +75,10 @@ export function HealthRecommendations({ recommendations }: HealthRecommendations
 
                 return (
                   <Item key={rec.id} className="p-2.5 hover:bg-muted/40 transition-colors rounded-xl border-transparent group cursor-pointer" render={<Link href={rec.actionUrl || "/health"} className="flex items-start gap-3 min-w-0 w-full" />}>
-                      <ItemMedia className={cn("size-8 rounded-lg border shrink-0 mt-0.5", iconColor)}>
-                        <Icon className="size-4" />
+                      <ItemMedia>
+                        <div className={cn("size-8 rounded-lg border shrink-0 mt-0.5 flex items-center justify-center", iconColor)}>
+                          <Icon className="size-4" />
+                        </div>
                       </ItemMedia>
                       <ItemContent className="min-w-0 flex-1 flex flex-col gap-1">
                         {/* Title and Potential Points Badge */}

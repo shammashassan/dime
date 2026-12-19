@@ -46,6 +46,10 @@ export function PriceHistoryChart({
   holding,
 }: PriceHistoryChartProps) {
   const [metricMode, setMetricMode] = React.useState<MetricMode>("price")
+  const [chartKey, setChartKey] = React.useState(0)
+  React.useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
 
   // Current stats derived from holding
   const currentQuantity = holding?.quantity ?? 0
@@ -273,7 +277,7 @@ export function PriceHistoryChart({
         </div>
 
         {/* Mode switcher capsule pill */}
-        <Tabs value={metricMode} onValueChange={(v) => { if (v) setMetricMode(v as any) }}>
+        <Tabs value={metricMode} onValueChange={(v) => { if (v) setMetricMode(v as typeof metricMode) }}>
           <TabsList className="h-6 p-0.5 rounded-lg gap-0.5">
             <TabsTrigger value="price" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
               Market Price
@@ -387,64 +391,74 @@ export function PriceHistoryChart({
         {/* Clean Official AreaChart with h-35 matching InvestmentPerformanceCard */}
         <div className="min-h-35 flex items-center justify-center pt-1">
           {trajectoryData.length > 0 ? (
-            <ChartContainer config={chartConfig} className="aspect-auto h-35 w-full">
-              <AreaChart
-                data={trajectoryData}
-                margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="fill_price" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-price)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-price)" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="fill_value" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-value)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-value)" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="fill_gain" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-gain)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-gain)" stopOpacity={0.1} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} />
-                <YAxis hide domain={["auto", "auto"]} />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  fontSize={10}
-                  tickFormatter={(value) => {
-                    const date = new Date(value)
-                    return date.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  }}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(value) => {
-                        return new Date(String(value)).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })
-                      }}
-                      indicator="dot"
-                    />
-                  }
-                />
-                <Area
-                  dataKey={metricMode}
-                  type="monotone"
-                  fill={`url(#fill_${metricMode})`}
-                  stroke={`var(--color-${metricMode})`}
-                />
-              </AreaChart>
-            </ChartContainer>
+            chartKey > 0 ? (
+              <ChartContainer config={chartConfig} className="aspect-auto h-35 w-full">
+                <AreaChart
+                  key={`${metricMode}-${chartKey}`}
+                  data={trajectoryData}
+                  margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="fill_price" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-price)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-price)" stopOpacity={0.1} />
+                    </linearGradient>
+                    <linearGradient id="fill_value" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-value)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-value)" stopOpacity={0.1} />
+                    </linearGradient>
+                    <linearGradient id="fill_gain" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-gain)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-gain)" stopOpacity={0.1} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} />
+                  <YAxis hide domain={["auto", "auto"]} />
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    fontSize={10}
+                    tickFormatter={(value) => {
+                      const date = new Date(value)
+                      return date.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    }}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={
+                      <ChartTooltipContent
+                        labelFormatter={(value) => {
+                          return new Date(String(value)).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })
+                        }}
+                        indicator="dot"
+                      />
+                    }
+                  />
+                  <Area
+                    key={`${metricMode}-${chartKey}`}
+                    dataKey={metricMode}
+                    type="monotone"
+                    fill={`url(#fill_${metricMode})`}
+                    stroke={`var(--color-${metricMode})`}
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationBegin={150}
+                    animationEasing="ease-out"
+                  />
+                </AreaChart>
+              </ChartContainer>
+            ) : (
+              <div className="h-35 w-full" />
+            )
           ) : (
             <div className="text-xs text-muted-foreground text-center py-6">
               No historical price or transaction data recorded yet.

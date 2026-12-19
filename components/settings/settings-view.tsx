@@ -1,15 +1,16 @@
 "use client"
 
-import { useState, useEffect, useTransition, useRef, useCallback } from "react"
+import { useState, useEffect, useTransition, useCallback } from "react"
 import { useSession, authClient } from "@/lib/auth-client"
 import { updatePreferences } from "@/lib/actions/preferences"
 import { getUserInvitationsAction } from "@/lib/actions/organization"
 import { toast } from "@/components/ui/toast"
 import { deleteUserAccount, getUserExportData } from "@/lib/actions/user"
 import { UserPreferences } from "@/lib/queries/preferences"
+import { getErrorMessage } from "@/lib/utils"
 import { Wallet, Category, Budget } from "@/types"
 import { AutomationRulesSettings } from "@/components/settings/automation-rules"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -35,9 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
-import { useGSAP } from "@gsap/react"
-import gsap from "gsap"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   User,
   Shield,
@@ -45,7 +44,6 @@ import {
   Database,
   Loader2,
   Key,
-  Smartphone,
   Copy,
   Check,
   Trash2,
@@ -74,7 +72,6 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
   const user = sessionData?.user
   const [activeTab, setActiveTab] = useState("profile")
   const [isPending, startTransition] = useTransition()
-  const contentRef = useRef<HTMLDivElement>(null)
 
   // Invitations state
   interface UserInvitation {
@@ -165,20 +162,6 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     }
   }
 
-  // GSAP animation on tab change
-  useGSAP(
-    () => {
-      if (contentRef.current) {
-        gsap.fromTo(
-          contentRef.current.querySelectorAll('[data-slot="tabs-content"]'),
-          { opacity: 0, y: 15 },
-          { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", stagger: 0.1 }
-        )
-      }
-    },
-    { dependencies: [activeTab] }
-  )
-
   // ----------------------------------------------------
   // PROFILE TAB STATE & ACTIONS
   // ----------------------------------------------------
@@ -230,8 +213,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(updatePromise, {
       loading: "Saving profile changes...",
       success: "Profile updated successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to update profile"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to update profile")
         setProfileError(errMsg)
         return errMsg
       },
@@ -241,9 +224,15 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
   // ----------------------------------------------------
   // SECURITY STATE & MUTATIONS (Passkeys, 2FA, Sessions)
   // ----------------------------------------------------
-  const [sessions, setSessions] = useState<any[]>([])
-  const [passkeys, setPasskeys] = useState<any[]>([])
-  const [accounts, setAccounts] = useState<any[]>([])
+  const [sessions, setSessions] = useState<
+    NonNullable<Awaited<ReturnType<typeof authClient.listSessions>>["data"]>
+  >([])
+  const [passkeys, setPasskeys] = useState<
+    NonNullable<Awaited<ReturnType<typeof authClient.passkey.listUserPasskeys>>["data"]>
+  >([])
+  const [accounts, setAccounts] = useState<
+    NonNullable<Awaited<ReturnType<typeof authClient.listAccounts>>["data"]>
+  >([])
   const [securityLoading, setSecurityLoading] = useState(false)
 
   // 2FA Enrollment States
@@ -297,7 +286,7 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     }
   }, [activeTab])
 
-  const hasCredentials = accounts.some((acc) => acc.providerId === "credential")
+  const hasCredentials = accounts.some((acc: { providerId: string }) => acc.providerId === "credential")
 
   // Change Password Action
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -335,8 +324,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(changePromise, {
       loading: "Updating password...",
       success: "Password updated successfully. Other sessions revoked.",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to change password"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to change password")
         setPasswordError(errMsg)
         return errMsg
       },
@@ -371,8 +360,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(registerPromise, {
       loading: "Registering passkey...",
       success: "Passkey registered successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to register passkey"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to register passkey")
         setPasskeyError(errMsg)
         return errMsg
       },
@@ -445,8 +434,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(setupPromise, {
       loading: "Generating 2FA setup credentials...",
       success: "Scan QR code to verify setup",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to generate 2FA credentials"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to generate 2FA credentials")
         setTotpVerifyError(errMsg)
         return errMsg
       },
@@ -481,8 +470,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(verifyPromise, {
       loading: "Verifying code...",
       success: "Two-Factor Authentication activated successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Invalid verification code"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Invalid verification code")
         setTotpVerifyError(errMsg)
         return errMsg
       },
@@ -527,8 +516,8 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
     toast.promise(disablePromise, {
       loading: "Deactivating 2FA...",
       success: "Two-Factor Authentication deactivated",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to disable 2FA"
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to disable 2FA")
         setDisableError(errMsg)
         return errMsg
       },
@@ -668,11 +657,14 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
       const headersList = ["ID", "Type", "Amount", "Category", "Wallet", "Date", "Description", "Recurring"]
       const csvRows = [headersList.join(",")]
 
-      txs.forEach((tx: any) => {
-        const categoryName = (data.categories.find((c: any) => c._id === tx.categoryId) as any)?.name || "Uncategorized"
-        const walletName = (data.wallets.find((w: any) => w._id === tx.walletId) as any)?.name || "Unknown"
+      const catMap = new Map(data.categories.map((c) => [String(c._id), c.name]))
+      const walletMap = new Map(data.wallets.map((w) => [String(w._id), w.name]))
+
+      txs.forEach((tx) => {
+        const categoryName = (tx.categoryId && catMap.get(String(tx.categoryId))) || "Uncategorized"
+        const walletName = (tx.walletId && walletMap.get(String(tx.walletId))) || "Unknown"
         const amount = (tx.amount / 100).toFixed(2)
-        const dateStr = tx.date.split("T")[0]
+        const dateStr = typeof tx.date === "string" ? tx.date.split("T")[0] : new Date(tx.date).toISOString().split("T")[0]
         const desc = tx.description ? `"${tx.description.replace(/"/g, '""')}"` : ""
 
         csvRows.push([
@@ -707,6 +699,7 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
         try {
           await deleteUserAccount()
           await authClient.signOut()
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
           window.location.href = "/sign-up"
           resolve(true)
         } catch (err) {
@@ -738,7 +731,7 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
   }
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto" ref={contentRef}>
+    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3.5">
         <div className="p-3.5 bg-primary/10 text-primary rounded-2xl shadow-xs shrink-0">
@@ -961,7 +954,7 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
               <CardContent className="space-y-4">
                 {passkeys.length > 0 ? (
                   <div className="space-y-2">
-                    {passkeys.map((pk) => (
+                    {passkeys.map((pk: { id: string; name?: string; deviceType?: string; createdAt?: Date | string }) => (
                       <div
                         key={pk.id}
                         className="flex items-center justify-between p-3 border border-border/40 rounded-xl bg-muted/10"
@@ -1117,7 +1110,7 @@ export function SettingsView({ preferences: initialPreferences, wallets, categor
                 )}
               </CardHeader>
               <CardContent className="space-y-3">
-                {sessions.map((s) => {
+                {sessions.map((s: { id: string; token: string; userAgent?: string | null; ipAddress?: string | null; createdAt?: Date | string; updatedAt?: Date | string }) => {
                   const isCurrent = s.token === sessionData?.session?.token
                   return (
                     <div

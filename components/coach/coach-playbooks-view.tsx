@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { cn, formatCurrency } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import {
   Select,
   SelectContent,
@@ -11,8 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { CoachStrategyCard } from "./coach-strategy-card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Empty, EmptyTitle, EmptyDescription, EmptyMedia } from "@/components/ui/empty"
 import {
   TrendingDown,
@@ -104,7 +104,7 @@ export function CoachPlaybooksView({
       {debtComparison &&
         debtComparison.totalDebtCents > 0 &&
         (activeTab === "all" || activeTab === "debt") && (
-          <div className="rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/5 via-card to-card shadow-xs p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-primary/20 bg-linear-to-r from-primary/5 via-card to-card shadow-xs p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
               <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
                 <TrendingDown className="size-4" />

@@ -1,10 +1,12 @@
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Investments",
   description: "Monitor investment portfolios, asset allocations, capital gains, and performance.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import {
   getPortfolioHoldings,
   getAllInvestmentTransactions,
@@ -13,7 +15,7 @@ import {
 } from "@/lib/queries/investments"
 import { getCollection } from "@/lib/db/collections"
 import { Wallet } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { getActiveBaseCurrency } from "@/lib/queries/loans"
 import { getCurrencyConverter } from "@/lib/currency"
 import { buildPortfolioViewModel, buildAccountViewModel } from "@/lib/calculations/investments"
@@ -21,9 +23,9 @@ import { InvestmentsView } from "@/components/investments/investments-view"
 import { serializeData } from "@/lib/utils"
 
 
-export default async function InvestmentsPage() {
-  const session = await requireApprovedUser()
-  const scope = await getFinancialScope()
+async function InvestmentsPageContent() {
+  const session = await requirePageAuth()
+  const scope = await getPrivateFinancialScope()
 
   const [
     holdings,
@@ -62,7 +64,7 @@ export default async function InvestmentsPage() {
   })
 
   // Merge transactions without duplicates
-  const txMap = new Map<string, any>()
+  const txMap = new Map<string, (typeof allTransactions)[number] | (typeof dividendTransactions)[number]>()
   for (const t of allTransactions) txMap.set(t._id.toString(), t)
   for (const t of dividendTransactions) txMap.set(t._id.toString(), t)
   const mergedTransactions = Array.from(txMap.values())
@@ -89,5 +91,14 @@ export default async function InvestmentsPage() {
       currency={baseCurrency}
       watchlists={serialized.watchlists}
     />
+  )
+}
+
+
+export default function InvestmentsPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <InvestmentsPageContent />
+    </Suspense>
   )
 }

@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpRight } from "lucide-react"
-import { Card } from "@/components/ui/card"
+import { Folders } from "lucide-react"
+import { Card, CardHeader, CardTitle, CardAction, CardContent, CardFooter } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   ChartContainer,
@@ -106,32 +106,32 @@ export function CategoryBreakdown({
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            category breakdown
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Folders className="size-4 text-amber-500" />
+            <span className="text-muted-foreground">Category Breakdown</span>
           </span>
-          <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
-            This month
-          </span>
-        </div>
-        <Link
-          href="/reports"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View report</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <Link
+            href="/reports"
+            className="text-xs text-primary/70 hover:text-primary hover:underline"
+          >
+            View report →
+          </Link>
+        </CardAction>
+      </CardHeader>
 
-      {/* Main Center Donut - Vertically centered with ample headroom to prevent top clipping */}
-      <div className="px-3 pt-2 pb-1 flex-1 flex flex-col items-center justify-center min-h-[140px]">
+      {/* Main Center Donut */}
+      <CardContent className="flex-1 flex flex-col items-center justify-center min-h-[140px] px-3 pt-2 pb-1">
         {activeData.length > 0 ? (
           <ChartContainer
             config={chartConfig}
@@ -158,11 +158,7 @@ export function CategoryBreakdown({
                   <Cell
                     key={entry.category}
                     fill={entry.color}
-                    style={{
-                      opacity: activeIndex === undefined || activeIndex === index ? 1 : 0.35,
-                      transition: "opacity 0.2s ease-in-out",
-                      outline: "none",
-                    }}
+                    fillOpacity={activeIndex === undefined || activeIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                   />
                 ))}
                 <Label
@@ -209,7 +205,7 @@ export function CategoryBreakdown({
                         <>
                           <div
                             className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                            style={{ backgroundColor: color }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                           />
                           <div className="flex flex-1 justify-between items-center leading-none gap-2">
                             <span className="text-muted-foreground font-medium">{categoryName}:</span>
@@ -230,31 +226,33 @@ export function CategoryBreakdown({
             No expenses recorded this month.
           </div>
         )}
-      </div>
+      </CardContent>
 
-      {/* shadcn ScrollArea for Legend Row - Identical to Financial Health Card with bidirectional hover highlighting */}
+      {/* Legend Row in CardFooter */}
       {activeData.length > 0 && (
-        <ScrollArea className="max-h-[56px] w-full border-t border-border/30 bg-muted/5 px-3 py-2">
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-            {activeData.map((entry, index) => (
-              <div
-                key={entry.category}
-                className={cn(
-                  "flex items-center gap-1.5 text-xs transition-opacity cursor-default",
-                  activeIndex !== undefined && activeIndex !== index ? "opacity-30" : "opacity-100"
-                )}
-                onMouseEnter={() => setActiveIndex(index)}
-                onMouseLeave={() => setActiveIndex(undefined)}
-              >
-                <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
-                <span className="font-bold text-foreground">{entry.category}</span>
-                <span className="text-[10px] font-extrabold text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded-full border border-border/30">
-                  {entry.percentage < 1 && entry.percentage > 0 ? "<1%" : `${Math.round(entry.percentage)}%`}
-                </span>
-              </div>
-            ))}
-          </div>
-        </ScrollArea>
+        <CardFooter className="p-0 border-t border-border/30 bg-muted/5">
+          <ScrollArea className="max-h-[56px] w-full px-3 py-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+              {activeData.map((entry, index) => (
+                <div
+                  key={entry.category}
+                  className={cn(
+                    "flex items-center gap-1.5 text-xs transition-opacity cursor-default",
+                    activeIndex !== undefined && activeIndex !== index ? "opacity-30" : "opacity-100"
+                  )}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseLeave={() => setActiveIndex(undefined)}
+                >
+                  <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */} />
+                  <span className="font-bold text-foreground">{entry.category}</span>
+                  <span className="text-[10px] font-extrabold text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded-full border border-border/30">
+                    {entry.percentage < 1 && entry.percentage > 0 ? "<1%" : `${Math.round(entry.percentage)}%`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </CardFooter>
       )}
     </Card>
   )

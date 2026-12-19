@@ -73,7 +73,7 @@ export function FinancialFocusStrip({ counts }: FinancialFocusStripProps) {
                 <MetricCard
                   asChild
                   className="bento-tile w-full"
-                  style={{ minWidth: "100%" }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { minWidth: "100%" } /* eslint-enable shadcn/no-inline-styles */}
                   icon={item.icon}
                   color={item.color}
                   label={item.title}

@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { addAssetValuation } from "@/lib/actions/assets"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -19,12 +19,13 @@ import { cn } from "cn"
 
 const formSchema = z.object({
   assetId: z.string().min(1, "Asset ID is required"),
-  date: z.coerce.date(),
+  date: z.date(),
   value: z.coerce.number().nonnegative("Value cannot be negative"),
   notes: z.string().optional(),
 })
 
 type FormInput = z.infer<typeof formSchema>
+type FormInputRaw = z.input<typeof formSchema>
 
 interface ValuationDialogProps {
   assetId: string
@@ -67,9 +68,9 @@ export function ValuationDialog({
     control,
     reset,
     formState: { errors },
-  } = useForm<any>({
+  } = useForm<FormInputRaw, unknown, FormInput>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: defaultValues as FormInputRaw,
   })
 
   useEffect(() => {
@@ -77,6 +78,7 @@ export function ValuationDialog({
       reset(defaultValues)
       setError(null)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [open, assetId, reset])
 
   const onSubmit = async (data: FormInput) => {
@@ -169,7 +171,7 @@ export function ValuationDialog({
                   </Popover>
                 )}
               />
-              {errors.date && <FieldError>{(errors.date as any).message}</FieldError>}
+              {errors.date && <FieldError>{errors.date?.message}</FieldError>}
             </Field>
 
             {/* New Value */}
@@ -185,7 +187,7 @@ export function ValuationDialog({
                   {...register("value")}
                 />
               </InputGroup>
-              {errors.value && <FieldError>{(errors.value as any).message}</FieldError>}
+              {errors.value && <FieldError>{errors.value?.message}</FieldError>}
             </Field>
 
             {/* Notes */}
@@ -198,7 +200,7 @@ export function ValuationDialog({
                 className="flex min-h-[70px] w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 {...register("notes")}
               />
-              {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+              {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
             </Field>
 
           </FieldGroup>

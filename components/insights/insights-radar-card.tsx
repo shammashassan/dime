@@ -2,7 +2,7 @@
 
 import React from "react"
 import type { SpendingInsight, InsightSeverity } from "@/types"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ShieldAlert, CheckCircle2, Flame, ArrowUpRight } from "lucide-react"
 import { cn } from "cn"
 import Link from "next/link"
@@ -93,7 +93,7 @@ export function InsightsRadarCard({ insights }: InsightsRadarCardProps) {
                 <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
                   <div
                     className={cn("h-full rounded-full transition-all duration-500", conf.barColor)}
-                    style={{ width: `${pct}%` }}
+                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { width: `${pct}%` } /* eslint-enable shadcn/no-inline-styles */}
                   />
                 </div>
               </div>

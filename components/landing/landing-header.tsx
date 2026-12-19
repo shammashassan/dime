@@ -8,7 +8,7 @@ import { Menu, X } from "lucide-react"
 import { LogoMark } from "@/components/brand/logo-mark"
 import { authClient } from "@/lib/auth-client"
 import { ModeToggle } from "@/components/layout/mode-toggle"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "cn"
 
 export function LandingHeader({ startAnimation }: { startAnimation: boolean }) {
@@ -63,8 +63,7 @@ export function LandingHeader({ startAnimation }: { startAnimation: boolean }) {
     <header className="fixed top-0 left-0 right-0 z-50">
       <div
         ref={headerRef}
-        style={{ opacity: 0 }}
-        className={`mx-auto max-w-6xl mt-4 px-6 py-3 transition-[max-width,padding,background-color,border-color] duration-300 border ${mobileMenuOpen
+        className={`opacity-0 mx-auto max-w-6xl mt-4 px-6 py-3 transition-[max-width,padding,background-color,border-color] duration-300 border ${mobileMenuOpen
           ? "rounded-3xl bg-background/95 border-border/40 shadow-2xl backdrop-blur-xl"
           : isScrolled
             ? "rounded-full bg-background/80 border-border/40 shadow-lg backdrop-blur-md max-w-4xl"

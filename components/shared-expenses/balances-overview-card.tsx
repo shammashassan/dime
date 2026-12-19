@@ -3,8 +3,8 @@
 import { useState } from "react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Item,
   ItemMedia,
@@ -57,7 +57,7 @@ export function BalancesOverviewCard({
 
         {/* View Toggle */}
         <div className="flex items-center self-start sm:self-auto shrink-0">
-          <Tabs value={currentMode} onValueChange={(v) => { if (v) setCurrentMode(v as any) }}>
+          <Tabs value={currentMode} onValueChange={(v) => { if (v) setCurrentMode(v as typeof currentMode) }}>
             <TabsList>
               <TabsTrigger value="simplified">
                 Simplified ({simplifiedTransfers.length})

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Reports & Analytics",
   description: "Analyze your income, expenses, cash flow trends, category breakdowns, and spending heatmaps.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import {
   getIncomeExpenseTrend,
   getDailyIncomeExpenseTrend,
@@ -40,27 +40,42 @@ import { unstable_rethrow } from "next/navigation"
 import { BarChart3 } from "lucide-react"
 
 
-export default async function ReportsPage({
+type ReportsSearchParams = Promise<{
+  tab?: string
+  month?: string
+  year?: string
+  quarter?: string
+  monthsCount?: string
+  categoryFrom?: string
+  categoryTo?: string
+  metric?: "expense" | "income" | "net" | "count"
+  timeframe?: string
+  walletId?: string
+  categoryId?: string
+}>
+
+export default function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    tab?: string
-    month?: string
-    year?: string
-    quarter?: string
-    monthsCount?: string
-    categoryFrom?: string
-    categoryTo?: string
-    metric?: "expense" | "income" | "net" | "count"
-    timeframe?: string
-    walletId?: string
-    categoryId?: string
-  }>
+  searchParams: ReportsSearchParams
 }) {
-  const session = await requireApprovedUser()
-  const userId = session.user.id
+  return (
+    <Suspense fallback={<ReportsSkeleton />}>
+      <ReportsContent searchParams={searchParams} />
+    </Suspense>
+  )
+}
 
-  const params = await searchParams
+async function ReportsContent({
+  searchParams,
+}: {
+  searchParams: ReportsSearchParams
+}) {
+  const [session, params] = await Promise.all([
+    requirePageAuth(),
+    searchParams,
+  ])
+  const userId = session.user.id
   const activeTab =
     params.tab === "review"
       ? "review"

@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2 } from "lucide-react"
@@ -15,10 +15,22 @@ export function TwoFactorForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const getRedirectTarget = () => {
+    if (typeof window === "undefined") return "/dashboard"
+    const params = new URLSearchParams(window.location.search)
+    const target = params.get("callbackURL") || params.get("callbackUrl")
+    if (target && target.startsWith("/") && !target.startsWith("//")) {
+      return target
+    }
+    return "/dashboard"
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
+
+    const redirectUrl = getRedirectTarget()
 
     try {
       if (isBackup) {
@@ -28,7 +40,7 @@ export function TwoFactorForm() {
         if (resError) {
           setError(resError?.message || "Invalid backup code")
         } else if (data) {
-          window.location.href = "/"
+          window.location.href = redirectUrl
         }
       } else {
         const { data, error: resError } = await authClient.twoFactor.verifyTotp({
@@ -38,11 +50,11 @@ export function TwoFactorForm() {
         if (resError) {
           setError(resError?.message || "Invalid two-factor code")
         } else if (data) {
-          window.location.href = "/"
+          window.location.href = redirectUrl
         }
       }
-    } catch (err: any) {
-      setError(err?.message || "An unexpected error occurred")
+    } catch (err: unknown) {
+      setError((err as Error)?.message || "An unexpected error occurred")
     } finally {
       setLoading(false)
     }

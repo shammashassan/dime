@@ -9,7 +9,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet"
 import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { formatCurrency } from "@/lib/utils"
 import {
   SlidersHorizontal,
@@ -92,7 +92,7 @@ export function CoachSimulatorSheet({
 
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
           {/* ── Impact Comparison Card ── */}
-          <div className="rounded-2xl border border-border/40 bg-gradient-to-b from-primary/5 to-muted/20 p-4 flex flex-col gap-3">
+          <div className="rounded-2xl border border-border/40 bg-linear-to-b from-primary/5 to-muted/20 p-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-4">
               {/* Runway Impact */}
               <div className="flex flex-col gap-0.5">

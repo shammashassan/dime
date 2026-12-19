@@ -67,7 +67,7 @@ export function TimelineStatsBanner({ stats }: TimelineStatsBannerProps) {
           label={card.label}
           value={card.value}
           subtext={card.subtext}
-          style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(33.33% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((1064px-100%)*9999),calc(33.33%-1rem))]"
         />
       ))}
     </div>

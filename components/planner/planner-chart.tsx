@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -21,6 +21,10 @@ const chartConfig = {
 
 export function PlannerChart({ points, currency, horizonMonths }: PlannerChartProps) {
   const [metricMode, setMetricMode] = useState<"netWorth" | "liquidCash">("netWorth")
+  const [chartKey, setChartKey] = useState(0)
+  useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
 
   const chartData = points.map((p) => ({
     date: p.dateStr,
@@ -44,11 +48,11 @@ export function PlannerChart({ points, currency, horizonMonths }: PlannerChartPr
         </div>
 
         <Tabs value={metricMode} onValueChange={(v) => { if (v) setMetricMode(v as "netWorth" | "liquidCash") }}>
-          <TabsList className="h-6 p-0.5 rounded-lg gap-0.5">
-            <TabsTrigger value="netWorth" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
+          <TabsList>
+            <TabsTrigger value="netWorth">
               Net Worth
             </TabsTrigger>
-            <TabsTrigger value="liquidCash" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
+            <TabsTrigger value="liquidCash">
               Liquid Cash
             </TabsTrigger>
           </TabsList>
@@ -86,72 +90,90 @@ export function PlannerChart({ points, currency, horizonMonths }: PlannerChartPr
 
         <div className="flex-1 min-h-56 flex items-center justify-center pt-1">
           {chartData.length > 0 ? (
-            <ChartContainer config={chartConfig} className="aspect-auto h-56 w-full">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="fill_planner_simulated" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-simulated)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-simulated)" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="fill_planner_baseline" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-baseline)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="var(--color-baseline)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} />
-                <YAxis
-                  hide
-                  domain={["auto", "auto"]}
-                />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  minTickGap={32}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      indicator="dot"
-                      formatter={(value, name) => {
-                        const isSimulated = name === "simulated"
-                        const dotColor = isSimulated ? "var(--color-simulated)" : "var(--color-baseline)"
-                        return (
-                          <div className="flex flex-1 justify-between items-center leading-none gap-4">
-                            <div className="flex items-center gap-1.5">
-                              <div
-                                className="h-2.5 w-2.5 shrink-0 rounded-xs"
-                                style={{ backgroundColor: dotColor }}
-                              />
-                              <span className="text-muted-foreground font-medium">
-                                {isSimulated ? "Simulated" : "Baseline"}
+            chartKey > 0 ? (
+              <ChartContainer config={chartConfig} className="aspect-auto h-56 w-full">
+                <AreaChart
+                  key={`${metricMode}-${chartKey}`}
+                  data={chartData}
+                  margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="fill_planner_simulated" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-simulated)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-simulated)" stopOpacity={0.1} />
+                    </linearGradient>
+                    <linearGradient id="fill_planner_baseline" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-baseline)" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="var(--color-baseline)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} />
+                  <YAxis
+                    hide
+                    domain={["auto", "auto"]}
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    minTickGap={32}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={
+                      <ChartTooltipContent
+                        indicator="dot"
+                        formatter={(value, name) => {
+                          const isSimulated = name === "simulated"
+                          const dotColor = isSimulated ? "var(--color-simulated)" : "var(--color-baseline)"
+                          return (
+                            <div className="flex flex-1 justify-between items-center leading-none gap-4">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: dotColor } /* eslint-enable shadcn/no-inline-styles */}
+                                />
+                                <span className="text-muted-foreground font-medium">
+                                  {isSimulated ? "Simulated" : "Baseline"}
+                                </span>
+                              </div>
+                              <span className="font-mono font-bold text-foreground">
+                                {formatCurrency(Number(value), currency)}
                               </span>
                             </div>
-                            <span className="font-mono font-bold text-foreground">
-                              {formatCurrency(Number(value), currency)}
-                            </span>
-                          </div>
-                        )
-                      }}
-                    />
-                  }
-                />
-                <Area
-                  dataKey="baseline"
-                  type="monotone"
-                  stroke="var(--color-baseline)"
-                  fill="url(#fill_planner_baseline)"
-                />
-                <Area
-                  dataKey="simulated"
-                  type="monotone"
-                  stroke="var(--color-simulated)"
-                  fill="url(#fill_planner_simulated)"
-                />
-              </AreaChart>
-            </ChartContainer>
+                          )
+                        }}
+                      />
+                    }
+                  />
+                  <Area
+                    key={`baseline-${metricMode}-${chartKey}`}
+                    dataKey="baseline"
+                    type="monotone"
+                    stroke="var(--color-baseline)"
+                    fill="url(#fill_planner_baseline)"
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationBegin={150}
+                    animationEasing="ease-out"
+                  />
+                  <Area
+                    key={`simulated-${metricMode}-${chartKey}`}
+                    dataKey="simulated"
+                    type="monotone"
+                    stroke="var(--color-simulated)"
+                    fill="url(#fill_planner_simulated)"
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationBegin={150}
+                    animationEasing="ease-out"
+                  />
+                </AreaChart>
+              </ChartContainer>
+            ) : (
+              <div className="h-56 w-full" />
+            )
           ) : (
             <div className="text-xs text-muted-foreground text-center py-6">
               No forecast data available.

@@ -1,15 +1,17 @@
 "use client"
 
+import Link from "next/link"
+
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Budget, Category, Wallet, BudgetTemplate, TemplateRecommendation } from "@/types"
 import { BudgetWithSpending } from "@/lib/queries/budgets"
 import { BudgetTemplatesDialog } from "./budget-templates-dialog"
 import { deleteBudget } from "@/lib/actions/budgets"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/shared/responsive-dialog"
 import {
   Empty,
@@ -80,18 +82,18 @@ interface MetricCardProps {
 
 function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: MetricCardProps) {
   return (
-    <Card className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px]", className)} style={style}>
-      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` }} />
-      <CardContent className="relative p-4 flex items-center gap-3">
-        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: color + "18", color }}>
+    <div className={cn("group relative bg-card text-card-foreground rounded-2xl ring-1 ring-foreground/10 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px]", className)} style={style}>
+      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */} />
+      <div className="relative p-4 flex items-center gap-3">
+        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}>
           <Icon className="size-[18px]" />
         </div>
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80 truncate">{label}</p>
           <p className={cn("text-xl font-black tabular-nums leading-tight truncate", valueClassName)}>{value}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
@@ -104,8 +106,6 @@ function BudgetCard({
   onEdit: () => void
   onDelete: () => void
 }) {
-  const router = useRouter()
-
   const percent = b.amount > 0 ? (b.spent / b.amount) * 100 : 0
   const remaining = Math.max(b.amount - b.spent, 0)
   const isOverBudget = percent >= 100
@@ -116,10 +116,14 @@ function BudgetCard({
   return (
     <Card
       className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer"
-      onClick={() => router.push(`/budgets/${b._id.toString()}`)}
     >
+      <Link
+        href={`/budgets/${b._id.toString()}`}
+        aria-label={`View ${b.name}`}
+        className="absolute inset-0 z-0"
+      />
       {/* Top accent */}
-      <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: b.categoryColor }} />
+      <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: b.categoryColor } /* eslint-enable shadcn/no-inline-styles */} />
 
       {/* ── Header ── */}
       <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
@@ -127,7 +131,7 @@ function BudgetCard({
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div
             className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-            style={{ backgroundColor: b.categoryColor + "18", color: b.categoryColor }}
+            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: b.categoryColor + "18", color: b.categoryColor } /* eslint-enable shadcn/no-inline-styles */}
           >
             <PiggyBank className="size-4" />
           </div>
@@ -142,7 +146,7 @@ function BudgetCard({
             </div>
             <div className="flex flex-wrap items-center gap-1 mt-1.5 w-full pr-2">
               <Badge variant="outline" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4 max-w-[120px] truncate shrink-0"
-                style={{ backgroundColor: b.categoryColor + "15", color: b.categoryColor, borderColor: b.categoryColor + "30" }}>
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: b.categoryColor + "15", color: b.categoryColor, borderColor: b.categoryColor + "30" } /* eslint-enable shadcn/no-inline-styles */}>
                 {b.categoryName}
               </Badge>
               {b.walletName && (
@@ -222,9 +226,9 @@ function BudgetCard({
 
         {/* Progress bar */}
         <div>
-          <Progress style={{ ['--progress-background' as any]: barColor }}
+          <StatusProgress indicatorColor={barColor}
             value={Math.min(percent, 100)}
-            className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+            className="h-2 bg-muted/60"
            />
           <div className="flex justify-between text-[9px] font-medium text-muted-foreground mt-1">
             <span className="text-foreground/60">{formatCurrency(remaining, b.currency)} remaining</span>
@@ -371,16 +375,16 @@ export function BudgetsView({
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={PiggyBank} color="#6366f1" label="Total Budgeted" value={formatCurrency(metrics.totalBudgeted, wallets[0]?.currency || "USD")} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={ArrowDownRight} color="#f43f5e" label="Total Spent" value={formatCurrency(metrics.totalSpent, wallets[0]?.currency || "USD")} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={WalletIcon} color="#10b981" label="Remaining" value={formatCurrency(Math.max(0, metrics.totalBudgeted - metrics.totalSpent), wallets[0]?.currency || "USD")} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={ShieldAlert} color="#f59e0b" label="Over Budget" value={metrics.overBudgetCount} valueClassName={metrics.overBudgetCount > 0 ? "text-amber-500" : ""} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={PiggyBank} color="#6366f1" label="Total Budgeted" value={formatCurrency(metrics.totalBudgeted, wallets[0]?.currency || "USD")} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={ArrowDownRight} color="#f43f5e" label="Total Spent" value={formatCurrency(metrics.totalSpent, wallets[0]?.currency || "USD")} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={WalletIcon} color="#10b981" label="Remaining" value={formatCurrency(Math.max(0, metrics.totalBudgeted - metrics.totalSpent), wallets[0]?.currency || "USD")} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={ShieldAlert} color="#f59e0b" label="Over Budget" value={metrics.overBudgetCount} valueClassName={metrics.overBudgetCount > 0 ? "text-amber-500" : ""} />
       </div>
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         {/* Desktop Filter (visible on sm and larger screens) */}
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="all">
                 All ({tabCounts.all})

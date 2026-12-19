@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { ArrowUpDown, ArrowUp, ArrowDown, Download, FileSpreadsheet } from "lucide-react"
 import { formatCurrency, cn } from "@/lib/utils"
 
@@ -119,7 +119,7 @@ export function MonthlySummaryTable({ data, currency, className }: MonthlySummar
   return (
     <Card
       className={cn(
-        "bento-tile flex flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -130,7 +130,7 @@ export function MonthlySummaryTable({ data, currency, className }: MonthlySummar
             historical // ledger
           </span>
           {data.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
               {data.length}m
             </span>
           )}

@@ -5,19 +5,17 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { Cell, Pie, PieChart, Bar, BarChart, XAxis, YAxis, CartesianGrid } from "recharts"
+import { Cell, Pie, PieChart, Bar, BarChart, XAxis } from "recharts"
 import {
   Item,
   ItemMedia,
@@ -192,8 +190,8 @@ export function SharedExpenseDetails({
       await deleteSharedExpenseAction(expense._id.toString())
       toast.add({ title: "Shared expense deleted", type: "success" })
       router.push("/shared-expenses")
-    } catch (err: any) {
-      toast.add({ title: err.message || "Failed to delete shared expense", type: "error" })
+    } catch (err: unknown) {
+      toast.add({ title: (err as { message?: string })?.message || "Failed to delete shared expense", type: "error" })
     } finally {
       setIsDeleting(false)
     }
@@ -285,21 +283,21 @@ export function SharedExpenseDetails({
       {/* ── Metric Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Receipt}
           color="#6366f1"
           label="Total Expense"
           value={formatCurrency(expense.totalAmount, expense.currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={User}
           color="#3b82f6"
           label="Paid Upfront By"
           value={payerName}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={userNetCents >= 0 ? ArrowUpRight : ArrowDownLeft}
           color={accentColor}
           label="Your Net Position"
@@ -307,7 +305,7 @@ export function SharedExpenseDetails({
           valueClassName={userNetCents >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={CheckCircle2}
           color="#10b981"
           label="Settlement Progress"
@@ -328,9 +326,9 @@ export function SharedExpenseDetails({
           </span>
         </div>
 
-        <Progress style={{ ['--progress-background' as any]: progressPct >= 100 ? "#10b981" : "var(--primary)" }}
+        <StatusProgress indicatorColor={progressPct >= 100 ? "#10b981" : "var(--primary)"}
           value={progressPct}
-          className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2.5 bg-muted/60"
+          className="h-2.5 bg-muted/60"
          />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -477,11 +475,7 @@ export function SharedExpenseDetails({
                       <Cell
                         key={entry.participantId}
                         fill={entry.color}
-                        style={{
-                          opacity: activeSliceIndex === undefined || activeSliceIndex === index ? 1 : 0.35,
-                          transition: "opacity 0.2s ease-in-out",
-                          outline: "none",
-                        }}
+                        fillOpacity={activeSliceIndex === undefined || activeSliceIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                       />
                     ))}
                   </Pie>
@@ -504,7 +498,7 @@ export function SharedExpenseDetails({
                           const pct = item.payload?.percentage ?? 0
                           return (
                             <>
-                              <div className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ backgroundColor: color }} />
+                              <div className="h-2.5 w-2.5 shrink-0 rounded-xs" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */} />
                               <div className="flex flex-1 justify-between items-center leading-none gap-2">
                                 <span className="text-muted-foreground font-medium">{String(name)}:</span>
                                 <span className="font-mono font-bold text-foreground">
@@ -537,7 +531,7 @@ export function SharedExpenseDetails({
                     onMouseEnter={() => setActiveSliceIndex(index)}
                     onMouseLeave={() => setActiveSliceIndex(undefined)}
                   >
-                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+                    <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */} />
                     <span className="font-bold text-foreground">{entry.name}</span>
                     <span className="text-[10px] font-extrabold text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded-full border border-border/30">
                       {entry.percentage.toFixed(0)}%

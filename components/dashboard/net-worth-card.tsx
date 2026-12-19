@@ -35,8 +35,8 @@ export async function NetWorthCard({ userId, className }: NetWorthCardProps) {
   })
 
   return (
-    <Card className={cn("relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group flex flex-col gap-3 pb-0", className)}>
-      <CardHeader className="pb-2">
+    <Card size="sm" className={cn("relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group flex flex-col", className)}>
+      <CardHeader>
         <CardDescription className="text-xs uppercase tracking-wider font-semibold text-muted-foreground flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-violet-500" />
           Net Worth
@@ -45,7 +45,7 @@ export async function NetWorthCard({ userId, className }: NetWorthCardProps) {
           {formatCurrency(totalInTarget, targetCurrency)}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col justify-end pb-6">
+      <CardContent className="flex-1 flex flex-col justify-end">
         {conversions.length > 0 ? (
           <div className="mt-auto pt-3 border-t border-border/30 flex flex-col gap-2">
             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Breakdown:</span>

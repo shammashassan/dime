@@ -1,11 +1,13 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getPreferences } from "./preferences"
-import { getCategories } from "./categories"
-import { getAllWalletsIncludingArchived } from "./wallets"
+import { fetchCategories } from "./categories"
+import { fetchAllWalletsIncludingArchived } from "./wallets"
 import { getCurrencyConverter } from "@/lib/currency"
 import { expandTransactions } from "@/lib/calculations/split-utils"
+import { serializeData } from "@/lib/utils"
 import { Transaction, Category, Wallet } from "@/types"
 import {
   assignQuantileLevelsToDays,
@@ -16,9 +18,7 @@ import {
   type HeatmapTransactionPreview,
 } from "@/lib/calculations/heatmaps"
 import {
-  subDays,
   formatISO,
-  parseISO,
   eachDayOfInterval,
   getYear,
 } from "date-fns"
@@ -39,14 +39,28 @@ export interface HeatmapViewModel {
   availableYears: number[]
 }
 
-export const getSpendingHeatmapData = cache(
-  async (
-    userId: string,
-    options: HeatmapFilterOptions = {}
-  ): Promise<HeatmapViewModel> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
+async function fetchSpendingHeatmapData(
+  userId: string,
+  orgId: string | null | undefined,
+  options: HeatmapFilterOptions
+): Promise<HeatmapViewModel> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `categories-${userId}`,
+    `wallets-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const transactionsColl = await getCollection<Transaction>("transactions")
 
     const metric: HeatmapMetric = options.metric || "expense"
     const timeframe = options.timeframe || "trailing-12"
@@ -73,7 +87,7 @@ export const getSpendingHeatmapData = cache(
     }
 
     // Build Mongo query
-    const mongoQuery: Record<string, any> = {
+    const mongoQuery: Record<string, unknown> = {
       ...filter,
       date: { $gte: startDate, $lte: endDate },
       type: { $in: ["income", "expense", "transfer"] },
@@ -85,8 +99,8 @@ export const getSpendingHeatmapData = cache(
 
     const [rawTransactions, categories, wallets, prefs] = await Promise.all([
       transactionsColl.find(mongoQuery).sort({ date: 1 }).toArray(),
-      getCategories(userId),
-      getAllWalletsIncludingArchived(userId),
+      fetchCategories(userId, orgId),
+      fetchAllWalletsIncludingArchived(userId, orgId),
       getPreferences(userId),
     ])
 
@@ -188,13 +202,22 @@ export const getSpendingHeatmapData = cache(
       availableYears.push(y)
     }
 
-    return {
-      days: daysWithLevels,
-      habits,
-      currency: targetCurrency,
-      metric,
-      timeframe,
-      availableYears,
-    }
+  return serializeData({
+    days: daysWithLevels,
+    habits,
+    currency: targetCurrency,
+    metric,
+    timeframe,
+    availableYears,
+  })
+}
+
+export const getSpendingHeatmapData = cache(
+  async (
+    userId: string,
+    options: HeatmapFilterOptions = {}
+  ): Promise<HeatmapViewModel> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchSpendingHeatmapData(userId, scope.organizationId, options)
   }
 )

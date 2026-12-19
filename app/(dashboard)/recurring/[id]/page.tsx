@@ -1,3 +1,6 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -5,7 +8,7 @@ export const metadata: Metadata = {
   description: "View recurring transaction schedule, past occurrences, and billing status.",
 }
 import { notFound } from "next/navigation"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getRecurringRuleById } from "@/lib/queries/recurring"
 import { getFilteredTransactions } from "@/lib/queries/transactions"
 import { getBillInstancesByRuleId } from "@/lib/queries/bills"
@@ -19,9 +22,9 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-export default async function RecurringDetailPage({ params }: PageProps) {
+async function RecurringDetailPageContent({ params }: PageProps) {
   const { id } = await params
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   const rule = await getRecurringRuleById(userId, id)
@@ -49,5 +52,14 @@ export default async function RecurringDetailPage({ params }: PageProps) {
       wallets={serializeData(wallets)}
       categories={serializeData(categories)}
     />
+  )
+}
+
+
+export default function RecurringDetailPage(props: React.ComponentProps<typeof RecurringDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <RecurringDetailPageContent {...props} />
+    </Suspense>
   )
 }

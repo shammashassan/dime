@@ -1,3 +1,6 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -5,7 +8,7 @@ export const metadata: Metadata = {
   description: "Detailed view of loan terms, repayment history, and outstanding balance.",
 }
 import { notFound } from "next/navigation"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getLoanById, getLoanRepayments, getContacts } from "@/lib/queries/loans"
 import { getWallets } from "@/lib/queries/wallets"
 import { LoanDetails } from "@/components/loans/loan-details"
@@ -16,9 +19,9 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-export default async function LoanDetailPage({ params }: PageProps) {
+async function LoanDetailPageContent({ params }: PageProps) {
   const { id } = await params
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   // Fetch loan, repayments, wallets, and contacts in parallel
@@ -40,5 +43,14 @@ export default async function LoanDetailPage({ params }: PageProps) {
       wallets={serializeData(wallets)}
       contacts={serializeData(contacts)}
     />
+  )
+}
+
+
+export default function LoanDetailPage(props: React.ComponentProps<typeof LoanDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <LoanDetailPageContent {...props} />
+    </Suspense>
   )
 }

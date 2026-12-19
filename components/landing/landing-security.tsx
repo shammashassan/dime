@@ -6,7 +6,7 @@ import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "cn"
 
 gsap.registerPlugin(ScrollTrigger)
@@ -122,7 +122,7 @@ export function LandingSecurity() {
                 Invite-only access. Full self-host capability.
               </span>
             </h2>
-            <p className="security-body text-muted-foreground text-lg leading-relaxed" style={{ opacity: 0 }}>
+            <p className="security-body text-muted-foreground text-lg leading-relaxed opacity-0">
               Dime is designed for absolute privacy. New registrations are held in a secure pending queue awaiting
               administrator approval. With a native MongoDB driver and passkey logins, your account and transactions
               are guarded under strict authorization guidelines.
@@ -134,7 +134,7 @@ export function LandingSecurity() {
                 { n: "2", label: "Time-Based OTP (TOTP) & Backup Keys" },
                 { n: "3", label: "Audit Impersonation Protection Alerts" },
               ].map(({ n, label }) => (
-                <div key={n} className="security-item flex items-center gap-3" style={{ opacity: 0 }}>
+                <div key={n} className="security-item flex items-center gap-3 opacity-0">
                   <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <span className="text-xs font-bold">{n}</span>
                   </div>
@@ -154,8 +154,7 @@ export function LandingSecurity() {
               ref={rightCardRef}
               className="relative aspect-auto min-h-95 w-full max-w-md md:aspect-square rounded-[2.5rem]
                 border border-border/50 bg-background shadow-2xl flex flex-col justify-center items-center
-                overflow-hidden transform-gpu"
-              style={{ opacity: 0 }}
+                overflow-hidden transform-gpu opacity-0"
             >
               <CardContent className="p-8 flex flex-col justify-center items-center gap-6 w-full">
                 <div className="absolute inset-0 bg-linear-to-tr from-primary/5 to-transparent pointer-events-none" />

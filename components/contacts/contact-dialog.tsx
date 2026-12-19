@@ -7,7 +7,7 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Contact } from "@/types"
 import { createContact, updateContact } from "@/lib/actions/loans"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/shared/responsive-dialog"
@@ -53,7 +53,7 @@ export function ContactDialog({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<any>({
+  } = useForm<ContactFormInput>({
     resolver: zodResolver(contactSchema),
     defaultValues,
   })
@@ -63,6 +63,7 @@ export function ContactDialog({
       reset(defaultValues)
       setError(null)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [open, initialContact, reset])
 
   const onSubmit = async (data: ContactFormInput) => {
@@ -78,9 +79,12 @@ export function ContactDialog({
 
     try {
       if (isEditing && initialContact) {
-        const result = await updateContact(initialContact._id.toString(), cleanedData)
+        const result = (await updateContact(initialContact._id.toString(), cleanedData)) as {
+          success?: boolean
+          error?: string
+        }
         if (result && !result.success) {
-          setError((result as any).error || "Failed to update contact")
+          setError(result.error || "Failed to update contact")
           return
         }
         toast.add({ title: "Contact updated successfully", type: "success" })
@@ -88,14 +92,20 @@ export function ContactDialog({
           onSuccess(initialContact._id.toString(), data.name)
         }
       } else {
-        const result = await createContact(cleanedData)
+        const result = (await createContact(cleanedData)) as {
+          success?: boolean
+          error?: string
+          id?: string
+          contactId?: string
+        }
         if (result && !result.success) {
-          setError((result as any).error || "Failed to create contact")
+          setError(result.error || "Failed to create contact")
           return
         }
         toast.add({ title: "Contact created successfully", type: "success" })
-        if (onSuccess && (result as any).contactId) {
-          onSuccess((result as any).contactId, data.name)
+        const createdId = result.id || result.contactId
+        if (onSuccess && createdId) {
+          onSuccess(createdId, data.name)
         }
       }
       setOpen(false)
@@ -157,7 +167,7 @@ export function ContactDialog({
                   {...register("name")}
                 />
               </InputGroup>
-              {errors.name && <FieldError>{(errors.name as any).message}</FieldError>}
+              {errors.name && <FieldError>{errors.name?.message}</FieldError>}
             </Field>
 
             {/* Email Address & Phone Number */}
@@ -173,7 +183,7 @@ export function ContactDialog({
                     {...register("email")}
                   />
                 </InputGroup>
-                {errors.email && <FieldError>{(errors.email as any).message}</FieldError>}
+                {errors.email && <FieldError>{errors.email?.message}</FieldError>}
               </Field>
 
               <Field data-invalid={!!errors.phone}>
@@ -186,7 +196,7 @@ export function ContactDialog({
                     {...register("phone")}
                   />
                 </InputGroup>
-                {errors.phone && <FieldError>{(errors.phone as any).message}</FieldError>}
+                {errors.phone && <FieldError>{errors.phone?.message}</FieldError>}
               </Field>
             </div>
 
@@ -202,7 +212,7 @@ export function ContactDialog({
                   {...register("notes")}
                 />
               </InputGroup>
-              {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+              {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
             </Field>
           </FieldGroup>
 

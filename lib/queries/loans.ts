@@ -1,36 +1,55 @@
 import { cache } from "react"
-import { ObjectId } from "mongodb"
+import { cacheLife, cacheTag } from "next/cache"
+import { ObjectId, Filter } from "mongodb"
 import { getCollection } from "@/lib/db/collections"
 import { Loan, LoanRepayment, Contact, SharedExpense, SharedSettlement, OwedSummaries } from "@/types"
-import { getFinancialScope, getScopeFilter, buildScopedQuery } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter, buildScopedQuery } from "@/lib/scope"
 import { getOrganizationSettings } from "@/lib/queries/organization"
 import { getPreferences } from "@/lib/queries/preferences"
 import { convertCurrency } from "@/lib/currency"
-import { startOfMonth, endOfMonth, isAfter, isBefore, endOfDay, subDays, format } from "date-fns"
+import { serializeData } from "@/lib/utils"
+import { startOfMonth, endOfMonth, isBefore, endOfDay, subDays, format } from "date-fns"
 
-export async function getActiveBaseCurrency(): Promise<string> {
-  const scope = await getFinancialScope()
-  if (scope.isOrganization && scope.organizationId) {
-    const orgSettings = await getOrganizationSettings(scope.organizationId)
+export async function fetchActiveBaseCurrency(userId: string, orgId?: string | null): Promise<string> {
+  if (orgId) {
+    const orgSettings = await getOrganizationSettings(orgId)
     if (orgSettings?.baseCurrency) {
       return orgSettings.baseCurrency
     }
   }
-  const prefs = await getPreferences(scope.userId)
+  const prefs = await getPreferences(userId)
   return prefs.defaultCurrency || "USD"
 }
 
-export const getLoans = cache(async (): Promise<Loan[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
-  const loansColl = await getCollection<Loan>("loans")
+export async function getActiveBaseCurrency(): Promise<string> {
+  const scope = await getPrivateFinancialScope()
+  return fetchActiveBaseCurrency(scope.userId, scope.organizationId)
+}
 
-  return loansColl.find(filter).sort({ date: -1 }).toArray()
+export async function fetchLoans(userId: string, orgId?: string | null): Promise<Loan[]> {
+  "use cache"
+  cacheTag(`loans-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const loansColl = await getCollection<Loan>("loans")
+  const docs = await loansColl.find(filter).sort({ date: -1 }).toArray()
+  return serializeData(docs)
+}
+
+export const getLoans = cache(async (): Promise<Loan[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchLoans(scope.userId, scope.organizationId)
 })
 
 export const getLoanById = cache(async (id: string): Promise<Loan | null> => {
   try {
-    const scope = await getFinancialScope()
+    const scope = await getPrivateFinancialScope()
     const filter = getScopeFilter(scope)
     const loansColl = await getCollection<Loan>("loans")
 
@@ -52,20 +71,44 @@ export const getLoanRepayments = cache(async (loanId: string): Promise<LoanRepay
   }
 })
 
-export const getContacts = cache(async (): Promise<Contact[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
-  const contactsColl = await getCollection<Contact>("contacts")
+async function fetchContacts(userId: string, orgId?: string | null): Promise<Contact[]> {
+  "use cache"
+  cacheTag(`contacts-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
 
-  return contactsColl.find(filter).sort({ name: 1 }).toArray()
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const contactsColl = await getCollection<Contact>("contacts")
+  const docs = await contactsColl.find(filter).sort({ name: 1 }).toArray()
+  return serializeData(docs)
+}
+
+export const getContacts = cache(async (): Promise<Contact[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchContacts(scope.userId, scope.organizationId)
 })
 
 export type { OwedSummaries }
 
-export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
-  const baseCurrency = await getActiveBaseCurrency()
+async function fetchOwedSummaries(
+  userId: string,
+  baseCurrency: string,
+  orgId?: string | null
+): Promise<OwedSummaries> {
+  "use cache"
+  cacheTag(`loans-${userId}`, `dashboard-${userId}`, `preferences-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
 
   const loansColl = await getCollection<Loan>("loans")
   const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
@@ -97,7 +140,7 @@ export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
     // Check if overdue
     const isOverdueStatus = loan.status === "overdue"
     const isDatePassed = loan.dueDate && isBefore(new Date(loan.dueDate), now)
-    
+
     if (isOverdueStatus || isDatePassed) {
       overdue += convertedRemaining
     }
@@ -112,7 +155,6 @@ export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
   }
 
   // Calculate repayments in the current month
-  // We need to fetch repayments for loans in the active scope
   const loanIds = loans.map(l => l._id.toString())
   let repaidThisMonth = 0
 
@@ -123,7 +165,6 @@ export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
     }).toArray()
 
     for (const rep of repayments) {
-      // Find the corresponding loan to get the currency
       const loan = loans.find(l => l._id.toString() === rep.loanId)
       if (loan) {
         const convertedRep = await convertCurrency(rep.amount, loan.currency, baseCurrency)
@@ -140,10 +181,18 @@ export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
     repaidThisMonth,
     baseCurrency
   }
+}
+
+export const getOwedSummaries = cache(async (): Promise<OwedSummaries> => {
+  const [scope, baseCurrency] = await Promise.all([
+    getPrivateFinancialScope(),
+    getActiveBaseCurrency(),
+  ])
+  return fetchOwedSummaries(scope.userId, baseCurrency, scope.organizationId)
 })
 
 export interface ContactWithSummary extends Omit<Contact, "_id"> {
-  _id: string | any
+  _id: string | ObjectId
   loanCount: number
   activeLoanCount: number
   sharedExpenseCount?: number
@@ -152,7 +201,7 @@ export interface ContactWithSummary extends Omit<Contact, "_id"> {
 }
 
 export const getContactsWithSummaries = cache(async (): Promise<ContactWithSummary[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const contactsColl = await getCollection<Contact>("contacts")
   const loansColl = await getCollection<Loan>("loans")
   const sharedExpensesColl = await getCollection<SharedExpense>("shared_expenses")
@@ -241,17 +290,17 @@ export const getContactsWithSummaries = cache(async (): Promise<ContactWithSumma
 })
 
 export const getContactById = cache(async (id: string): Promise<Contact | null> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const contactsColl = await getCollection<Contact>("contacts")
   return contactsColl.findOne({ _id: new ObjectId(id), ...getScopeFilter(scope) })
 })
 
 export const getLoansByContact = cache(async (contactId: string, contactName: string): Promise<Loan[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const scopeFilter = getScopeFilter(scope)
   const loansColl = await getCollection<Loan>("loans")
 
-  const contactFilter: any[] = [{ contactId }]
+  const contactFilter: Filter<Loan>[] = [{ contactId }]
   if (contactName && contactName.trim()) {
     const escaped = contactName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     contactFilter.push({ personName: { $regex: new RegExp(`^${escaped}$`, "i") } })
@@ -262,7 +311,7 @@ export const getLoansByContact = cache(async (contactId: string, contactName: st
 })
 
 export const getContactBalanceDailyHistory = cache(async (contactId: string, contactName: string, daysCount: number = 90) => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const scopeFilter = getScopeFilter(scope)
 
   const contactsColl = await getCollection<Contact>("contacts")
@@ -270,7 +319,7 @@ export const getContactBalanceDailyHistory = cache(async (contactId: string, con
   if (!contact) return []
 
   const loansColl = await getCollection<Loan>("loans")
-  const contactFilter: any[] = [{ contactId }]
+  const contactFilter: Filter<Loan>[] = [{ contactId }]
   if (contactName && contactName.trim()) {
     const escaped = contactName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     contactFilter.push({ personName: { $regex: new RegExp(`^${escaped}$`, "i") } })
@@ -282,7 +331,7 @@ export const getContactBalanceDailyHistory = cache(async (contactId: string, con
   })
   const loans = await loansColl.find(loansQuery).toArray()
 
-  const repaymentsColl = await getCollection<any>("loan_repayments")
+  const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
   const loanIds = loans.map(l => l._id.toString())
   const repayments = loanIds.length > 0
     ? await repaymentsColl.find({ loanId: { $in: loanIds } }).toArray()

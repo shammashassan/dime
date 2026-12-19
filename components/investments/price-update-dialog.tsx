@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { FieldGroup, Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
@@ -37,7 +37,7 @@ export function PriceUpdateDialog({ holdingId, currentPrice, trigger }: PriceUpd
       } else {
         toast.add({ title: "Failed to update price", type: "error" })
       }
-    } catch (e) {
+    } catch (_e) {
       toast.add({ title: "An error occurred", type: "error" })
     } finally {
       setIsSubmitting(false)

@@ -3,7 +3,6 @@
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getQuarterlyReviewData, getAnnualReviewData } from "@/lib/queries/annual-review"
 import { generateAiPeriodBrief } from "@/lib/calculations/annual-review"
-import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import type { MonthlyReviewSummaryBrief } from "@/types"
 
@@ -32,10 +31,9 @@ export async function refreshAiQuarterlyReviewAction(
       targetCurrency: data.targetCurrency,
     })
 
-    revalidatePath("/reports")
     return { success: true, brief }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to generate AI quarterly review" }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to generate AI quarterly review" }
   }
 }
 
@@ -55,9 +53,8 @@ export async function refreshAiAnnualReviewAction(
       targetCurrency: data.targetCurrency,
     })
 
-    revalidatePath("/reports")
     return { success: true, brief }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to generate AI annual review" }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to generate AI annual review" }
   }
 }

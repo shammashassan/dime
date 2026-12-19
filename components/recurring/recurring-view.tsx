@@ -1,13 +1,15 @@
 "use client"
 
+import Link from "next/link"
+
 import { useState, useTransition, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { RecurringRule, Category, Wallet, BillInstance } from "@/types"
 import { deleteRecurringRule, toggleRecurringRuleActive, processRecurringRuleNow } from "@/lib/actions/recurring"
 import { skipBillInstance } from "@/lib/actions/bills"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
@@ -77,18 +79,18 @@ interface MetricCardProps {
 
 function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: MetricCardProps) {
   return (
-    <Card className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-50", className)} style={style}>
-      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` }} />
-      <CardContent className="relative p-4 flex items-center gap-3">
-        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: color + "18", color }}>
+    <div className={cn("group relative bg-card text-card-foreground rounded-2xl ring-1 ring-foreground/10 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-50", className)} style={style}>
+      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */} />
+      <div className="relative p-4 flex items-center gap-3">
+        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}>
           <Icon className="size-4.5" />
         </div>
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80 truncate">{label}</p>
           <p className={cn("text-xl font-black tabular-nums leading-tight truncate", valueClassName)}>{value}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
@@ -231,17 +233,18 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
     const iconColor = isIncome ? "#10b981" : accent
 
     return (
-      <Card key={rule._id.toString()} onClick={() => router.push(`/recurring/${rule._id.toString()}`)} className={cn("group @container relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer", !rule.isActive && "opacity-70")}>
-        <div className="h-0.75 w-full shrink-0" style={{ backgroundColor: accent }} />
+      <Card key={rule._id.toString()} className={cn("group @container relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer", !rule.isActive && "opacity-70")}>
+        <Link href={`/recurring/${rule._id.toString()}`} aria-label={`View ${rule.description}`} className="absolute inset-0 z-0" />
+        <div className="h-0.75 w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent } /* eslint-enable shadcn/no-inline-styles */} />
         <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: iconColor + "18", color: iconColor }}>
+            <div className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: iconColor + "18", color: iconColor } /* eslint-enable shadcn/no-inline-styles */}>
               <TypeIcon className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-foreground truncate leading-tight group-hover:text-primary transition-colors" title={rule.description}>{rule.description}</p>
               <div className="flex flex-wrap gap-1 mt-1">
-                <Badge variant="outline" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4" style={{ backgroundColor: accent + "15", color: accent, borderColor: accent + "30" }}>{ruleKind}</Badge>
+                <Badge variant="outline" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent + "15", color: accent, borderColor: accent + "30" } /* eslint-enable shadcn/no-inline-styles */}>{ruleKind}</Badge>
                 <Badge variant="secondary" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4">{rule.frequency}</Badge>
                 {ruleKind === "subscription" && rule.status === "trial" && (
                   <Badge variant="outline" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4 border-amber-500/30 text-amber-500 bg-amber-500/10">Trial</Badge>
@@ -338,18 +341,18 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <div className="w-4 h-px bg-border/60 relative overflow-hidden">
-                  {rule.isActive && <div className="absolute top-1/2 -translate-y-1/2 size-1 rounded-full bg-primary" style={{ animation: "flowDot 1.8s ease-in-out infinite" }} />}
+                  {rule.isActive && <div className="absolute top-1/2 -translate-y-1/2 size-1 rounded-full bg-primary flow-dot-primary" />}
                 </div>
-                <RefreshCw className={cn("size-2.5 text-primary/40", rule.isActive && "animate-spin")} style={{ animationDuration: "10s" }} />
+                <RefreshCw className={cn("size-2.5 text-primary/40", rule.isActive && "animate-spin flow-spin-slow")} />
                 <div className="w-4 h-px bg-border/60 relative overflow-hidden">
-                  {rule.isActive && <div className="absolute top-1/2 -translate-y-1/2 size-1 rounded-full bg-primary" style={{ animation: "flowDot 1.8s ease-in-out infinite", animationDelay: "0.9s" }} />}
+                  {rule.isActive && <div className="absolute top-1/2 -translate-y-1/2 size-1 rounded-full bg-primary flow-dot-delayed" />}
                 </div>
               </div>
               <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                <span className="text-[10px] font-bold truncate" style={{ color: accent }} title={category?.name}>
+                <span className="text-[10px] font-bold truncate" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent } /* eslint-enable shadcn/no-inline-styles */} title={category?.name}>
                   {category?.name ?? "Category"}
                 </span>
-                <div className="size-6 rounded-lg border flex items-center justify-center shrink-0" style={{ backgroundColor: accent + "15", borderColor: accent + "25", color: accent }}>
+                <div className="size-6 rounded-lg border flex items-center justify-center shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent + "15", borderColor: accent + "25", color: accent } /* eslint-enable shadcn/no-inline-styles */}>
                   <CategoryIcon name={category?.icon ?? ""} className="size-3" />
                 </div>
               </div>
@@ -370,10 +373,10 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
               </div>
               <div className="flex items-center justify-between gap-2 min-w-0 pt-1 border-t border-border/20">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <div className="size-5 rounded-md border flex items-center justify-center shrink-0" style={{ backgroundColor: accent + "15", borderColor: accent + "25", color: accent }}>
+                  <div className="size-5 rounded-md border flex items-center justify-center shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent + "15", borderColor: accent + "25", color: accent } /* eslint-enable shadcn/no-inline-styles */}>
                     <CategoryIcon name={category?.icon ?? ""} className="size-2.5" />
                   </div>
-                  <span className="text-[10px] font-bold truncate" style={{ color: accent }} title={category?.name}>
+                  <span className="text-[10px] font-bold truncate" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent } /* eslint-enable shadcn/no-inline-styles */} title={category?.name}>
                     {category?.name ?? "Category"}
                   </span>
                 </div>
@@ -413,7 +416,8 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
     const isSkipped = bill.status === "skipped"
 
     return (
-      <Card key={bill._id.toString()} onClick={() => router.push(`/recurring/${bill.ruleId}`)} className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer", (isPaid || isSkipped) && "opacity-70")}>
+      <Card key={bill._id.toString()} className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer", (isPaid || isSkipped) && "opacity-70")}>
+        <Link href={`/recurring/${bill.ruleId}`} aria-label={`View ${bill.description}`} className="absolute inset-0 z-0" />
         <div className={cn("h-0.75 w-full shrink-0", isPaid ? "bg-emerald-500" : isSkipped ? "bg-muted" : isOverdue ? "bg-rose-500" : "bg-amber-500")} />
         <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -506,10 +510,10 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
       <div className="flex flex-wrap gap-4">
         {activeTab === "subscription" ? (
           <>
-            <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={CreditCard} color="#6366f1" label="Active Subs" value={metrics.activeCount} />
-            <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={ArrowDownRight} color="#f43f5e" label="Monthly Cost" value={formatCurrency(metrics.monthlyExpense, defaultCurrency)} />
-            <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={PiggyBank} color="#f59e0b" label="Annual Cost" value={formatCurrency(metrics.annualCost, defaultCurrency)} />
-            <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={AlertTriangle} color="#f59e0b" label="Trials Ending Soon" value={metrics.trialEndingSoonCount} valueClassName="text-amber-500" />
+            <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={CreditCard} color="#6366f1" label="Active Subs" value={metrics.activeCount} />
+            <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={ArrowDownRight} color="#f43f5e" label="Monthly Cost" value={formatCurrency(metrics.monthlyExpense, defaultCurrency)} />
+            <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={PiggyBank} color="#f59e0b" label="Annual Cost" value={formatCurrency(metrics.annualCost, defaultCurrency)} />
+            <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={AlertTriangle} color="#f59e0b" label="Trials Ending Soon" value={metrics.trialEndingSoonCount} valueClassName="text-amber-500" />
           </>
         ) : activeTab === "bill" ? (
           <>
@@ -529,7 +533,7 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         {/* Desktop Filter (visible on sm and larger screens) */}
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="all">
                 All ({tabCounts.all})
@@ -717,15 +721,6 @@ export function RecurringView({ rules, categories, wallets, billInstances = [] }
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <style>{`
-        @keyframes flowDot {
-          0%   { left: -6px; opacity: 0; }
-          10%  { opacity: 1; }
-          90%  { opacity: 1; }
-          100% { left: calc(100% + 6px); opacity: 0; }
-        }
-      `}</style>
     </div>
   )
 }

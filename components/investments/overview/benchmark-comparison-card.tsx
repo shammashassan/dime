@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Select,
   SelectContent,
@@ -32,13 +32,11 @@ import type {
 } from "@/types"
 import {
   TrendingUp,
-  TrendingDown,
   Compass,
   ArrowUpRight,
   ArrowDownRight,
   Target,
   Layers,
-  Sparkles,
 } from "lucide-react"
 
 export const TIMEFRAMES = ["1M", "3M", "6M", "1Y", "YTD", "ALL"] as const
@@ -317,7 +315,7 @@ export function BenchmarkComparisonCard({
                   <TableRow
                     key={item.id}
                     onClick={() => setBenchmarkId(item.id)}
-                    className={`hover:bg-muted/40 transition-colors border-border/40 cursor-pointer ${
+                    className={`hover:bg-muted/40 border-border/40 cursor-pointer ${
                       isSelected ? "bg-muted/25 font-semibold" : ""
                     }`}
                   >

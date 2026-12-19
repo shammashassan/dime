@@ -1,5 +1,9 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import type { Category } from "@/types"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getTransactionById } from "@/lib/queries/transactions"
 import { getCategoryById, getCategories } from "@/lib/queries/categories"
 import { getWalletById } from "@/lib/queries/wallets"
@@ -14,19 +18,19 @@ export const metadata: Metadata = {
 
 export const instant = false
 
-export default async function InterceptedTransactionPage({
+async function InterceptedTransactionPageContent({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   let id: string
   try {
     const resolvedParams = await params
     id = resolvedParams.id
-  } catch (err) {
+  } catch (_err) {
     notFound()
   }
 
@@ -35,7 +39,7 @@ export default async function InterceptedTransactionPage({
   let wallet = null
   let linkedWallet = null
 
-  let categories: any[] = []
+  let categories: Category[] = []
 
   try {
     transaction = await getTransactionById(userId, id)
@@ -58,7 +62,7 @@ export default async function InterceptedTransactionPage({
         linkedWallet = await getWalletById(userId, linkedTx.walletId)
       }
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     unstable_rethrow(err)
     notFound()
   }
@@ -71,5 +75,14 @@ export default async function InterceptedTransactionPage({
       linkedWallet={serializeData(linkedWallet)}
       categories={serializeData(categories)}
     />
+  )
+}
+
+
+export default function InterceptedTransactionPage(props: React.ComponentProps<typeof InterceptedTransactionPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <InterceptedTransactionPageContent {...props} />
+    </Suspense>
   )
 }

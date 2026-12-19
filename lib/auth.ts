@@ -11,9 +11,9 @@ import { ac, roles } from "@/lib/access"
 import { db } from "@/lib/db/client"
 import { sendEmail } from "@/lib/services/email"
 import { getPasswordResetEmailHtml } from "@/lib/services/email-templates"
-import { initDatabase } from "@/lib/db/indexes"
 import { APIError } from "better-auth/api"
 import { ObjectId } from "mongodb"
+import { after } from "next/server"
 
 
 // Database indexing is handled lazily in getDb()
@@ -183,7 +183,7 @@ export const auth = betterAuth({
 
   rateLimit: {
     enabled: true,
-    storage: "memory",
+    storage: "database",
     customRules: {
       "/get-session": false,
       "/api/auth/get-session": false,
@@ -196,6 +196,9 @@ export const auth = betterAuth({
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
     ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"], disableIpTracking: false },
+    backgroundTasks: {
+      handler: (p: Promise<unknown>) => after(() => p),
+    },
   },
 
   trustedOrigins: [

@@ -4,7 +4,7 @@ import { requireApprovedUser } from "@/lib/auth-guard"
 import { getCollection } from "@/lib/db/collections"
 import { Category, Transaction } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { z } from "zod"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { db } from "@/lib/db/client"
@@ -21,7 +21,7 @@ const categoryInputSchema = z.object({
 export type CategoryInput = z.infer<typeof categoryInputSchema>
 
 export async function createCategory(input: CategoryInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = categoryInputSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -57,14 +57,13 @@ export async function createCategory(input: CategoryInput) {
 
   const result = await categoriesColl.insertOne(category as Category)
 
-  updateTag("categories")
-  revalidatePath("/categories")
-  updateTag("dashboard")
+  updateTag(`categories-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
 export async function updateCategory(id: string, input: CategoryInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = categoryInputSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -82,10 +81,7 @@ export async function updateCategory(id: string, input: CategoryInput) {
   const categoriesColl = await getCollection<Category>("categories")
   const categoryOid = new ObjectId(id)
 
-  const existing = await categoriesColl.findOne({ _id: categoryOid, ...getScopeFilter(scope) })
-  if (!existing) throw new Error("Category not found or is read-only")
-
-  await categoriesColl.updateOne(
+  const res = await categoriesColl.updateOne(
     { _id: categoryOid, ...getScopeFilter(scope) },
     {
       $set: {
@@ -100,15 +96,16 @@ export async function updateCategory(id: string, input: CategoryInput) {
       $inc: { version: 1 }
     }
   )
+  if (res.matchedCount === 0) throw new Error("Category not found or is read-only")
 
-  updateTag("categories")
-  revalidatePath("/categories")
-  updateTag("dashboard")
+  updateTag(`categories-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
 export async function deleteCategory(id: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
 
   const scope = await getFinancialScope()
   if (scope.isOrganization) {
@@ -130,14 +127,13 @@ export async function deleteCategory(id: string) {
 
   await categoriesColl.deleteOne({ _id: categoryOid, ...getScopeFilter(scope) })
 
-  updateTag("categories")
-  revalidatePath("/categories")
-  updateTag("dashboard")
+  updateTag(`categories-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
 export async function mergeCategory(sourceId: string, targetId: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
 
   const scope = await getFinancialScope()
   if (scope.isOrganization) {
@@ -184,11 +180,9 @@ export async function mergeCategory(sourceId: string, targetId: string) {
   // Delete source category
   await categoriesColl.deleteOne({ _id: sourceOid, ...getScopeFilter(scope) })
 
-  updateTag("categories")
-  updateTag("transactions")
-  revalidatePath("/categories")
-  revalidatePath("/transactions")
-  updateTag("dashboard")
+  updateTag(`categories-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   
   return { success: true, affectedCount: result.modifiedCount }
 }

@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { Search, PiggyBank, Target, Users, ArrowLeftRight } from "lucide-react"
-import { Card } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { cn } from "cn"
 
@@ -18,19 +18,27 @@ export function CommandCenterCard({ className }: CommandCenterCardProps = {}) {
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col gap-3 border-border/50 p-5 shadow-xs",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">
-            command & search
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Search className="size-4 text-primary" />
+            <span className="text-muted-foreground">Command Center</span>
           </span>
-          <span className="text-[11px] font-medium text-muted-foreground">Universal shortcuts</span>
-        </div>
+        </CardTitle>
+        <CardAction>
+          <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+            shortcuts
+          </span>
+        </CardAction>
+      </CardHeader>
 
+      <CardContent className="flex flex-1 flex-col justify-between gap-3 min-w-0">
         {/* Search trigger */}
         <button
           type="button"
@@ -51,34 +59,30 @@ export function CommandCenterCard({ className }: CommandCenterCardProps = {}) {
             </Kbd>
           </div>
         </button>
-      </div>
 
-      {/* Quick action buttons */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-2.5">
-        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground/50">
-          quick actions
-        </span>
-        <Link href="/budgets" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
+        {/* Quick action buttons */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-2.5">
+          <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground/50">
+            quick actions
+          </span>
+          <Link href="/budgets" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
             <PiggyBank className="size-3.5" />
             New Budget
-          
           </Link>
-        <Link href="/goals" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
+          <Link href="/goals" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
             <Target className="size-3.5" />
             Add Goal
-          
           </Link>
-        <Link href="/shared-expenses" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
+          <Link href="/shared-expenses" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
             <Users className="size-3.5" />
             Settle Up
-          
           </Link>
-        <Link href="/wallets" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
+          <Link href="/wallets" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-7 gap-1.5 px-2.5 text-xs font-medium")}>
             <ArrowLeftRight className="size-3.5" />
             Transfer
-          
           </Link>
-      </div>
+        </div>
+      </CardContent>
     </Card>
   )
 }

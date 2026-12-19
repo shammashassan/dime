@@ -9,7 +9,9 @@ export const authClient = createAuthClient({
     magicLinkClient(),
     twoFactorClient({
       onTwoFactorRedirect() {
-        window.location.href = "/2fa"
+        const search = typeof window !== "undefined" ? window.location.search : ""
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
+        window.location.href = `/2fa${search}`
       }
     }),
     passkeyClient(),

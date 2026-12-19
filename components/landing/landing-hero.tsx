@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
 import { ArrowRight, Sparkles, Wallet, ShieldCheck, CheckCircle2 } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "cn"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useSession } from "@/lib/auth-client"
@@ -111,8 +111,7 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
           {/* Subtitle */}
           <p
             ref={subtitleRef}
-            className="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground leading-relaxed px-2 sm:px-0"
-            style={{ opacity: 0 }}
+            className="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground leading-relaxed px-2 sm:px-0 opacity-0"
           >
             A beautiful, privacy-first personal finance workspace. Scan receipts with AI,
             automate rules, track subscriptions and bills, and monitor your global net worth with absolute clarity.
@@ -121,8 +120,7 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
           {/* CTA buttons */}
           <div
             ref={buttonsRef}
-            className="mt-6 sm:mt-7 flex flex-wrap justify-center gap-3 sm:gap-4"
-            style={{ opacity: 0 }}
+            className="mt-6 sm:mt-7 flex flex-wrap justify-center gap-3 sm:gap-4 opacity-0"
           >
             <Link
               href={session ? "/dashboard" : "/sign-up"}
@@ -152,7 +150,7 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
           className="grid max-w-5xl w-full grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 lg:gap-5 px-2 sm:px-4 z-20 pointer-events-none select-none"
         >
           {/* Card 1 — Multi-Currency Liquid Account */}
-          <Card className="floating-card rounded-2xl border border-border/50 bg-card/75 shadow-xl backdrop-blur-xl text-left transition-colors">
+          <Card className="rounded-2xl border border-border/50 bg-card/75 shadow-xl backdrop-blur-xl text-left transition-colors">
             <CardHeader className="p-4 sm:p-5 pb-2.5 sm:pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -186,7 +184,7 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
           </Card>
 
           {/* Card 2 — Real-time AI OCR & Instant Split (Center Stage) */}
-          <Card className="floating-card rounded-2xl border border-primary/30 bg-card/85 shadow-2xl backdrop-blur-xl text-left ring-1 ring-primary/20">
+          <Card className="rounded-2xl border border-primary/30 bg-card/85 shadow-2xl backdrop-blur-xl text-left ring-1 ring-primary/20">
             <CardHeader className="p-4 sm:p-5 pb-2.5 sm:pb-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-primary px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 flex items-center gap-1">
@@ -214,7 +212,7 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
           </Card>
 
           {/* Card 3 — Financial Health & Runway Buffer */}
-          <Card className="floating-card rounded-2xl border border-border/50 bg-card/75 shadow-xl backdrop-blur-xl text-left transition-colors">
+          <Card className="rounded-2xl border border-border/50 bg-card/75 shadow-xl backdrop-blur-xl text-left transition-colors">
             <CardHeader className="p-4 sm:p-5 pb-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -233,9 +231,9 @@ export function LandingHero({ startAnimation }: { startAnimation: boolean }) {
             </CardHeader>
             <CardContent className="p-4 sm:p-5 pt-0">
               <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1 mb-2 flex">
-                <div className="h-full bg-emerald-500" style={{ width: "35%" }} />
-                <div className="h-full bg-primary" style={{ width: "40%" }} />
-                <div className="h-full bg-amber-500" style={{ width: "25%" }} />
+                <div className="h-full bg-emerald-500 w-[35%]" />
+                <div className="h-full bg-primary w-[40%]" />
+                <div className="h-full bg-amber-500 w-[25%]" />
               </div>
               <div className="flex justify-between items-center text-[10px] text-muted-foreground font-mono">
                 <span>Runway: 8.2 mo</span>

@@ -154,7 +154,9 @@ export function Preloader({ onExitStart, onComplete }: PreloaderProps) {
             <circle
               cx="54" cy="54" r="42"
               fill="none"
-              stroke="rgba(255,255,255,0.07)"
+              stroke="currentColor"
+              className="text-white"
+              strokeOpacity="0.07"
               strokeWidth="1"
             />
             {/* Animated fill */}
@@ -162,7 +164,9 @@ export function Preloader({ onExitStart, onComplete }: PreloaderProps) {
               ref={ringRef}
               cx="54" cy="54" r="42"
               fill="none"
-              stroke="rgba(255,255,255,0.6)"
+              stroke="currentColor"
+              className="text-white"
+              strokeOpacity="0.6"
               strokeWidth="1"
               strokeLinecap="round"
             />

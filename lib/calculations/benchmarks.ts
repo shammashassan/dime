@@ -5,7 +5,6 @@ import type {
   InvestmentTransaction,
   InvestmentHolding,
 } from "@/types"
-import { buildHoldingReturn, calculateXIRR } from "./investments"
 
 export const BENCHMARK_CATALOG: BenchmarkInfo[] = [
   {

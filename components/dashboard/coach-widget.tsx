@@ -1,8 +1,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { getCoachOverviewData } from "@/lib/queries/coach"
-import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
 import {
   Item,
@@ -14,7 +14,6 @@ import {
 import { cn } from "cn"
 import {
   Compass,
-  ArrowUpRight,
   Sparkles,
   ShieldCheck,
   TrendingDown,
@@ -32,34 +31,32 @@ export async function CoachWidget({ userId, className }: CoachWidgetProps) {
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            financial coach
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Compass className="size-4 text-emerald-500" />
+            <span className="text-muted-foreground">Financial Coach</span>
           </span>
-          {strategies.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
-              {strategies.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/coach"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>Open hub</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <Link
+            href="/coach"
+            className="text-xs text-primary/70 hover:text-primary hover:underline"
+          >
+            Open hub →
+          </Link>
+        </CardAction>
+      </CardHeader>
 
       {/* ── Content Body ── */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+      <CardContent className="flex-1 flex flex-col justify-between gap-3">
         {/* Focal Advice Snippet */}
         <div className="p-2.5 rounded-xl border border-primary/20 bg-primary/5 text-xs text-foreground flex items-start gap-2.5">
           <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
@@ -153,7 +150,7 @@ export async function CoachWidget({ userId, className }: CoachWidgetProps) {
             All financial playbooks on track
           </div>
         )}
-      </div>
+      </CardContent>
     </Card>
   )
 }

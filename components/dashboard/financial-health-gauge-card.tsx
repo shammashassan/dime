@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpRight } from "lucide-react"
-import { Card } from "@/components/ui/card"
+import { Activity } from "lucide-react"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { Cell, Pie, PieChart } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -90,38 +90,40 @@ export function FinancialHealthGaugeCard({
   }, [activeData])
 
   return (
-    <Card
+    <Card size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            financial health
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Activity className="size-4 text-blue-500" />
+            <span className="text-muted-foreground">Financial Health</span>
+            <span
+              className={cn(
+                "inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full border shrink-0",
+                currentTier.badgeClassName
+              )}
+            >
+              {currentTier.label}
+            </span>
           </span>
-          <span
-            className={cn(
-              "inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full border shrink-0",
-              currentTier.badgeClassName
-            )}
+        </CardTitle>
+        <CardAction>
+          <Link
+            href="/health"
+            className="text-xs text-primary/70 hover:text-primary hover:underline"
           >
-            {currentTier.label}
-          </span>
-        </div>
-        <Link
-          href="/health"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View hub</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+            View hub →
+          </Link>
+        </CardAction>
+      </CardHeader>
 
       {/* Main Larger Center Gauge - Dead Space Removed */}
-      <div className="px-3 pt-2 pb-1 flex-1 flex flex-col items-center justify-center min-h-[120px]">
+      <CardContent className="px-3 pt-2 pb-1 flex-1 flex flex-col items-center justify-center min-h-[120px]">
         {activeData.length > 0 ? (
           <ChartContainer
             config={chartConfig}
@@ -150,11 +152,7 @@ export function FinancialHealthGaugeCard({
                   <Cell
                     key={entry.id}
                     fill={entry.color}
-                    style={{
-                      opacity: activeIndex === undefined || activeIndex === index ? 1 : 0.35,
-                      transition: "opacity 0.2s ease-in-out",
-                      outline: "none",
-                    }}
+                    fillOpacity={activeIndex === undefined || activeIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                   />
                 ))}
               </Pie>
@@ -187,7 +185,7 @@ export function FinancialHealthGaugeCard({
                         <>
                           <div
                             className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                            style={{ backgroundColor: color }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                           />
                           <div className="flex flex-1 justify-between items-center leading-none gap-2">
                             <span className="text-muted-foreground font-medium">{categoryName}:</span>
@@ -206,7 +204,7 @@ export function FinancialHealthGaugeCard({
         ) : (
           <div className="text-xs text-muted-foreground py-6 text-center">No health data.</div>
         )}
-      </div>
+      </CardContent>
 
       {/* shadcn ScrollArea for Legend Row */}
       {activeData.length > 0 && (
@@ -222,7 +220,7 @@ export function FinancialHealthGaugeCard({
                 onMouseEnter={() => setActiveIndex(index)}
                 onMouseLeave={() => setActiveIndex(undefined)}
               >
-                <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+                <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */} />
                 <span className="font-bold text-foreground">{entry.category}</span>
                 <span className="text-[10px] font-extrabold text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded-full border border-border/30">
                   {entry.score}/20

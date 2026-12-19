@@ -2,16 +2,16 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Category, Wallet } from "@/types"
+import { Category, Wallet, Transaction } from "@/types"
 import { BudgetWithSpending } from "@/lib/queries/budgets"
 import { deleteBudget } from "@/lib/actions/budgets"
 import { deleteTransaction } from "@/lib/actions/transactions"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/shared/responsive-dialog"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
     Item,
@@ -55,11 +55,11 @@ import {
 } from "lucide-react"
 import { format } from "date-fns"
 import Link from "next/link"
-import { formatCurrency, formatDate, cn } from "@/lib/utils"
+import { formatCurrency, formatDate, cn, getErrorMessage } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 
-interface BudgetTransaction {
-    _id: string
+export interface BudgetTransaction {
+    _id: string | import("mongodb").ObjectId
     description?: string
     amount: number
     date: string | Date
@@ -68,7 +68,7 @@ interface BudgetTransaction {
 
 interface BudgetDetailsProps {
     budget: BudgetWithSpending
-    transactions: BudgetTransaction[]
+    transactions: (BudgetTransaction | Transaction)[]
     categories: Category[]
     wallets: Wallet[]
 }
@@ -96,7 +96,7 @@ export function BudgetDetails({ budget, transactions, categories, wallets }: Bud
         toast.promise(p, {
             loading: "Deleting transaction...",
             success: "Transaction deleted successfully",
-            error: (err: any) => err.message || "Failed to delete transaction"
+            error: (err: unknown) => getErrorMessage(err, "Failed to delete transaction")
         })
     }
 
@@ -138,14 +138,13 @@ export function BudgetDetails({ budget, transactions, categories, wallets }: Bud
             {/* ── Header ── */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                    <button
-                        type="button"
+                    <Link
+                        href="/budgets"
                         aria-label="Back to budgets"
-                        onClick={() => router.push("/budgets")}
                         className="flex items-center justify-center size-11 shrink-0 border border-border/40 hover:bg-muted/50 rounded-2xl transition-colors mt-0.5 cursor-pointer"
                     >
                         <ArrowLeft className="size-4" />
-                    </button>
+                    </Link>
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-2xl font-extrabold tracking-tight">{budget.name}</h1>
@@ -237,28 +236,28 @@ export function BudgetDetails({ budget, transactions, categories, wallets }: Bud
             {/* ── Metric Cards ── */}
             <div className="flex flex-wrap gap-4">
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={PiggyBank}
                     color={budget.categoryColor}
                     label="Spent"
                     value={formatCurrency(budget.spent, budget.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={TrendingUp}
                     color={remaining > 0 ? "#10b981" : "#f43f5e"}
                     label="Remaining"
                     value={formatCurrency(remaining, budget.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={WalletIcon}
                     color="#3b82f6"
                     label="Limit"
                     value={formatCurrency(budget.amount, budget.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={Clock}
                     color={isOverBudget ? "#f43f5e" : percent >= 70 ? "#f59e0b" : "#10b981"}
                     label="Usage"
@@ -279,9 +278,9 @@ export function BudgetDetails({ budget, transactions, categories, wallets }: Bud
                     </span>
                 </div>
 
-                <Progress style={{ ['--progress-background' as any]: barColor }}
+                <StatusProgress indicatorColor={barColor}
                     value={Math.min(percent, 100)}
-                    className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2.5 bg-muted/60"
+                    className="h-2.5 bg-muted/60"
                  />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -330,7 +329,7 @@ export function BudgetDetails({ budget, transactions, categories, wallets }: Bud
                                 <div className="flex items-center gap-1.5">
                                     <span
                                         className="size-2.5 rounded-full shrink-0"
-                                        style={{ backgroundColor: budget.categoryColor }}
+                                        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: budget.categoryColor } /* eslint-enable shadcn/no-inline-styles */}
                                     />
                                     <span className="font-semibold truncate">{budget.categoryName}</span>
                                 </div>

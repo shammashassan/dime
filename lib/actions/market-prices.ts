@@ -4,7 +4,8 @@ import { requireApprovedUser } from "@/lib/auth-guard"
 import { getPortfolioHoldings } from "@/lib/queries/investments"
 import { syncHoldingPrices } from "@/lib/services/market-prices"
 import { searchMarketTickers, type TickerSearchResult } from "@/lib/services/ticker-search"
-import { revalidatePath, updateTag } from "next/cache"
+import { revalidateTag } from "next/cache"
+import { after } from "next/server"
 
 export async function syncMarketPricesAction(): Promise<{
   success: boolean
@@ -13,7 +14,8 @@ export async function syncMarketPricesAction(): Promise<{
   error?: string
 }> {
   try {
-    await requireApprovedUser()
+    const session = await requireApprovedUser()
+    const userId = session.user.id
 
     const holdings = await getPortfolioHoldings()
     if (holdings.length === 0) {
@@ -27,25 +29,28 @@ export async function syncMarketPricesAction(): Promise<{
       currency: h.currency,
     }))
 
-    const priceMap = await syncHoldingPrices(holdingInputs)
+    // Move slow external HTTP market price sync off the critical response path
+    after(async () => {
+      try {
+        await syncHoldingPrices(holdingInputs)
+        revalidateTag(`investments-${userId}`, "max")
+        revalidateTag(`net-worth-${userId}`, "max")
+        revalidateTag(`dashboard-${userId}`, "max")
+      } catch (err: unknown) {
+        console.error("Background market price sync failed:", err)
+      }
+    })
 
-    updateTag("investments")
-    updateTag("net-worth")
-    updateTag("dashboard")
-    revalidatePath("/investments")
-    revalidatePath("/net-worth")
-    revalidatePath("/dashboard")
-
-    const updatedSymbols = holdings
-      .filter((h) => priceMap.has(h._id.toString()))
-      .map((h) => h.symbol)
-
-    return { success: true, updatedCount: priceMap.size, symbols: updatedSymbols }
-  } catch (err: any) {
+    return {
+      success: true,
+      updatedCount: holdings.length,
+      symbols: holdings.map((h) => h.symbol),
+    }
+  } catch (err: unknown) {
     return {
       success: false,
       updatedCount: 0,
-      error: err.message || "Failed to synchronize market prices",
+      error: (err as { message?: string })?.message || "Failed to synchronize market prices",
     }
   }
 }
@@ -57,11 +62,11 @@ export async function searchMarketTickersAction(
     await requireApprovedUser()
     const results = await searchMarketTickers(query)
     return { success: true, results }
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       results: [],
-      error: err.message || "Failed to search market tickers",
+      error: (err as { message?: string })?.message || "Failed to search market tickers",
     }
   }
 }

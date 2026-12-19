@@ -1,5 +1,8 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 
 export const metadata: Metadata = {
   title: "Transaction Details",
@@ -10,25 +13,25 @@ import { getCategoryById, getCategories } from "@/lib/queries/categories"
 import { getWalletById } from "@/lib/queries/wallets"
 import { notFound, unstable_rethrow } from "next/navigation"
 import { TransactionDetails } from "@/components/transactions/transaction-details"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
-import { Wallet } from "@/types"
+import { Category } from "@/types"
 import { cn, serializeData } from "@/lib/utils"
 
-export default async function TransactionDetailPage({
+async function TransactionDetailPageContent({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   let id: string
   try {
     const resolvedParams = await params
     id = resolvedParams.id
-  } catch (err) {
+  } catch (_err) {
     notFound()
   }
 
@@ -37,7 +40,7 @@ export default async function TransactionDetailPage({
   let wallet = null
   let linkedWallet = null
 
-  let categories: any[] = []
+  let categories: Category[] = []
 
   try {
     transaction = await getTransactionById(userId, id)
@@ -60,7 +63,7 @@ export default async function TransactionDetailPage({
         linkedWallet = await getWalletById(userId, linkedTx.walletId)
       }
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     unstable_rethrow(err)
     notFound()
   }
@@ -90,5 +93,14 @@ export default async function TransactionDetailPage({
         />
       </div>
     </div>
+  )
+}
+
+
+export default function TransactionDetailPage(props: React.ComponentProps<typeof TransactionDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <TransactionDetailPageContent {...props} />
+    </Suspense>
   )
 }

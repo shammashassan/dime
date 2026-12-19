@@ -1,18 +1,21 @@
 import { cache } from "react"
-import { getCollection, coachMessagesCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { cacheLife, cacheTag } from "next/cache"
+import { getCollection } from "@/lib/db/collections"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
 import { getPreferences } from "./preferences"
-import { getAllWalletsIncludingArchived } from "./wallets"
-import { getBudgetsWithSpending } from "./budgets"
-import { getActiveRecurringRules } from "./recurring"
-import { getLoans } from "./loans"
-import { getGoals } from "./goals"
-import { getFinancialHealthData } from "./financial-health"
+import { fetchAllWalletsIncludingArchived } from "./wallets"
+import { fetchBudgetsWithSpending } from "./budgets"
+import { fetchActiveRecurringRules } from "./recurring"
+import { fetchLoans } from "./loans"
+import { fetchGoals } from "./goals"
+import { fetchFinancialHealthData } from "./financial-health"
+import { serializeData } from "@/lib/utils"
 import {
   Transaction,
   LoanRepayment,
   CoachOverviewData,
+  CoachMessage,
   SerializedCoachMessage,
 } from "@/types"
 import {
@@ -25,60 +28,79 @@ import {
   generateDeterministicBriefing,
 } from "@/lib/calculations/coach"
 
-export const getCoachOverviewData = cache(
-  async (userId: string): Promise<CoachOverviewData> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const prefs = await getPreferences(userId)
-    const targetCurrency = prefs.defaultCurrency || "USD"
+async function fetchCoachOverviewData(
+  userId: string,
+  orgId?: string | null
+): Promise<CoachOverviewData> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `wallets-${userId}`,
+    `budgets-${userId}`,
+    `recurring-${userId}`,
+    `loans-${userId}`,
+    `goals-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
 
-    const [
-      wallets,
-      budgets,
-      recurringRules,
-      loans,
-      goals,
-      exchangeRates,
-      healthData,
-    ] = await Promise.all([
-      getAllWalletsIncludingArchived(userId),
-      getBudgetsWithSpending(userId),
-      getActiveRecurringRules(userId),
-      getLoans(),
-      getGoals(userId),
-      getExchangeRates(targetCurrency),
-      getFinancialHealthData(userId),
-    ])
-
-    // Fetch transactions from the past 180 days
-    const transactionsColl = await getCollection<Transaction>("transactions")
-    const sixMonthsAgo = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000)
-    const transactions = await transactionsColl
-      .find({
-        ...filter,
-        date: { $gte: sixMonthsAgo },
-      })
-      .sort({ date: -1 })
-      .toArray()
-
-    // Fetch loan repayments
-    const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
-    const repayments = await repaymentsColl.find(filter).toArray()
-
-    // Fetch recent chat messages for this user/scope (within 30 days retention window)
-    const messagesColl = await getCollection<any>("coach_messages")
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    const rawMessages = await messagesColl
-      .find({
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
         userId,
-        ...(scope.isOrganization && scope.organizationId ? { organizationId: scope.organizationId } : {}),
-        createdAt: { $gte: thirtyDaysAgo },
-      })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .toArray()
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const prefs = await getPreferences(userId)
+  const targetCurrency = prefs.defaultCurrency || "USD"
 
-    const recentChatMessages: SerializedCoachMessage[] = rawMessages.reverse().map((m: any) => ({
+  const [
+    wallets,
+    budgets,
+    recurringRules,
+    loans,
+    goals,
+    exchangeRates,
+    healthData,
+  ] = await Promise.all([
+    fetchAllWalletsIncludingArchived(userId, orgId),
+    fetchBudgetsWithSpending(userId, orgId),
+    fetchActiveRecurringRules(userId, orgId),
+    fetchLoans(userId, orgId),
+    fetchGoals(userId, orgId),
+    getExchangeRates(targetCurrency),
+    fetchFinancialHealthData(userId, orgId),
+  ])
+
+  // Fetch transactions from the past 180 days
+  const transactionsColl = await getCollection<Transaction>("transactions")
+  const sixMonthsAgo = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000)
+  const transactions = await transactionsColl
+    .find({
+      ...filter,
+      date: { $gte: sixMonthsAgo },
+    })
+    .sort({ date: -1 })
+    .toArray()
+
+  // Fetch loan repayments
+  const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
+  const repayments = await repaymentsColl.find(filter).toArray()
+
+  // Fetch recent chat messages for this user/scope (within 30 days retention window)
+  const messagesColl = await getCollection<CoachMessage>("coach_messages")
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  const rawMessages = await messagesColl
+    .find({
+      userId,
+      ...(orgId ? { organizationId: orgId } : {}),
+      createdAt: { $gte: thirtyDaysAgo },
+    })
+    .sort({ createdAt: -1 })
+    .limit(20)
+    .toArray()
+
+    const recentChatMessages: SerializedCoachMessage[] = rawMessages.reverse().map((m) => ({
       _id: m._id.toString(),
       userId: m.userId,
       organizationId: m.organizationId || null,
@@ -142,7 +164,7 @@ export const getCoachOverviewData = cache(
     const activeGoals = goalAccelerations
     const onTrackGoals = activeGoals.filter((g) => g.status !== "behind").length
 
-    return {
+    return serializeData({
       metrics: {
         emergencyRunwayMonths: emergencyFund.currentRunwayMonths,
         monthsToDebtFree: debtComparison ? debtComparison.currentPayoffMonths : null,
@@ -163,6 +185,12 @@ export const getCoachOverviewData = cache(
       goalAccelerations,
       recentChatMessages,
       targetCurrency,
-    }
+    })
+}
+
+export const getCoachOverviewData = cache(
+  async (userId: string): Promise<CoachOverviewData> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchCoachOverviewData(userId, scope.organizationId)
   }
 )

@@ -1,14 +1,14 @@
 "use client"
 
-import { useState, useTransition, useMemo } from "react"
+import { useState, useTransition, useMemo, useEffect } from "react"
 import { Asset, AssetValuation } from "@/types"
 import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   AlertDialog,
@@ -133,6 +133,10 @@ export function AssetDetails({
   const latestMarketValuation = sortedValuations.filter((v) => v.source === "market").pop()
 
   const [timeRange, setTimeRange] = useState("all")
+  const [chartKey, setChartKey] = useState(0)
+  useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
 
   const chartConfig = {
     value: {
@@ -325,7 +329,7 @@ export function AssetDetails({
               <Badge
                 variant="outline"
                 className="rounded-md font-semibold text-[10px] h-5"
-                style={{ backgroundColor: `${accent}15`, color: accent, borderColor: `${accent}30` }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: `${accent}15`, color: accent, borderColor: `${accent}30` } /* eslint-enable shadcn/no-inline-styles */}
               >
                 {isAsset ? "Asset" : "Liability"}
               </Badge>
@@ -405,14 +409,14 @@ export function AssetDetails({
       {/* ── Metric Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Icon}
           color={accent}
           label="Current Value"
           value={formatCurrency(asset.currentValue / 100, asset.currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={HandCoins}
           color={isAsset ? "#10b981" : "#f43f5e"}
           label="Net Value Owned"
@@ -420,7 +424,7 @@ export function AssetDetails({
           valueClassName={isAsset ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={TrendingUp}
           color="#3b82f6"
           label="Value Change"
@@ -428,7 +432,7 @@ export function AssetDetails({
           valueClassName={valueChange ? (valueChange.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400") : ""}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Calendar}
           color="#f59e0b"
           label="Acquisition Date"
@@ -549,12 +553,16 @@ export function AssetDetails({
                 <div className="flex items-center justify-center h-50 text-muted-foreground text-xs">
                   No valuations in selected timeframe.
                 </div>
-              ) : (
+              ) : chartKey > 0 ? (
                 <ChartContainer
                   config={chartConfig}
                   className="h-50 w-full"
                 >
-                  <AreaChart data={filteredData} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
+                  <AreaChart
+                    key={`${timeRange}-${chartKey}`}
+                    data={filteredData}
+                    margin={{ left: -10, right: 10, top: 10, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="fillValue" x1="0" y1="0" x2="0" y2="1">
                         <stop
@@ -594,9 +602,9 @@ export function AssetDetails({
                             <>
                               <div
                                 className="h-2.5 w-2.5 shrink-0 rounded-xs"
-                                style={{
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                                   backgroundColor: isAsset ? "rgb(16, 185, 129)" : "rgb(239, 68, 68)",
-                                }}
+                                } /* eslint-enable shadcn/no-inline-styles */}
                               />
                               <div className="flex flex-1 justify-between items-center leading-none gap-4">
                                 <span className="text-muted-foreground">Value</span>
@@ -610,14 +618,20 @@ export function AssetDetails({
                       }
                     />
                     <Area
+                      key={`value-${timeRange}-${chartKey}`}
                       dataKey="value"
                       type="monotone"
                       fill="url(#fillValue)"
                       stroke="var(--color-value)"
                       isAnimationActive={true}
+                      animationDuration={1000}
+                      animationBegin={150}
+                      animationEasing="ease-out"
                     />
                   </AreaChart>
                 </ChartContainer>
+              ) : (
+                <div className="h-50 w-full" />
               )}
             </div>
           </Card>

@@ -12,7 +12,7 @@ import {
   assetsCollection,
   goalsCollection,
 } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { parseSearchQuery } from "./search-parser"
 import type {
   SearchResultItem,
@@ -268,7 +268,7 @@ export const searchEntities = cache(
       }
     }
 
-    const scope = await getFinancialScope()
+    const scope = await getPrivateFinancialScope()
     const scopeFilter = getScopeFilter(scope)
 
     // Check entity type filtering
@@ -842,7 +842,7 @@ export const searchEntities = cache(
             ]
           }
 
-          const [aCount, aList] = await Promise.all([
+          const [_aCount, aList] = await Promise.all([
             assetsCollection.countDocuments(query),
             assetsCollection.find(query).limit(limit).toArray(),
           ])

@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import {
   transactionsCollection,
   categoriesCollection,
@@ -6,9 +7,10 @@ import {
   recurringRulesCollection,
   userInsightStatesCollection,
 } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
 import { getPreferences } from "./preferences"
+import { serializeData } from "@/lib/utils"
 import type { SpendingInsightsData } from "@/types"
 import {
   calculateSpendingInsights,
@@ -16,66 +18,88 @@ import {
 } from "@/lib/calculations/insights"
 import { subDays } from "date-fns"
 
+async function fetchFinancialInsightsData(
+  userId: string,
+  orgId?: string | null
+): Promise<SpendingInsightsData> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `categories-${userId}`,
+    `budgets-${userId}`,
+    `recurring-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+
+  const prefs = await getPreferences(userId)
+  const targetCurrency = prefs?.defaultCurrency || "USD"
+
+  const now = new Date()
+  const past120Days = subDays(now, 120)
+
+  const [
+    transactions,
+    categories,
+    budgets,
+    recurringRules,
+    userStates,
+    exchangeRates,
+  ] = await Promise.all([
+    transactionsCollection
+      .find({
+        ...scopeFilter,
+        date: { $gte: past120Days },
+      })
+      .sort({ date: -1 })
+      .toArray(),
+    categoriesCollection
+      .find({
+        $or: [scopeFilter, { userId: null }],
+      })
+      .toArray(),
+    budgetsCollection.find({ ...scopeFilter, isActive: true }).toArray(),
+    recurringRulesCollection.find({ ...scopeFilter, isActive: true }).toArray(),
+    userInsightStatesCollection.find({ userId }).toArray(),
+    getExchangeRates(targetCurrency),
+  ])
+
+  const calculationResult = calculateSpendingInsights({
+    transactions,
+    categories,
+    budgets,
+    recurringRules,
+    userStates,
+    targetCurrency,
+    exchangeRates,
+    referenceDate: now,
+  })
+
+  // Synthesize narrative asynchronously
+  const briefing = await generateExecutiveBriefing(
+    calculationResult.insights,
+    calculationResult.metrics,
+    targetCurrency
+  )
+
+  return serializeData({
+    ...calculationResult,
+    executiveBriefing: briefing,
+  })
+}
+
 export const getFinancialInsightsData = cache(
   async (userId: string): Promise<SpendingInsightsData> => {
-    const [scope, prefs] = await Promise.all([
-      getFinancialScope(),
-      getPreferences(userId),
-    ])
-    const scopeFilter = getScopeFilter(scope)
-    const targetCurrency = prefs?.defaultCurrency || "USD"
-
-    const now = new Date()
-    const past120Days = subDays(now, 120)
-
-    const [
-      transactions,
-      categories,
-      budgets,
-      recurringRules,
-      userStates,
-      exchangeRates,
-    ] = await Promise.all([
-      transactionsCollection
-        .find({
-          ...scopeFilter,
-          date: { $gte: past120Days },
-        })
-        .sort({ date: -1 })
-        .toArray(),
-      categoriesCollection
-        .find({
-          $or: [scopeFilter, { userId: null }],
-        })
-        .toArray(),
-      budgetsCollection.find({ ...scopeFilter, isActive: true }).toArray(),
-      recurringRulesCollection.find({ ...scopeFilter, isActive: true }).toArray(),
-      userInsightStatesCollection.find({ userId }).toArray(),
-      getExchangeRates(targetCurrency),
-    ])
-
-    const calculationResult = calculateSpendingInsights({
-      transactions,
-      categories,
-      budgets,
-      recurringRules,
-      userStates,
-      targetCurrency,
-      exchangeRates,
-      referenceDate: now,
-    })
-
-    // Synthesize narrative asynchronously
-    const briefing = await generateExecutiveBriefing(
-      calculationResult.insights,
-      calculationResult.metrics,
-      targetCurrency
-    )
-
-    return {
-      ...calculationResult,
-      executiveBriefing: briefing,
-    }
+    const scope = await getPrivateFinancialScope()
+    return fetchFinancialInsightsData(userId, scope.organizationId)
   }
 )
 

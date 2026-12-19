@@ -68,7 +68,7 @@ export function PortfolioSummary({ data, currency }: { data: PortfolioViewModel;
           label={card.label}
           value={card.value}
           valueClassName={card.valueClassName}
-          style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(33.33% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((1064px-100%)*9999),calc(33.33%-1rem))]"
         />
       ))}
     </div>

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { HealthTier, PillarScore, PillarId } from "@/types"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { cn } from "cn"
 import {
   Card,
@@ -144,11 +144,7 @@ export function HealthScoreHero({
                 <Cell
                   key={entry.id}
                   fill={entry.color}
-                  style={{
-                    opacity: activeIndex === undefined || activeIndex === index ? 1 : 0.35,
-                    transition: "opacity 0.2s ease-in-out",
-                    outline: "none",
-                  }}
+                  fillOpacity={activeIndex === undefined || activeIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                 />
               ))}
             </Pie>
@@ -179,7 +175,7 @@ export function HealthScoreHero({
                     const color = item.payload?.color || item.color
                     return (
                       <div className="flex items-center gap-2 text-xs">
-                        <div className="size-2 rounded-xs shrink-0" style={{ backgroundColor: color }} />
+                        <div className="size-2 rounded-xs shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */} />
                         <span className="text-muted-foreground font-medium">{String(name)}</span>
                         <span className="font-bold tabular-nums text-foreground ml-auto">
                           {Number(value)} / 20 pts

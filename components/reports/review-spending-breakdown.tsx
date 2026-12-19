@@ -19,13 +19,13 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { formatCurrency, cn } from "@/lib/utils"
-import type { MonthlyReviewCategorySpend, PeriodReviewCategorySpend } from "@/types"
 
-export type ReviewCategoryItem = MonthlyReviewCategorySpend | PeriodReviewCategorySpend | {
-  categoryId: string
+export type ReviewCategoryItem = {
+  categoryId?: string
   name?: string
   categoryName?: string
   icon?: string
+  categoryIcon?: string
   color?: string
   categoryColor?: string
   amountCents: number
@@ -63,8 +63,7 @@ export function ReviewSpendingBreakdown({
   const [activeIndex, setActiveIndex] = React.useState<number | undefined>(undefined)
 
   const activeData = React.useMemo(() => {
-    return categories.map((rawCat, idx) => {
-      const cat = rawCat as any
+    return categories.map((cat, idx) => {
       const name = cat.name || cat.categoryName || "Uncategorized"
       const color = cat.color || cat.categoryColor || DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length]
       const pct =
@@ -96,7 +95,7 @@ export function ReviewSpendingBreakdown({
   return (
     <Card
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -108,7 +107,7 @@ export function ReviewSpendingBreakdown({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               breakdown
               {categories.length > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
                   {categories.length}
                 </span>
               )}
@@ -127,7 +126,7 @@ export function ReviewSpendingBreakdown({
               <PieChartIcon className="size-5" />
             </div>
             <p className="font-semibold text-foreground text-xs">No Categorized Expenses</p>
-            <p className="text-[11px] max-w-50ing-normal text-muted-foreground">
+            <p className="text-[11px] max-w-50 leading-normal text-muted-foreground">
               Zero expense transactions were categorized during this review period.
             </p>
           </div>
@@ -162,11 +161,7 @@ export function ReviewSpendingBreakdown({
                       <Cell
                         key={entry.categoryId}
                         fill={entry.color}
-                        style={{
-                          opacity: activeIndex === undefined || activeIndex === index ? 1 : 0.35,
-                          transition: "opacity 0.2s ease-in-out",
-                          outline: "none",
-                        }}
+                        fillOpacity={activeIndex === undefined || activeIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                       />
                     ))}
                   </Pie>
@@ -198,7 +193,7 @@ export function ReviewSpendingBreakdown({
                             <>
                               <div
                                 className="size-2.5 shrink-0 rounded-xs"
-                                style={{ backgroundColor: color }}
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                               />
                               <div className="flex flex-1 justify-between items-center leading-none gap-2">
                                 <span className="text-muted-foreground font-medium">{categoryName}:</span>
@@ -241,12 +236,12 @@ export function ReviewSpendingBreakdown({
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
                             <span
                               className="size-2 rounded-full shrink-0"
-                              style={{ backgroundColor: entry.color }}
+                              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */}
                             />
                             <span className="text-xs font-semibold text-foreground truncate min-w-0">
                               {entry.name}
                             </span>
-                            <span className="text-[9px] font-mono font-bold text-muted-foreground/80 bg-muted/40 px-1 py-0.2 rounded border border-border/30 tabular-nums shrink-0">
+                            <span className="text-[9px] font-mono font-bold text-muted-foreground/80 bg-muted/40 px-1 py-0.5 rounded border border-border/30 tabular-nums shrink-0">
                               {entry.percentage}%
                             </span>
                           </div>

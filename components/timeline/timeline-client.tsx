@@ -25,7 +25,7 @@ export function TimelineClient({ initialData }: TimelineClientProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [isPending, startTransition] = useTransition()
+  const [_isPending, startTransition] = useTransition()
 
   // URL-derived filter states
   const categoryParam = (searchParams.get("category") as TimelineEventCategory) || "all"

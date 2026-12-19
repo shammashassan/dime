@@ -7,17 +7,16 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Category, Wallet, RecurringRule } from "@/types"
 import { createRecurringRule, updateRecurringRule } from "@/lib/actions/recurring"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupAddon, InputGroupText, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, Loader2, Repeat, CreditCard, FileText, ArrowDownRight, ArrowUpRight } from "lucide-react"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
-import { cn } from "cn"
+import { cn, getErrorMessage } from "@/lib/utils"
 
 const clientRuleSchema = z
   .object({
@@ -29,8 +28,8 @@ const clientRuleSchema = z
     amount: z.coerce.number().positive("Amount must be positive"),
     currency: z.string().length(3, "Currency must be a 3-letter ISO code").toUpperCase(),
     frequency: z.enum(["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"]),
-    startDate: z.coerce.date(),
-    endDate: z.coerce.date().optional().nullable(),
+    startDate: z.date(),
+    endDate: z.date().optional().nullable(),
     isActive: z.boolean().default(true),
     tags: z.string().optional(),
 
@@ -38,7 +37,7 @@ const clientRuleSchema = z
     providerName: z.string().max(100).optional().nullable(),
     providerUrl: z.string().url().max(500).optional().nullable().or(z.literal("")),
     cancellationUrl: z.string().url().max(500).optional().nullable().or(z.literal("")),
-    trialEndDate: z.coerce.date().optional().nullable(),
+    trialEndDate: z.date().optional().nullable(),
     reminderDaysBefore: z.coerce.number().int().min(0).max(60).optional().nullable(),
     status: z.enum(["active", "trial", "paused", "cancelled", "expired"]).optional().nullable(),
   })
@@ -56,6 +55,7 @@ const clientRuleSchema = z
   )
 
 type ClientRuleInput = z.infer<typeof clientRuleSchema>
+type ClientRuleFormInput = z.input<typeof clientRuleSchema>
 
 interface RecurringFormProps {
   categories: Category[]
@@ -71,8 +71,8 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
 
   const isEditing = !!initialRule
 
-  const defaultValues: Partial<ClientRuleInput> = {
-    kind: (initialRule?.kind as any) || "recurring",
+  const defaultValues: Partial<ClientRuleFormInput> = {
+    kind: initialRule?.kind || "recurring",
     description: initialRule?.description || "",
     walletId: initialRule?.walletId || (wallets[0]?._id?.toString() || ""),
     categoryId: initialRule?.categoryId || "",
@@ -100,9 +100,9 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
     watch,
     setValue,
     formState: { errors, isDirty },
-  } = useForm<any>({
+  } = useForm<ClientRuleFormInput, unknown, ClientRuleInput>({
     resolver: zodResolver(clientRuleSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientRuleFormInput,
   })
 
   const selectedType = watch("type")
@@ -121,7 +121,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
     return c.type === selectedType
   })
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: ClientRuleInput) => {
     setLoading(true)
     setError(null)
 
@@ -171,8 +171,8 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Creating recurring rule...",
       success: isEditing ? "Recurring rule updated successfully" : "Recurring rule created successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to save recurring rule. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to save recurring rule. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -234,7 +234,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
             </div>
           )}
         />
-        {errors.kind && <FieldError>{(errors.kind as any).message}</FieldError>}
+        {errors.kind && <FieldError>{errors.kind?.message}</FieldError>}
       </Field>
 
       <FieldGroup>
@@ -248,7 +248,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
               {...register("description")}
             />
           </InputGroup>
-          {errors.description && <FieldError>{(errors.description as any).message}</FieldError>}
+          {errors.description && <FieldError>{errors.description?.message}</FieldError>}
         </Field>
 
         {/* Rule Type - Only show for standard recurring, since Subs/Bills are typically expenses */}
@@ -312,7 +312,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                     {wallets.map((w) => (
                       <SelectItem key={w._id.toString()} value={w._id.toString()}>
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{w.name} ({w.currency})</span>
                         </div>
                       </SelectItem>
@@ -321,7 +321,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                 </Select>
               )}
             />
-            {errors.walletId && <FieldError>{(errors.walletId as any).message}</FieldError>}
+            {errors.walletId && <FieldError>{errors.walletId?.message}</FieldError>}
           </Field>
 
           <Field data-invalid={!!errors.categoryId}>
@@ -338,7 +338,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                     {filteredCategories.map((c) => (
                       <SelectItem key={c._id.toString()} value={c._id.toString()}>
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{c.name}</span>
                         </div>
                       </SelectItem>
@@ -347,7 +347,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                 </Select>
               )}
             />
-            {errors.categoryId && <FieldError>{(errors.categoryId as any).message}</FieldError>}
+            {errors.categoryId && <FieldError>{errors.categoryId?.message}</FieldError>}
           </Field>
         </div>
 
@@ -367,7 +367,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                 {...register("amount")}
               />
             </InputGroup>
-            {errors.amount && <FieldError>{(errors.amount as any).message}</FieldError>}
+            {errors.amount && <FieldError>{errors.amount?.message}</FieldError>}
           </Field>
 
           <Field data-invalid={!!errors.frequency}>
@@ -390,7 +390,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                 </Select>
               )}
             />
-            {errors.frequency && <FieldError>{(errors.frequency as any).message}</FieldError>}
+            {errors.frequency && <FieldError>{errors.frequency?.message}</FieldError>}
           </Field>
         </div>
 
@@ -420,7 +420,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                 </Popover>
               )}
             />
-            {errors.startDate && <FieldError>{(errors.startDate as any).message}</FieldError>}
+            {errors.startDate && <FieldError>{errors.startDate?.message}</FieldError>}
           </Field>
 
           {selectedKind === "recurring" ? (
@@ -448,7 +448,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                   </Popover>
                 )}
               />
-              {errors.endDate && <FieldError>{(errors.endDate as any).message}</FieldError>}
+              {errors.endDate && <FieldError>{errors.endDate?.message}</FieldError>}
             </Field>
           ) : (
             <Field data-invalid={!!errors.trialEndDate}>
@@ -475,7 +475,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                   </Popover>
                 )}
               />
-              {errors.trialEndDate && <FieldError>{(errors.trialEndDate as any).message}</FieldError>}
+              {errors.trialEndDate && <FieldError>{errors.trialEndDate?.message}</FieldError>}
             </Field>
           )}
         </div>
@@ -504,7 +504,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                     </Select>
                   )}
                 />
-                {errors.status && <FieldError>{(errors.status as any).message}</FieldError>}
+                {errors.status && <FieldError>{errors.status?.message}</FieldError>}
               </Field>
 
               <Field data-invalid={!!errors.reminderDaysBefore}>
@@ -518,7 +518,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                     {...register("reminderDaysBefore", { valueAsNumber: true })}
                   />
                 </InputGroup>
-                {errors.reminderDaysBefore && <FieldError>{(errors.reminderDaysBefore as any).message}</FieldError>}
+                {errors.reminderDaysBefore && <FieldError>{errors.reminderDaysBefore?.message}</FieldError>}
               </Field>
             </div>
 
@@ -532,7 +532,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
                   {...register("cancellationUrl")}
                 />
               </InputGroup>
-              {errors.cancellationUrl && <FieldError>{(errors.cancellationUrl as any).message}</FieldError>}
+              {errors.cancellationUrl && <FieldError>{errors.cancellationUrl?.message}</FieldError>}
             </Field>
           </>
         )}
@@ -547,7 +547,7 @@ export function RecurringForm({ categories, wallets, initialRule, onSuccess }: R
               {...register("tags")}
             />
           </InputGroup>
-          {errors.tags && <FieldError>{(errors.tags as any).message}</FieldError>}
+          {errors.tags && <FieldError>{errors.tags?.message}</FieldError>}
         </Field>
       </FieldGroup>
 

@@ -3,13 +3,13 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
 import { Wallet, Transaction } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
 import { endOfMonth, subMonths, startOfMonth, format, endOfDay, subDays, startOfDay } from "date-fns"
 
-async function fetchWallets(userId: string, orgId?: string | null): Promise<Wallet[]> {
+export async function fetchWallets(userId: string, orgId?: string | null): Promise<Wallet[]> {
   "use cache"
-  cacheTag("wallets", `wallets-${userId}`)
+  cacheTag(`wallets-${userId}`)
   cacheLife("minutes")
 
   const filter = orgId
@@ -32,13 +32,13 @@ async function fetchWallets(userId: string, orgId?: string | null): Promise<Wall
 }
 
 export const getWallets = cache(async (userId: string): Promise<Wallet[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchWallets(userId, scope.organizationId)
 })
 
-async function fetchAllWalletsIncludingArchived(userId: string, orgId?: string | null): Promise<Wallet[]> {
+export async function fetchAllWalletsIncludingArchived(userId: string, orgId?: string | null): Promise<Wallet[]> {
   "use cache"
-  cacheTag("wallets", `wallets-${userId}`)
+  cacheTag(`wallets-${userId}`)
   cacheLife("minutes")
 
   const filter = orgId
@@ -54,13 +54,13 @@ async function fetchAllWalletsIncludingArchived(userId: string, orgId?: string |
 }
 
 export const getAllWalletsIncludingArchived = cache(async (userId: string): Promise<Wallet[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchAllWalletsIncludingArchived(userId, scope.organizationId)
 })
 
 async function fetchWalletById(userId: string, walletId: string, orgId?: string | null): Promise<Wallet | null> {
   "use cache"
-  cacheTag("wallets", `wallets-${userId}`)
+  cacheTag(`wallets-${userId}`)
   cacheLife("minutes")
 
   try {
@@ -83,12 +83,12 @@ async function fetchWalletById(userId: string, walletId: string, orgId?: string 
 }
 
 export const getWalletById = cache(async (userId: string, walletId: string): Promise<Wallet | null> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchWalletById(userId, walletId, scope.organizationId)
 })
 
 export const getSingleWalletBalanceHistory = cache(async (userId: string, walletId: string, monthsCount: number = 6) => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const filter = getScopeFilter(scope)
   const walletsColl = await getCollection<Wallet>("wallets")
   const wallet = await walletsColl.findOne({ _id: new ObjectId(walletId), ...filter })
@@ -141,7 +141,7 @@ export const getSingleWalletBalanceHistory = cache(async (userId: string, wallet
 })
 
 export const getSingleWalletBalanceDailyHistory = cache(async (userId: string, walletId: string, daysCount: number = 90) => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const filter = getScopeFilter(scope)
   const walletsColl = await getCollection<Wallet>("wallets")
   const wallet = await walletsColl.findOne({ _id: new ObjectId(walletId), ...filter })

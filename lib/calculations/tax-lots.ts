@@ -329,8 +329,8 @@ export function calculateCapitalGainsSchedule(
  */
 export function generateTaxScheduleCsv(
   events: RealizedTaxEvent[],
-  taxYear: number,
-  method: CostBasisMethod
+  _taxYear: number,
+  _method: CostBasisMethod
 ): string {
   const headers = [
     "Symbol",

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import { authClient } from "@/lib/auth-client"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, CheckCircle2, XCircle } from "lucide-react"
 
 export function VerifyEmailView({ token }: { token: string }) {
@@ -33,10 +32,10 @@ export function VerifyEmailView({ token }: { token: string }) {
         } else {
           setStatus("success")
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isSubscribed) return
         setStatus("error")
-        setErrorMessage(err?.message || "An unexpected error occurred.")
+        setErrorMessage((err as Error)?.message || "An unexpected error occurred.")
       }
     }
 

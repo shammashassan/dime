@@ -1,12 +1,14 @@
 "use client"
 
+import Link from "next/link"
+
 import { useState, useTransition } from "react"
 import { Wallet } from "@/types"
 import { formatCurrency } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
@@ -109,12 +111,22 @@ function CardChip() {
   )
 }
 
-function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: any) {
+interface MetricCardProps {
+  icon: React.ComponentType<{ className?: string }>
+  color: string
+  label: string
+  value: React.ReactNode
+  valueClassName?: string
+  className?: string
+  style?: React.CSSProperties
+}
+
+function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: MetricCardProps) {
   return (
     <Card className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-50", className)} style={style}>
-      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` }} />
+      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */} />
       <CardContent className="relative p-4 flex items-center gap-3">
-        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: color + "18", color }}>
+        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}>
           <Icon className="size-4.5" />
         </div>
         <div className="min-w-0">
@@ -228,17 +240,21 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
       <Card
         key={w._id.toString()}
         className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col h-full"
-        onClick={() => router.push(`/wallets/${w._id.toString()}`)}
       >
+        <Link
+          href={`/wallets/${w._id.toString()}`}
+          aria-label={`View ${w.name}`}
+          className="absolute inset-0 z-0"
+        />
         {/* Top accent */}
-        <div className="h-0.75 w-full shrink-0" style={{ backgroundColor: w.color }} />
+        <div className="h-0.75 w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
 
         {/* Header */}
         <CardHeader className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 flex-row">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-              style={{ backgroundColor: w.color + "18", color: w.color }}
+              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color + "18", color: w.color } /* eslint-enable shadcn/no-inline-styles */}
             >
               <Icon className="size-4.5" />
             </div>
@@ -270,10 +286,13 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
           <div className="flex items-center gap-0.5">
             <Tooltip>
               <TooltipTrigger render={<span>
-                  <Button variant="ghost" size="icon" className="size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-                    onClick={() => router.push(`/wallets/${w._id.toString()}`)}>
-                    <Eye className="size-3" />
-                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                    nativeButton={false}
+                    render={<Link href={`/wallets/${w._id.toString()}`} aria-label="View transactions"><Eye className="size-3" /></Link>}
+                  />
                 </span>} />
               <TooltipContent side="top" className="rounded-xl font-medium">
                 View transactions
@@ -352,15 +371,15 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Coins} color="#10b981" label="Total Active Balance" value={formatCurrency(metrics.totalBalance, resolvedBaseCurrency)} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={WalletIcon} color="#6366f1" label="Active Wallets" value={metrics.activeCount} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Archive} color="#f59e0b" label="Archived Wallets" value={metrics.archivedCount} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Coins} color="#10b981" label="Total Active Balance" value={formatCurrency(metrics.totalBalance, resolvedBaseCurrency)} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={WalletIcon} color="#6366f1" label="Active Wallets" value={metrics.activeCount} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Archive} color="#f59e0b" label="Archived Wallets" value={metrics.archivedCount} />
       </div>
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         {/* Desktop Filter (visible on sm and larger screens) */}
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="all">
                 All ({tabCounts.all})
@@ -377,7 +396,7 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
 
         {/* Mobile Filter (visible on smaller screens) */}
         <div className="sm:hidden w-full">
-          <Select value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+          <Select value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
             <SelectTrigger className="w-full border-border/40 bg-card h-10">
               <SelectValue placeholder={tabNames[activeTab]} />
             </SelectTrigger>
@@ -428,8 +447,8 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
           if (w.isArchived) {
             const Icon = iconMap[w.icon] || WalletIcon
             return (
-              <Card key={w._id.toString()} className="relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/40 bg-muted/30 flex flex-col cursor-pointer h-full"
-                onClick={() => router.push(`/wallets/${w._id.toString()}`)}>
+              <Card key={w._id.toString()} className="relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/40 bg-muted/30 flex flex-col cursor-pointer h-full">
+                <Link href={`/wallets/${w._id.toString()}`} aria-label={`View ${w.name}`} className="absolute inset-0 z-0" />
                 <div className="h-0.75 w-full bg-muted shrink-0" />
                 <CardHeader className="flex items-center gap-2.5 px-4 py-3 flex-row justify-start">
                   <div className="size-9 rounded-xl flex items-center justify-center shrink-0 bg-muted/60 text-muted-foreground"><Icon className="size-4.5" /></div>
@@ -473,7 +492,7 @@ export function WalletsView({ wallets, baseCurrency, exchangeRates }: WalletsVie
               </EmptyMedia>
               <EmptyHeader>
                 <EmptyTitle>No wallets found</EmptyTitle>
-                <EmptyDescription>Adjust your filters or search to find what you're looking for.</EmptyDescription>
+                <EmptyDescription>Adjust your filters or search to find what you&apos;re looking for.</EmptyDescription>
               </EmptyHeader>
             </Empty>
           </Card>

@@ -27,9 +27,9 @@ import {
 } from "lucide-react"
 import { toast } from "@/components/ui/toast"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { Card } from "@/components/ui/card"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import {
   Empty,
@@ -43,7 +43,7 @@ import { SearchMetricsRow } from "@/components/search/search-metrics-row"
 import { SearchFilterPills } from "@/components/search/search-filter-pills"
 import { SaveSearchDialog } from "@/components/search/save-search-dialog"
 import { universalSearchAction, deleteSavedSearchAction } from "@/lib/actions/search"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import type {
   UniversalSearchResults,
   SearchResultItem,
@@ -406,7 +406,7 @@ export function SearchResultsView({
                 >
                   <TabIcon className="size-3.5" />
                   <span>{tab.label}</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 bg-muted-foreground/10 rounded-md">
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 bg-muted-foreground/10 rounded-md">
                     {tab.count}
                   </span>
                 </TabsTrigger>
@@ -451,7 +451,7 @@ export function SearchResultsView({
                 }}
                 className="rounded-xl text-xs h-8 cursor-pointer"
               >
-                Try "category:Food amount&gt;50"
+                Try &quot;category:Food amount&gt;50&quot;
               </Button>
             </EmptyContent>
           </Empty>

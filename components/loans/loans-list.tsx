@@ -8,12 +8,13 @@ import { OwedSummaries } from "@/lib/queries/loans"
 import { LoanDialog } from "./loan-dialog"
 import { RepaymentDialog } from "./repayment-dialog"
 import { deleteLoan } from "@/lib/actions/loans"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -52,15 +53,12 @@ import {
   AlertCircle,
   CheckCircle2,
   HandCoins,
-  ChevronRight,
-  Clock,
-  ExternalLink,
   Edit,
   Trash2,
   Loader2,
   LucideIcon
 } from "lucide-react"
-import { formatCurrency, formatDate, cn } from "@/lib/utils"
+import { formatCurrency, formatDate, cn, getErrorMessage } from "@/lib/utils"
 import Link from "next/link"
 import { toast } from "@/components/ui/toast"
 
@@ -112,6 +110,7 @@ export function LoansList({
     } else if (!tabParam) {
       setActiveTab("active")
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [tabParam])
 
   const handleTabChange = (newTab: string) => {
@@ -163,7 +162,7 @@ export function LoansList({
         try {
           const res = await deleteLoan(deletingLoanId)
           if (res && !res.success) {
-            reject(new Error((res as any).error || "Failed to delete loan"))
+            reject(new Error(("error" in res && typeof res.error === "string" ? res.error : undefined) || "Failed to delete loan"))
           } else {
             setDeletingLoanId(null)
             router.refresh()
@@ -177,7 +176,7 @@ export function LoansList({
     toast.promise(p, {
       loading: "Deleting...",
       success: "Loan deleted",
-      error: (err: any) => err.message || "Failed to delete loan",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete loan"),
     })
   }
 
@@ -272,17 +271,16 @@ export function LoansList({
           return (
             <Card
               key={idx}
-              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px]"
-              style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(33.33% - 1rem))" }}
+              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px] min-w-[clamp(200px,calc((1064px-100%)*9999),calc(33.33%-1rem))]"
             >
               <div
                 className="absolute inset-0 opacity-[0.06] pointer-events-none"
-                style={{ background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */}
               />
               <CardContent className="relative p-4 flex items-center gap-3">
                 <div
                   className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  style={{ backgroundColor: `${card.color}18`, color: card.color }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: `${card.color}18`, color: card.color } /* eslint-enable shadcn/no-inline-styles */}
                 >
                   <Icon className="size-[18px]" />
                 </div>
@@ -292,7 +290,7 @@ export function LoansList({
                   </p>
                   <p
                     className="text-xl font-black tabular-nums leading-tight truncate"
-                    style={{ color: card.urgent ? card.color : undefined }}
+                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: card.urgent ? card.color : undefined } /* eslint-enable shadcn/no-inline-styles */}
                   >
                     {card.value}
                   </p>
@@ -375,7 +373,7 @@ export function LoansList({
             </EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No loans yet</EmptyTitle>
-              <EmptyDescription>You haven't recorded any personal loans yet. Keep track of what you owe and what others owe you.</EmptyDescription>
+              <EmptyDescription>You haven&apos;t recorded any personal loans yet. Keep track of what you owe and what others owe you.</EmptyDescription>
             </EmptyHeader>
             <div className="mt-4">
               <LoanDialog
@@ -401,20 +399,24 @@ export function LoansList({
               <Card
                 key={loan._id.toString()}
                 className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col h-full justify-between"
-                onClick={() => router.push(`/loans/${loan._id.toString()}`)}
               >
+                <Link
+                  href={`/loans/${loan._id.toString()}`}
+                  aria-label={`View loan`}
+                  className="absolute inset-0 z-0"
+                />
                 {/* Top accent */}
-                <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: isLent ? "#10b981" : "#ef4444" }} />
+                <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: isLent ? "#10b981" : "#ef4444" } /* eslint-enable shadcn/no-inline-styles */} />
 
                 {/* Header */}
                 <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
                       className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                      style={{
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                         backgroundColor: isLent ? "#10b98118" : "#ef444418",
                         color: isLent ? "#10b981" : "#ef4444",
-                      }}
+                      } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       {isLent ? <HandCoins className="size-4.5" /> : <Coins className="size-4.5" />}
                     </div>
@@ -424,11 +426,11 @@ export function LoansList({
                       </p>
                       <div className="flex flex-wrap gap-1 mt-1">
                         <Badge variant="outline" className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4"
-                          style={{
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                             backgroundColor: isLent ? "#10b98115" : "#ef444415",
                             color: isLent ? "#10b981" : "#ef4444",
                             borderColor: isLent ? "#10b98130" : "#ef444430",
-                          }}
+                          } /* eslint-enable shadcn/no-inline-styles */}
                         >
                           {isLent ? "Lent" : "Borrowed"}
                         </Badge>
@@ -495,9 +497,9 @@ export function LoansList({
 
                   {/* Progress Bar */}
                   <div>
-                    <Progress style={{ ['--progress-background' as any]: progress >= 100 ? "#10b981" : "var(--primary)" }}
+                    <StatusProgress indicatorColor={progress >= 100 ? "#10b981" : "var(--primary)"}
                       value={progress}
-                      className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+                      className="h-2 bg-muted/60"
                      />
                     <div className="flex justify-between text-[9px] font-medium text-muted-foreground mt-1">
                       <span>{formatCurrency(loan.amount - loan.remainingAmount, loan.currency)} repaid</span>
@@ -546,7 +548,7 @@ export function LoansList({
             <EmptyHeader>
               <EmptyTitle>No active loans</EmptyTitle>
               <EmptyDescription>
-                You don't have any open loans right now. All your loans are fully settled!
+                You don&apos;t have any open loans right now. All your loans are fully settled!
               </EmptyDescription>
             </EmptyHeader>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">

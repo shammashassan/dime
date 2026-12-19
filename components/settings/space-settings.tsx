@@ -3,9 +3,9 @@
 import * as React from "react"
 import { useSession, authClient } from "@/lib/auth-client"
 import { updateOrganizationSettings } from "@/lib/actions/organization"
-import { OrganizationSettings, SpaceType } from "@/types"
+import { OrganizationSettings, SpaceType, Wallet, Category } from "@/types"
 import { Role, can } from "@/lib/permissions"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,7 +13,7 @@ import { Field, FieldLabel, FieldGroup, FieldDescription, FieldContent } from "@
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { lookupUserByUsername } from "@/lib/actions/user"
 import { createNotification } from "@/lib/actions/notifications"
@@ -37,8 +37,8 @@ interface SpaceSettingsProps {
   initialSettings?: OrganizationSettings | null
   orgSettings?: OrganizationSettings | null
   activeOrgId?: string | null
-  wallets?: any[]
-  categories?: any[]
+  wallets?: Wallet[]
+  categories?: Category[]
 }
 
 interface WorkspaceMember {
@@ -606,7 +606,7 @@ export function SpaceSettings({ initialSettings, orgSettings }: SpaceSettingsPro
                   <span className="flex items-center gap-2">
                     <Plus data-icon="inline-start" /> Invite Collaborator
                   </span>
-                  <ChevronDown className="inline-end transition-transform duration-200 group-data-[open]/collapsible:rotate-180 group-data-[state=open]/collapsible:rotate-180" />
+                  <ChevronDown data-icon="inline-end" className="transition-transform duration-200 group-data-[open]/collapsible:rotate-180 group-data-[state=open]/collapsible:rotate-180" />
                 </Button>} />
               <CollapsibleContent className="pt-4">
                 <form onSubmit={handleInviteMember}>

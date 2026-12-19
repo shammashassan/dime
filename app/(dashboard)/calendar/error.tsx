@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect } from "react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { AlertTriangle } from "lucide-react"
 
 export default function CalendarError({

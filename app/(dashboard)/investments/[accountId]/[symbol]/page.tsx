@@ -1,3 +1,5 @@
+import type * as React from "react"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import HoldingDetailLoading from "./loading"
 
@@ -15,7 +17,7 @@ import {
 } from "@/lib/queries/investments"
 import { getCollection } from "@/lib/db/collections"
 import { Wallet, InvestmentTransaction } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { PriceUpdateDialog } from "@/components/investments/price-update-dialog"
 import { PriceHistoryChart } from "@/components/investments/overview/price-history-chart"
 import {
@@ -27,8 +29,8 @@ import {
 } from "@/components/investments/holding-details-cards"
 import { HoldingTaxLotsCard } from "@/components/investments/holding-tax-lots-card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
 import { cn, formatCurrency, serializeData } from "@/lib/utils"
 import {
   ChevronLeft,
@@ -48,13 +50,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-export default async function HoldingDetailPage({
+async function HoldingDetailPageContent({
   params,
 }: {
   params: Promise<{ accountId: string; symbol: string }>
 }) {
   const { accountId, symbol } = await params
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
 
   const [holdings, wallet] = await Promise.all([
     getPortfolioHoldings(),
@@ -131,28 +133,28 @@ export default async function HoldingDetailPage({
       {/* ── Metric Summary Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Tag}
           color="#8b5cf6"
           label="Quantity Owned"
           value={holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Coins}
           color="#3b82f6"
           label="Current Price"
           value={formatCurrency(holding.currentPrice, currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Coins}
           color="#6366f1"
           label="Total Holding Value"
           value={formatCurrency(totalValue, currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={isPositive ? ArrowUpRight : ArrowDownRight}
           color={isPositive ? "#10b981" : "#f43f5e"}
           label="Unrealized P&L"
@@ -244,7 +246,7 @@ export default async function HoldingDetailPage({
                   </TableHeader>
                   <TableBody>
                     {serializedTx.map((tx: InvestmentTransaction) => (
-                      <TableRow key={tx._id.toString()} className="hover:bg-muted/40 transition-colors border-border/40">
+                      <TableRow key={tx._id.toString()} className="hover:bg-muted/40 border-border/40">
                         <TableCell className="font-semibold text-xs tabular-nums py-2.5">
                           {new Date(tx.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                         </TableCell>
@@ -303,5 +305,14 @@ export default async function HoldingDetailPage({
         </div>
       </div>
     </div>
+  )
+}
+
+
+export default function HoldingDetailPage(props: React.ComponentProps<typeof HoldingDetailPageContent>) {
+  return (
+    <Suspense fallback={<HoldingDetailLoading />}>
+      <HoldingDetailPageContent {...props} />
+    </Suspense>
   )
 }

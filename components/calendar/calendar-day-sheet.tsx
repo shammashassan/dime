@@ -8,8 +8,8 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { formatCurrency, cn } from "@/lib/utils"
 import { format, parseISO } from "date-fns"
 import {

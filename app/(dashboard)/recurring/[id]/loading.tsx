@@ -28,8 +28,7 @@ export function RecurringDetailSkeleton() {
         {[...Array(4)].map((_, i) => (
           <Skeleton
             key={i}
-            className="h-[90px] flex-1 min-w-[200px] rounded-2xl"
-            style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+            className="h-[90px] flex-1 min-w-[200px] rounded-2xl min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           />
         ))}
       </div>

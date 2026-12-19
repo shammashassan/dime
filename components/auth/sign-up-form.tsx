@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { signUp, authClient } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
@@ -30,6 +30,7 @@ export function SignUpForm() {
     const error = params.get("error")
     if (error) {
       if (error === "PENDING_APPROVAL" || error === "unable_to_create_session") {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
         window.location.href = "/dashboard"
         return
       }
@@ -99,6 +100,7 @@ export function SignUpForm() {
 
       if (data) {
         // Redirection should happen automatically on success via callbackURL, but let's force it to make sure we land on pending-approval.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
         window.location.href = "/dashboard"
       }
     })().finally(() => {

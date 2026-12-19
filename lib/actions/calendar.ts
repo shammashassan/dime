@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { ObjectId } from "mongodb"
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
@@ -40,13 +39,12 @@ export async function createCalendarPlanAction(input: CreateCalendarPlanInput) {
   }
 
   await calendarEventsCollection.insertOne(newDoc)
-  revalidatePath("/calendar")
 
   return { success: true, id: newDoc._id.toString() }
 }
 
 export async function updateCalendarPlanAction(input: UpdateCalendarPlanInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = updateCalendarPlanSchema.parse(input)
   const scope = await getFinancialScope()
 
@@ -80,12 +78,11 @@ export async function updateCalendarPlanAction(input: UpdateCalendarPlanInput) {
     throw new Error("Planned event not found or unauthorized")
   }
 
-  revalidatePath("/calendar")
   return { success: true }
 }
 
 export async function deleteCalendarPlanAction(planId: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const scope = await getFinancialScope()
 
   const result = await calendarEventsCollection.deleteOne({
@@ -97,7 +94,6 @@ export async function deleteCalendarPlanAction(planId: string) {
     throw new Error("Planned event not found or unauthorized")
   }
 
-  revalidatePath("/calendar")
   return { success: true }
 }
 

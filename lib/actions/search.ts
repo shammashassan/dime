@@ -1,7 +1,7 @@
 "use server"
 
 import { ObjectId } from "mongodb"
-import { revalidatePath } from "next/cache"
+import { updateTag } from "next/cache"
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { searchEntities } from "@/lib/queries/search"
@@ -117,7 +117,7 @@ export async function saveSearchAction(input: SaveSearchInput) {
     }
 
     const res = await savedSearchesCollection.insertOne(doc)
-    revalidatePath("/search")
+    updateTag(`saved-searches-${userId}`)
 
     return {
       success: true,
@@ -144,13 +144,13 @@ export async function deleteSavedSearchAction(id: string) {
 
     const validated = deleteSearchSchema.parse({ id })
 
-    await savedSearchesCollection.deleteOne({
+    await savedSearchesCollection.findOneAndDelete({
       _id: new ObjectId(validated.id),
       ...scopeFilter,
       userId,
     })
 
-    revalidatePath("/search")
+    updateTag(`saved-searches-${userId}`)
     return { success: true }
   } catch (error) {
     console.error("deleteSavedSearchAction error:", error)
@@ -166,7 +166,7 @@ export async function deleteSavedSearchAction(id: string) {
  */
 export async function getSearchSuggestionsAction() {
   try {
-    const session = await requireApprovedUser()
+    await requireApprovedUser()
     const scope = await getFinancialScope()
     const scopeFilter = getScopeFilter(scope)
 

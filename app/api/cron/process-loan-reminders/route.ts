@@ -3,8 +3,7 @@ import { getCollection } from "@/lib/db/collections"
 import { Loan } from "@/types"
 import { createNotification } from "@/lib/actions/notifications"
 import { formatCurrency } from "@/lib/utils"
-import { startOfDay, differenceInCalendarDays, isBefore } from "date-fns"
-import { ObjectId } from "mongodb"
+import { differenceInCalendarDays } from "date-fns"
 
 export async function POST(request: Request) {
   // 1. Verify cron secret (allow local bypass in development)
@@ -136,8 +135,8 @@ export async function POST(request: Request) {
 
         // Trigger weekly reminders
         if (!lastOverdueSent || daysSinceLastReminder >= 7) {
-          let recTitle = "Overdue Loan Reminder"
-          let recMessage = loan.type === "lent"
+          const recTitle = "Overdue Loan Reminder"
+          const recMessage = loan.type === "lent"
             ? `${loan.personName}'s payment of ${formattedAmount} is overdue by ${Math.abs(daysUntilDue)} days.`
             : `Your payment of ${formattedAmount} to ${loan.personName} is overdue by ${Math.abs(daysUntilDue)} days.`
 
@@ -175,10 +174,10 @@ export async function POST(request: Request) {
       remindersSent,
       statusUpdates,
     })
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Cron loan reminder check failed:", error)
     return NextResponse.json(
-      { error: "Internal server error during reminder checking", details: error.message },
+      { error: "Internal server error during reminder checking", details: (error as { message?: string })?.message },
       { status: 500 }
     )
   }

@@ -27,7 +27,7 @@ import {
   FileText,
   Keyboard,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Command,
   CommandDialog,
@@ -77,16 +77,17 @@ const QUICK_FILTER_CHIPS = [
   { label: "Cash Account", syntax: "wallet:Cash " },
 ]
 
-export function SearchCommand() {
+export function SearchCommand({ initialIsAdmin }: { initialIsAdmin?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [results, setResults] = React.useState<SearchResultItem[]>([])
   const [recentSearches, setRecentSearches] = React.useState<string[]>([])
   const router = useRouter()
   const { data: session } = authClient.useSession()
+  const prefetchedRef = React.useRef(false)
 
   const user = session?.user as { role?: string | null } | undefined
-  const isAdmin = user?.role === "admin"
+  const isAdmin = initialIsAdmin ?? (user?.role === "admin")
 
   // Load recent searches from localStorage
   React.useEffect(() => {
@@ -132,6 +133,37 @@ export function SearchCommand() {
       window.removeEventListener("open-global-search", handleOpen)
     }
   }, [])
+
+  // Prefetch permitted navigation routes once when command menu opens
+  React.useEffect(() => {
+    if (!open || prefetchedRef.current) return
+    prefetchedRef.current = true
+    const paths = [
+      "/dashboard",
+      "/transactions",
+      "/wallets",
+      "/budgets",
+      "/goals",
+      "/recurring",
+      "/investments",
+      "/loans",
+      "/contacts",
+      "/net-worth",
+      "/calendar",
+      "/health",
+      "/insights",
+      "/coach",
+      "/reports",
+      "/categories",
+      "/settings",
+    ]
+    if (isAdmin) {
+      paths.push("/admin/users")
+    }
+    for (const p of paths) {
+      router.prefetch(p)
+    }
+  }, [open, isAdmin, router])
 
   // Live debounced search execution
   React.useEffect(() => {

@@ -14,8 +14,8 @@ import { CategorySpikesCard } from "./overview/category-spikes-card"
 import { RecurringRadarCard } from "./overview/recurring-radar-card"
 import { SavingsOpportunitiesCard } from "./overview/savings-opportunities-card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
 import {
@@ -24,7 +24,6 @@ import {
   Search,
 } from "lucide-react"
 import { toast } from "@/components/ui/toast"
-import { cn } from "cn"
 import {
   dismissInsightAction,
   undoDismissInsightAction,

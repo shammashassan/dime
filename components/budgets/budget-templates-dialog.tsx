@@ -5,12 +5,12 @@ import { BudgetTemplate, Category, Wallet, TemplateRecommendation } from "@/type
 import { saveCurrentBudgetsAsTemplateAction, deleteCustomTemplateAction } from "@/lib/actions/budget-templates"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/shared/responsive-dialog"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { ApplyTemplateStep } from "./apply-template-step"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import {
   LayoutTemplate,
   Sparkles,
@@ -218,7 +218,7 @@ export function BudgetTemplatesDialog({
             <div className="flex flex-col gap-4 sm:gap-5 pt-1">
               {/* ── Smart Recommendation Banner ── */}
               {recommendedTemplate && (
-                <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/8 via-primary/4 to-transparent p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs">
+                <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-linear-to-r from-primary/8 via-primary/4 to-transparent p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div className="size-8 sm:size-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
                       <Sparkles className="size-3.5 sm:size-4" />
@@ -258,7 +258,7 @@ export function BudgetTemplatesDialog({
               {/* ── Filter Bar & Search ── */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
                 <div className="flex items-center min-w-0 max-w-full">
-                  <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+                  <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
                     <TabsList className="overflow-x-auto scrollbar-hide flex items-center gap-1 min-w-0 max-w-full">
                       <TabsTrigger value="all" className="px-2.5 sm:px-3 py-1">
                         All ({tabCounts.all})
@@ -372,7 +372,7 @@ export function BudgetTemplatesDialog({
                         {/* Top Accent Strip */}
                         <div
                           className="h-[3px] w-full shrink-0"
-                          style={{ backgroundColor: template.color }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: template.color } /* eslint-enable shadcn/no-inline-styles */}
                         />
 
                         <CardHeader className="p-3.5 sm:p-4 pb-2">
@@ -380,10 +380,10 @@ export function BudgetTemplatesDialog({
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <div
                                 className="size-8 sm:size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                                style={{
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                                   backgroundColor: template.color + "18",
                                   color: template.color,
-                                }}
+                                } /* eslint-enable shadcn/no-inline-styles */}
                               >
                                 <TemplateIcon name={template.icon} className="size-4" />
                               </div>
@@ -426,21 +426,21 @@ export function BudgetTemplatesDialog({
                             <div className="h-2 w-full rounded-full overflow-hidden flex bg-muted/60">
                               {needsPct > 0 && (
                                 <div
-                                  style={{ width: `${needsPct}%` }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { width: `${needsPct}%` } /* eslint-enable shadcn/no-inline-styles */}
                                   className="h-full bg-blue-500 transition-all duration-300"
                                   title={`Needs: ${needsPct}%`}
                                 />
                               )}
                               {wantsPct > 0 && (
                                 <div
-                                  style={{ width: `${wantsPct}%` }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { width: `${wantsPct}%` } /* eslint-enable shadcn/no-inline-styles */}
                                   className="h-full bg-amber-500 transition-all duration-300"
                                   title={`Wants: ${wantsPct}%`}
                                 />
                               )}
                               {savingsPct > 0 && (
                                 <div
-                                  style={{ width: `${savingsPct}%` }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { width: `${savingsPct}%` } /* eslint-enable shadcn/no-inline-styles */}
                                   className="h-full bg-emerald-500 transition-all duration-300"
                                   title={`Savings/Debt: ${savingsPct}%`}
                                 />
@@ -472,7 +472,7 @@ export function BudgetTemplatesDialog({
                               >
                                 <span
                                   className="size-1.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: alloc.suggestedColor }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: alloc.suggestedColor } /* eslint-enable shadcn/no-inline-styles */}
                                 />
                                 <span className="truncate max-w-[100px] sm:max-w-[130px]">
                                   {alloc.categoryName}

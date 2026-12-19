@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { signIn, authClient } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
@@ -20,6 +20,16 @@ export function SignInForm() {
   const [loading, setLoading] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
 
+  const getRedirectTarget = () => {
+    if (typeof window === "undefined") return "/dashboard"
+    const params = new URLSearchParams(window.location.search)
+    const target = params.get("callbackURL") || params.get("callbackUrl")
+    if (target && target.startsWith("/") && !target.startsWith("//")) {
+      return target
+    }
+    return "/dashboard"
+  }
+
   // Passkey Conditional UI / Autofill Mediation
   useEffect(() => {
     if (
@@ -30,7 +40,14 @@ export function SignInForm() {
       window.PublicKeyCredential.isConditionalMediationAvailable()
         .then((available) => {
           if (available) {
-            void authClient.signIn.passkey({ autoFill: true })
+            void authClient.signIn
+              .passkey({ autoFill: true })
+              .then((res) => {
+                if (res && "data" in res && res.data) {
+                  window.location.href = getRedirectTarget()
+                }
+              })
+              .catch(() => {})
           }
         })
         .catch(() => {
@@ -46,6 +63,7 @@ export function SignInForm() {
     const error = params.get("error")
     if (error) {
       if (error === "PENDING_APPROVAL" || error === "unable_to_create_session") {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
         window.location.href = "/dashboard"
         return
       }
@@ -101,6 +119,7 @@ export function SignInForm() {
 
     const trimmedIdentifier = identifier.trim()
     const isEmail = trimmedIdentifier.includes("@")
+    const redirectUrl = getRedirectTarget()
 
     const signInPromise = (async () => {
       let res
@@ -108,13 +127,13 @@ export function SignInForm() {
         res = await signIn.email({
           email: trimmedIdentifier,
           password,
-          callbackURL: "/",
+          callbackURL: redirectUrl,
         })
       } else {
         res = await signIn.username({
           username: trimmedIdentifier,
           password,
-          callbackURL: "/",
+          callbackURL: redirectUrl,
         })
       }
 
@@ -123,7 +142,7 @@ export function SignInForm() {
       }
 
       if (res.data) {
-        window.location.href = "/"
+        window.location.href = redirectUrl
       }
     })().finally(() => {
       setLoading(false)
@@ -140,10 +159,11 @@ export function SignInForm() {
     e.preventDefault()
     setLoading(true)
 
+    const redirectUrl = getRedirectTarget()
     const magicLinkPromise = (async () => {
       const { error: resError } = await authClient.signIn.magicLink({
         email: magicLinkEmail.trim(),
-        callbackURL: "/",
+        callbackURL: redirectUrl,
       })
 
       if (resError) {
@@ -163,6 +183,7 @@ export function SignInForm() {
   const handlePasskeySignIn = async () => {
     setLoading(true)
 
+    const redirectUrl = getRedirectTarget()
     const passkeyPromise = (async () => {
       const { data, error: resError } = await authClient.signIn.passkey()
 
@@ -171,7 +192,7 @@ export function SignInForm() {
       }
 
       if (data) {
-        window.location.href = "/"
+        window.location.href = redirectUrl
       }
     })().finally(() => {
       setLoading(false)
@@ -185,10 +206,11 @@ export function SignInForm() {
   }
 
   const handleGoogleSignIn = async () => {
+    const redirectUrl = getRedirectTarget()
     const googlePromise = (async () => {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: redirectUrl,
         errorCallbackURL: "/sign-in",
       })
     })()

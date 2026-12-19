@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 import { investmentTransactionSchema, InvestmentTransactionInput } from "@/lib/schemas/investment.schema"
 import { recordTransaction } from "@/lib/actions/investments"
 import { Wallet } from "@/types"
@@ -13,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { FieldGroup, Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -55,17 +56,21 @@ export function TransactionDialog({
 
   const selectedAccountId = defaultAccountId || (accounts.length > 0 ? accounts[0]._id.toString() : "")
 
-  const { register, handleSubmit, setValue, watch, control, formState: { errors }, reset } = useForm<InvestmentTransactionInput>({
-    resolver: zodResolver(investmentTransactionSchema) as any,
-    defaultValues: {
-      walletId: selectedAccountId,
-      type: "buy",
-      assetType: "stock",
-      quantity: 1,
-      price: 0,
-      fees: 0,
-      date: new Date(),
-    }
+  type FormRaw = z.input<typeof investmentTransactionSchema>
+
+  const defaultValues: Partial<FormRaw> = {
+    walletId: selectedAccountId,
+    type: "buy",
+    assetType: "stock",
+    quantity: 1,
+    price: 0,
+    fees: 0,
+    date: new Date(),
+  }
+
+  const { register, handleSubmit, setValue, watch, control, formState: { errors }, reset } = useForm<FormRaw, unknown, InvestmentTransactionInput>({
+    resolver: zodResolver(investmentTransactionSchema),
+    defaultValues: defaultValues as FormRaw,
   })
 
   const currentType = watch("type")
@@ -86,7 +91,7 @@ export function TransactionDialog({
       } else {
         toast.add({ title: "Failed to record transaction", type: "error" })
       }
-    } catch (e) {
+    } catch (_e) {
       toast.add({ title: "An error occurred", type: "error" })
     } finally {
       setIsSubmitting(false)
@@ -144,7 +149,7 @@ export function TransactionDialog({
               {/* Type */}
               <Field data-invalid={!!errors.type}>
                 <FieldLabel htmlFor="inv-type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Type</FieldLabel>
-                <Select onValueChange={(v) => setValue("type", v as any)} value={currentType}>
+                <Select onValueChange={(v) => setValue("type", v as InvestmentTransactionInput["type"])} value={currentType}>
                   <SelectTrigger id="inv-type" className="rounded-xl">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
@@ -164,7 +169,7 @@ export function TransactionDialog({
               {/* Asset Type */}
               <Field data-invalid={!!errors.assetType}>
                 <FieldLabel htmlFor="inv-asset-type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Asset Class</FieldLabel>
-                <Select onValueChange={(v) => setValue("assetType", v as any)} defaultValue={watch("assetType")}>
+                <Select onValueChange={(v) => setValue("assetType", v as InvestmentTransactionInput["assetType"])} defaultValue={watch("assetType")}>
                   <SelectTrigger id="inv-asset-type" className="rounded-xl">
                     <SelectValue placeholder="Select asset type" />
                   </SelectTrigger>
@@ -202,7 +207,7 @@ export function TransactionDialog({
                           setValue("name", result.name)
                         }
                         if (result.assetType) {
-                          setValue("assetType", result.assetType as any)
+                          setValue("assetType", result.assetType as InvestmentTransactionInput["assetType"])
                         }
                       }}
                       placeholder="e.g. AAPL, BTC"
@@ -245,28 +250,31 @@ export function TransactionDialog({
                 <Controller
                   control={control}
                   name="date"
-                  render={({ field }) => (
-                    <Popover>
-                      <PopoverTrigger render={<Button
-                          id="inv-date-trigger"
-                          variant="outline"
-                          type="button"
-                          className="w-full justify-start rounded-xl px-3 border border-input font-normal h-9 min-w-0"
-                        >
-                          <CalendarIcon className="mr-2 size-4 text-muted-foreground shrink-0" />
-                          <span className="truncate flex-1 text-left text-xs font-semibold">
-                            {field.value ? format(new Date(field.value), "PP") : "Pick date"}
-                          </span>
-                        </Button>} />
-                      <PopoverContent className="w-auto p-0 border border-border/40 shadow-lg" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value ? new Date(field.value) : undefined}
-                          onSelect={(val) => val && field.onChange(val)}
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  )}
+                  render={({ field }) => {
+                    const selectedDate = field.value instanceof Date ? field.value : (field.value ? new Date(String(field.value)) : undefined)
+                    return (
+                      <Popover>
+                        <PopoverTrigger render={<Button
+                            id="inv-date-trigger"
+                            variant="outline"
+                            type="button"
+                            className="w-full justify-start rounded-xl px-3 border border-input font-normal h-9 min-w-0"
+                          >
+                            <CalendarIcon className="mr-2 size-4 text-muted-foreground shrink-0" />
+                            <span className="truncate flex-1 text-left text-xs font-semibold">
+                              {selectedDate ? format(selectedDate, "PP") : "Pick date"}
+                            </span>
+                          </Button>} />
+                        <PopoverContent className="w-auto p-0 border border-border/40 shadow-lg" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            onSelect={(val) => val && field.onChange(val)}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    )
+                  }}
                 />
                 {errors.date && <FieldError>{errors.date.message}</FieldError>}
               </Field>

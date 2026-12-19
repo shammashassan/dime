@@ -2,14 +2,13 @@
 
 import { AccountViewModel } from "@/lib/calculations/investments"
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Separator } from "@/components/ui/separator"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
+import { buttonVariants } from "@/components/ui/button"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { formatCurrency, cn } from "@/lib/utils"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { Landmark, TrendingUp, ArrowUpRight, ArrowDownRight, ChevronRight, Layers, Coins, Eye } from "lucide-react"
+import { Landmark, ArrowUpRight, ArrowDownRight, Coins, Eye } from "lucide-react"
 
 function CardChip() {
   return (
@@ -22,8 +21,6 @@ function CardChip() {
 }
 
 export function AccountList({ accounts, currency }: { accounts: AccountViewModel[], currency: string }) {
-  const router = useRouter()
-
   if (accounts.length === 0) {
     return null
   }
@@ -43,17 +40,21 @@ export function AccountList({ accounts, currency }: { accounts: AccountViewModel
           <Card
             key={account.accountId}
             className="group @container relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col h-full justify-between"
-            onClick={() => router.push(`/investments/${account.accountId}`)}
           >
+            <Link
+              href={`/investments/${account.accountId}`}
+              aria-label={`View ${account.accountName}`}
+              className="absolute inset-0 z-0"
+            />
             {/* Top Accent Line (Matches AssetCard) */}
-            <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: walletColor }} />
+            <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: walletColor } /* eslint-enable shadcn/no-inline-styles */} />
 
             {/* Header (Matches AssetCard exactly) */}
             <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div
                   className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  style={{ backgroundColor: walletColor + "18", color: walletColor }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: walletColor + "18", color: walletColor } /* eslint-enable shadcn/no-inline-styles */}
                 >
                   <Landmark className="size-4.5" />
                 </div>
@@ -65,11 +66,11 @@ export function AccountList({ accounts, currency }: { accounts: AccountViewModel
                     <Badge
                       variant="outline"
                       className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4"
-                      style={{
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                         backgroundColor: `${walletColor}15`,
                         color: walletColor,
                         borderColor: `${walletColor}30`,
-                      }}
+                      } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       BROKERAGE
                     </Badge>
@@ -109,9 +110,9 @@ export function AccountList({ accounts, currency }: { accounts: AccountViewModel
               </div>
 
               <div>
-                <Progress style={{ ['--progress-background' as any]: walletColor }}
+                <StatusProgress indicatorColor={walletColor}
                   value={sharePct}
-                  className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+                  className="h-2 bg-muted/60"
                  />
                 <div className="flex justify-between text-[9px] font-medium text-muted-foreground mt-1">
                   <span>Portfolio Share</span>

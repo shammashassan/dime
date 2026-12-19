@@ -30,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { getCurrencySymbol } from "@/lib/utils"
@@ -164,7 +164,7 @@ export function SavedTransactionViews({ defaultCurrency = "USD" }: SavedTransact
         id: "last-30-days",
         label: "Last 30 Days",
         shortLabel: "Last 30 Days",
-        icon: <History className="size-3.5 text-teal-500 shrink-0" />,
+        icon: <History className="size-3.5 text-emerald-500 shrink-0" />,
         matches: (params: URLSearchParams) => {
           const from = params.get("from")?.slice(0, 10)
           const to = params.get("to")?.slice(0, 10)
@@ -321,7 +321,7 @@ export function SavedTransactionViews({ defaultCurrency = "USD" }: SavedTransact
             </SelectItem>
             <SelectItem value="last-30-days">
               <div className="flex items-center gap-2">
-                <History className="size-3.5 text-teal-500 shrink-0" />
+                <History className="size-3.5 text-emerald-500 shrink-0" />
                 <span>Last 30 Days</span>
               </div>
             </SelectItem>

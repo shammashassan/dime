@@ -5,8 +5,8 @@ import Link from "next/link"
 import { format, parseISO } from "date-fns"
 import { formatCurrency, cn } from "@/lib/utils"
 import type { TimelineEvent } from "@/types"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Item,
   ItemMedia,
@@ -82,19 +82,21 @@ export function TimelineEventCard({ event }: TimelineEventCardProps) {
       className={cn(
         "relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl transition-all duration-150 shadow-2xs",
         isMilestone
-          ? "bg-gradient-to-r from-amber-500/5 via-card to-card border-amber-500/30 hover:border-amber-500/50"
+          ? "bg-linear-to-r from-amber-500/5 via-card to-card border-amber-500/30 hover:border-amber-500/50"
           : "bg-card border-border/50 hover:border-border/80 hover:bg-muted/15"
       )}
     >
       {/* Left: Icon, Title, Description, Badges */}
       <div className="flex items-start gap-3.5 flex-1 min-w-0">
-        <ItemMedia
-          className={cn(
-            "size-10 rounded-xl flex items-center justify-center border shrink-0 shadow-xs transition-transform duration-150 group-hover:scale-105",
-            iconStyle
-          )}
-        >
-          <IconComponent className="size-5" />
+        <ItemMedia>
+          <div
+            className={cn(
+              "size-10 rounded-xl flex items-center justify-center border shrink-0 shadow-xs transition-transform duration-150 group-hover:scale-105",
+              iconStyle
+            )}
+          >
+            <IconComponent className="size-5" />
+          </div>
         </ItemMedia>
 
         <ItemContent className="gap-1 min-w-0 flex-1">

@@ -4,18 +4,16 @@ import React, { useState, useEffect, useTransition } from "react"
 import { toast } from "@/components/ui/toast"
 import {
   Zap, Plus, Trash2, Play, Check, AlertCircle, ArrowRight,
-  HelpCircle, Edit2, Loader2, Sparkles, CheckSquare, X, Edit, Eye
+  HelpCircle, Loader2, Sparkles, CheckSquare, X, Edit
 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Field, FieldLabel, FieldGroup, FieldDescription } from "@/components/ui/field"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +41,15 @@ import {
   getJobStatusAction,
   getAutomationRulesAction
 } from "@/lib/actions/automation-rules"
-import { AutomationRule, Wallet, Category, Budget, RuleTrigger, ConditionField, ConditionOperator, RuleAction } from "@/types"
+import { AutomationRule, Wallet, Category, Budget, RuleTrigger, ConditionField, ConditionOperator, RuleCondition, ConditionValue, RuleAction } from "@/types"
+
+interface AutomationJobStatus {
+  status: "pending" | "processing" | "completed" | "failed"
+  total: number
+  processed: number
+  matched: number
+  error?: string
+}
 
 interface AutomationRulesSettingsProps {
   userId: string
@@ -52,7 +58,7 @@ interface AutomationRulesSettingsProps {
   budgets: Budget[]
 }
 
-export function AutomationRulesSettings({ userId, wallets, categories, budgets }: AutomationRulesSettingsProps) {
+export function AutomationRulesSettings({ userId: _userId, wallets, categories, budgets }: AutomationRulesSettingsProps) {
   const [rules, setRules] = useState<AutomationRule[]>([])
   const [isLoadingRules, setIsLoadingRules] = useState(true)
   const [isPending, startTransition] = useTransition()
@@ -70,7 +76,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
   const [stopProcessing, setStopProcessing] = useState(false)
   const [triggers, setTriggers] = useState<RuleTrigger[]>(["manual", "receipt", "csv_import"])
   const [conditionOperator, setConditionOperator] = useState<"and" | "or">("and")
-  const [conditions, setConditions] = useState<{ field: ConditionField; operator: ConditionOperator; value: any }[]>([
+  const [conditions, setConditions] = useState<RuleCondition[]>([
     { field: "description", operator: "contains", value: "" }
   ])
   const [actions, setActions] = useState<RuleAction[]>([
@@ -79,13 +85,22 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
 
   // Dry-run preview controls
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
-  const [previewMatches, setPreviewMatches] = useState<any[]>([])
+  const [previewMatches, setPreviewMatches] = useState<
+    Array<{
+      transactionId: string
+      description: string
+      date: Date
+      amount: number
+      currency: string
+      changes: { field: string; from: unknown; to: unknown }[]
+    }>
+  >([])
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
-  const [previewRuleData, setPreviewRuleData] = useState<any>(null)
+  const [_previewRuleData, setPreviewRuleData] = useState<Partial<AutomationRule> | null>(null)
 
   // Background Job controls
   const [activeJobId, setActiveJobId] = useState<string | null>(null)
-  const [jobStatus, setJobStatus] = useState<any>(null)
+  const [jobStatus, setJobStatus] = useState<AutomationJobStatus | null>(null)
   const [isJobProgressModalOpen, setIsJobProgressModalOpen] = useState(false)
 
   // Map category ID to Name
@@ -103,17 +118,12 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     return new Map(budgets.map(b => [b._id.toString(), b.name]))
   }, [budgets])
 
-  // Load rules on mount
-  useEffect(() => {
-    loadRules()
-  }, [])
-
   const loadRules = async () => {
     setIsLoadingRules(true)
     try {
       const res = await getAutomationRulesAction()
       if (res.success) {
-        setRules(res.rules as any || [])
+        setRules((res.rules as AutomationRule[]) || [])
       } else {
         toast.add({ title: "Failed to load automation rules.", type: "error" })
       }
@@ -125,6 +135,11 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     }
   }
 
+  // Load rules on mount
+  useEffect(() => {
+    loadRules()
+  }, [])
+
   // Job polling
   useEffect(() => {
     if (!activeJobId) return
@@ -132,8 +147,14 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     const interval = setInterval(async () => {
       try {
         const res = await getJobStatusAction(activeJobId)
-        if (res.success) {
-          setJobStatus(res)
+        if (res.success && res.status && res.total !== undefined) {
+          setJobStatus({
+            status: res.status,
+            total: res.total,
+            processed: res.processed ?? 0,
+            matched: res.matched ?? 0,
+            error: res.error,
+          })
           if (res.status === "completed") {
             toast.add({ title: "Retroactive application job completed successfully!", type: "success" })
             clearInterval(interval)
@@ -232,9 +253,9 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
         } else {
           toast.add({ title: "Failed to save rule.", type: "error" })
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err)
-        toast.add({ title: err.message || "An error occurred.", type: "error" })
+        toast.add({ title: (err as { message?: string })?.message || "An error occurred.", type: "error" })
       }
     })
   }
@@ -280,8 +301,8 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
         toast.add({ title: "Rule template installed successfully!", type: "success" })
         loadRules()
       }
-    } catch (err: any) {
-      toast.add({ title: err.message || "Failed to install template.", type: "error" })
+    } catch (err: unknown) {
+      toast.add({ title: (err as { message?: string })?.message || "Failed to install template.", type: "error" })
     }
   }
 
@@ -376,7 +397,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     setConditions(updated)
   }
 
-  const handleConditionValueChange = (index: number, val: any) => {
+  const handleConditionValueChange = (index: number, val: ConditionValue) => {
     const updated = [...conditions]
     updated[index].value = val
     setConditions(updated)
@@ -391,7 +412,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     setActions(actions.filter((_, idx) => idx !== index))
   }
 
-  const handleActionTypeChange = (index: number, val: any) => {
+  const handleActionTypeChange = (index: number, val: RuleAction["type"]) => {
     const updated = [...actions]
     let newAction: RuleAction
 
@@ -417,11 +438,10 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     setActions(updated)
   }
 
-  const handleActionValueChange = (index: number, key: string, val: any) => {
+  const handleActionValueChange = (index: number, key: string, val: unknown) => {
     const updated = [...actions]
-    const action = { ...updated[index] } as any
-    action[key] = val
-    updated[index] = action as RuleAction
+    const action = { ...updated[index], [key]: val } as unknown as RuleAction
+    updated[index] = action
     setActions(updated)
   }
 
@@ -438,14 +458,14 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
   }
 
   // Human-readable rule details
-  const renderRuleConditionSummary = (conds: any[], op: "and" | "or") => {
+  const _renderRuleConditionSummary = (conds: RuleCondition[], op: "and" | "or") => {
     const separator = op === "and" ? " AND " : " OR "
-    return conds.map((c, idx) => {
-      let fieldLabel = c.field === "description" ? "Merchant" : c.field
+    return conds.map((c, _idx) => {
+      const fieldLabel = c.field === "description" ? "Merchant" : c.field
       let val = c.value
 
       if (c.field === "walletId") {
-        val = walletMap.get(c.value) || c.value
+        val = walletMap.get(String(c.value)) || String(c.value)
       } else if (c.field === "amount") {
         val = `${(Number(c.value) / 100).toFixed(2)}`
       }
@@ -454,8 +474,8 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
     }).join(separator)
   }
 
-  const renderRuleActionSummary = (acts: RuleAction[]) => {
-    return acts.map((action, idx) => {
+  const _renderRuleActionSummary = (acts: RuleAction[]) => {
+    return acts.map((action, _idx) => {
       switch (action.type) {
         case "assign_category":
           return `Category = ${categoryMap.get(action.categoryId) || "Unknown"}`
@@ -627,7 +647,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                       {/* Top Accent Line */}
                       <div
                         className={cn("h-[3.5px] w-full shrink-0", isThemeColor && "bg-primary")}
-                        style={!isThemeColor ? { backgroundColor: ruleColor } : undefined}
+                        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ !isThemeColor ? { backgroundColor: ruleColor } : undefined /* eslint-enable shadcn/no-inline-styles */}
                       />
 
                       {/* Header */}
@@ -638,7 +658,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                               "size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105",
                               isThemeColor && "bg-primary/10 text-primary"
                             )}
-                            style={!isThemeColor ? { backgroundColor: ruleColor + "18", color: ruleColor } : undefined}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ !isThemeColor ? { backgroundColor: ruleColor + "18", color: ruleColor } : undefined /* eslint-enable shadcn/no-inline-styles */}
                           >
                             <Zap className="size-4.5" />
                           </div>
@@ -715,7 +735,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                           <p className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Conditions (IF)</p>
                           <div className="flex flex-wrap gap-1">
                             {rule.conditions.map((c, idx) => {
-                              let fieldLabel = c.field === "description" ? "Merchant" : c.field
+                              const fieldLabel = c.field === "description" ? "Merchant" : c.field
                               let val = c.value
                               if (c.field === "walletId") {
                                 val = walletMap.get(String(c.value)) || c.value
@@ -726,7 +746,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                                 <Badge key={idx} variant="outline" className="text-[10px] py-0 px-2.5 rounded-lg bg-muted/30 font-semibold border-border/40 text-foreground">
                                   <span className="text-primary font-bold mr-1">{fieldLabel}</span>
                                   {c.operator.replace("_", " ")}
-                                  <span className="ml-1 text-foreground font-bold">"{val}"</span>
+                                  <span className="ml-1 text-foreground font-bold">&quot;{val}&quot;</span>
                                 </Badge>
                               )
                             })}
@@ -903,7 +923,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                   <h4 className="text-xs font-bold uppercase tracking-wider text-primary">Conditions (IF)</h4>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold text-muted-foreground">Operator:</span>
-                    <Select value={conditionOperator} onValueChange={(val: any) => setConditionOperator(val)}>
+                    <Select value={conditionOperator} onValueChange={(val) => { if (val === "and" || val === "or") setConditionOperator(val) }}>
                       <SelectTrigger className="h-7 w-20 text-[10px] rounded-lg">
                         <SelectValue />
                       </SelectTrigger>
@@ -968,7 +988,10 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                       {/* Value Input */}
                       <div className="flex-1 min-w-[150px]">
                         {cond.field === "walletId" ? (
-                          <Select value={cond.value} onValueChange={(val) => handleConditionValueChange(idx, val)}>
+                          <Select
+                            value={typeof cond.value === "string" ? cond.value : ""}
+                            onValueChange={(val) => { if (val) handleConditionValueChange(idx, val) }}
+                          >
                             <SelectTrigger className="h-8 text-xs rounded-xl">
                               <SelectValue placeholder="Select wallet" />
                             </SelectTrigger>
@@ -977,7 +1000,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                                 {wallets.map(w => (
                                   <SelectItem key={w._id.toString()} value={w._id.toString()}>
                                     <div className="flex items-center gap-2">
-                                      <span className="size-2 rounded-full" style={{ backgroundColor: w.color }} />
+                                      <span className="size-2 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                                       <span>{w.name} ({w.currency})</span>
                                     </div>
                                   </SelectItem>
@@ -986,7 +1009,10 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                             </SelectContent>
                           </Select>
                         ) : cond.field === "walletType" ? (
-                          <Select value={cond.value} onValueChange={(val) => handleConditionValueChange(idx, val)}>
+                          <Select
+                            value={typeof cond.value === "string" ? cond.value : ""}
+                            onValueChange={(val) => { if (val) handleConditionValueChange(idx, val) }}
+                          >
                             <SelectTrigger className="h-8 text-xs rounded-xl" aria-label="Select wallet type">
                               <SelectValue placeholder="Select wallet type" />
                             </SelectTrigger>
@@ -1008,7 +1034,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                             placeholder="0.00"
                             aria-label="Condition amount value"
                             className="h-8 text-xs rounded-xl"
-                            value={cond.value}
+                            value={typeof cond.value === "string" || typeof cond.value === "number" ? cond.value : ""}
                             onChange={e => handleConditionValueChange(idx, e.target.value)}
                           />
                         ) : (
@@ -1016,7 +1042,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                             placeholder="Value..."
                             aria-label="Condition text value"
                             className="h-8 text-xs rounded-xl"
-                            value={cond.value}
+                            value={typeof cond.value === "string" || typeof cond.value === "number" ? cond.value : ""}
                             onChange={e => handleConditionValueChange(idx, e.target.value)}
                           />
                         )}
@@ -1044,7 +1070,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                     <div key={idx} className="flex flex-wrap items-center gap-2 border border-border/20 bg-muted/10 p-3 rounded-2xl relative group">
                       {/* Action Type Select */}
                       <div className="w-40 shrink-0">
-                        <Select value={action.type} onValueChange={(val) => handleActionTypeChange(idx, val)}>
+                        <Select value={action.type} onValueChange={(val) => { if (val) handleActionTypeChange(idx, val as RuleAction["type"]) }}>
                           <SelectTrigger className="h-8 text-xs rounded-xl">
                             <SelectValue placeholder="Action Type" />
                           </SelectTrigger>
@@ -1071,7 +1097,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                               {categories.map(c => (
                                 <SelectItem key={c._id.toString()} value={c._id.toString()}>
                                   <div className="flex items-center gap-2">
-                                    <span className="size-2 rounded-full" style={{ backgroundColor: c.color }} />
+                                    <span className="size-2 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                                     <span>{c.name}</span>
                                   </div>
                                 </SelectItem>
@@ -1107,7 +1133,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                                 {wallets.map(w => (
                                   <SelectItem key={w._id.toString()} value={w._id.toString()}>
                                     <div className="flex items-center gap-2">
-                                      <span className="size-2 rounded-full" style={{ backgroundColor: w.color }} />
+                                      <span className="size-2 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                                       <span>{w.name} ({w.currency})</span>
                                     </div>
                                   </SelectItem>
@@ -1228,7 +1254,7 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
                 {previewMatches.length === 0 ? (
                   <div className="py-12 border border-dashed border-border/40 text-center rounded-2xl">
                     <HelpCircle className="size-8 text-muted-foreground/30 mx-auto mb-2" />
-                    <p className="text-xs font-semibold text-muted-foreground">No existing transactions matched this rule's conditions.</p>
+                    <p className="text-xs font-semibold text-muted-foreground">No existing transactions matched this rule&apos;s conditions.</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -1246,12 +1272,12 @@ export function AutomationRulesSettings({ userId, wallets, categories, budgets }
 
                         {/* Display the diff */}
                         <div className="bg-muted/30 p-2.5 rounded-xl border border-border/10 space-y-1 mt-2">
-                          {m.changes.map((ch: any, cIdx: number) => (
+                          {m.changes.map((ch, cIdx: number) => (
                             <div key={cIdx} className="flex flex-wrap items-center gap-1.5 leading-relaxed">
                               <span className="font-bold text-muted-foreground uppercase text-[9px] tracking-wider">{ch.field}:</span>
-                              <span className="text-rose-500 line-through">{ch.from}</span>
+                              <span className="text-rose-500 line-through">{String(ch.from ?? "")}</span>
                               <ArrowRight className="size-3 text-muted-foreground" />
-                              <span className="text-emerald-500 font-semibold">{ch.to}</span>
+                              <span className="text-emerald-500 font-semibold">{String(ch.to ?? "")}</span>
                             </div>
                           ))}
                         </div>

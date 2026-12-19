@@ -9,8 +9,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { Badge } from "@/components/ui/badge"
-import { Coins, Calendar, TrendingUp } from "lucide-react"
+import { Coins } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 import { calculateDividendSummary } from "@/lib/calculations/investments"
 import type { InvestmentTransaction } from "@/types"

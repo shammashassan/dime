@@ -1,7 +1,8 @@
 "use client"
 
+import { useMemo } from "react"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Select,
   SelectContent,
@@ -33,11 +34,11 @@ interface PlannerOverviewHeaderProps {
 }
 
 const HORIZON_OPTIONS = [
-  { label: "6 Months", value: 6 },
-  { label: "1 Year", value: 12 },
-  { label: "2 Years", value: 24 },
-  { label: "3 Years", value: 36 },
-  { label: "5 Years", value: 60 },
+  { label: "6 Months", value: "6" },
+  { label: "1 Year", value: "12" },
+  { label: "2 Years", value: "24" },
+  { label: "3 Years", value: "36" },
+  { label: "5 Years", value: "60" },
 ]
 
 export function PlannerOverviewHeader({
@@ -49,12 +50,20 @@ export function PlannerOverviewHeader({
   savedScenarios,
   selectedScenarioId,
   onSelectScenario,
-  onRequestDeleteScenario,
+  onRequestDeleteScenario: _onRequestDeleteScenario,
 }: PlannerOverviewHeaderProps) {
   const currency = forecast.targetCurrency
 
   const netWorthDelta12M = forecast.projectedSimulated12MNetWorth - forecast.projectedBaseline12MNetWorth
   const isNetWorthGain = netWorthDelta12M >= 0
+
+  const scenarioItems = useMemo(
+    () => [
+      { value: "baseline", label: "Baseline (Status Quo)" },
+      ...savedScenarios.map((s) => ({ value: s._id, label: s.name })),
+    ],
+    [savedScenarios]
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,15 +81,27 @@ export function PlannerOverviewHeader({
           </div>
         </div>
 
-        {/* Action Controls — default Select dropdowns like report page */}
+        {/* Action Controls — dynamic-width Select dropdowns */}
         <div className="flex items-center gap-2 flex-wrap md:ml-auto md:justify-end">
           {/* Scenario Select Dropdown */}
-          <Select value={selectedScenarioId} onValueChange={(val) => val && onSelectScenario(val)}>
-            <SelectTrigger className="w-full sm:w-50 h-10 rounded-xl border-border/40 shadow-xs text-xs font-semibold">
-              <SelectValue placeholder="Select Scenario" />
+          <Select
+            items={scenarioItems}
+            value={selectedScenarioId}
+            onValueChange={(val) => val && onSelectScenario(val)}
+          >
+            <SelectTrigger className="w-full sm:w-auto min-w-44 sm:max-w-xs h-10 rounded-xl border-border/40 shadow-xs text-xs font-semibold">
+              <SelectValue placeholder="Select Scenario">
+                {(val) => {
+                  if (!val || val === "baseline") return "Baseline (Status Quo)"
+                  const match = savedScenarios.find((s) => s._id === val)
+                  return match?.name ?? activeScenarioName ?? "Baseline (Status Quo)"
+                }}
+              </SelectValue>
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="baseline" className="text-xs font-semibold">Baseline (Status Quo)</SelectItem>
+            <SelectContent className="min-w-52">
+              <SelectItem value="baseline" className="text-xs font-semibold">
+                Baseline (Status Quo)
+              </SelectItem>
               {savedScenarios.map((s) => (
                 <SelectItem key={s._id} value={s._id} className="text-xs font-semibold">
                   {s.name}
@@ -91,15 +112,21 @@ export function PlannerOverviewHeader({
 
           {/* Horizon Select Dropdown */}
           <Select
+            items={HORIZON_OPTIONS}
             value={horizonMonths.toString()}
             onValueChange={(val) => val && onHorizonChange(parseInt(val, 10))}
           >
-            <SelectTrigger className="w-full sm:w-32.5 h-10 rounded-xl border-border/40 shadow-xs text-xs font-semibold">
-              <SelectValue placeholder="Forecast Horizon" />
+            <SelectTrigger className="w-full sm:w-auto h-10 rounded-xl border-border/40 shadow-xs text-xs font-semibold">
+              <SelectValue placeholder="Forecast Horizon">
+                {(val) => {
+                  const match = HORIZON_OPTIONS.find((o) => o.value === val)
+                  return match ? match.label : val ? `${val} Months` : "Forecast Horizon"
+                }}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {HORIZON_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value.toString()} className="text-xs font-semibold">
+                <SelectItem key={o.value} value={o.value} className="text-xs font-semibold">
                   {o.label}
                 </SelectItem>
               ))}
@@ -120,7 +147,7 @@ export function PlannerOverviewHeader({
       {/* ── Top Metric Cards Grid — same MetricCard component used on net-worth page ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={TrendingUp}
           color="#10b981"
           label="Projected 12M Net Worth"
@@ -128,21 +155,21 @@ export function PlannerOverviewHeader({
           valueClassName={isNetWorthGain ? "text-emerald-600 dark:text-emerald-400" : undefined}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Wallet}
           color="#3b82f6"
           label="Liquid Cash Pool"
           value={formatCurrency(forecast.currentLiquidCash, currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={CalendarDays}
           color="#a855f7"
           label="Projected Debt-Free"
           value={forecast.simulatedDebtFreeDateStr || "No active debt"}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={ShieldCheck}
           color="#6366f1"
           label="Emergency Reserve"

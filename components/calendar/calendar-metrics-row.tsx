@@ -16,7 +16,7 @@ export function CalendarMetricsRow({ overview }: CalendarMetricsRowProps) {
   return (
     <div className="flex flex-wrap gap-4 w-full">
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={TrendingUp}
         color="#10b981"
         label="Expected Inflow"
@@ -24,7 +24,7 @@ export function CalendarMetricsRow({ overview }: CalendarMetricsRowProps) {
         valueClassName="text-emerald-500"
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={TrendingDown}
         color="#ef4444"
         label="Scheduled Outflow"
@@ -32,7 +32,7 @@ export function CalendarMetricsRow({ overview }: CalendarMetricsRowProps) {
         valueClassName="text-rose-500"
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={ArrowDownRight}
         color="#8b5cf6"
         label="Net Projected Flow"
@@ -40,7 +40,7 @@ export function CalendarMetricsRow({ overview }: CalendarMetricsRowProps) {
         valueClassName={netCashFlow >= 0 ? "text-emerald-500" : "text-rose-500"}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={ShieldAlert}
         color={isLowestDeficit ? "#ef4444" : "#f59e0b"}
         label={isLowestDeficit ? `Deficit Warning (${deficitDaysCount}d)` : "Lowest Cash Point"}

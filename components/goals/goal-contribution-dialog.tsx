@@ -13,13 +13,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { 
   FieldGroup, 
   Field, 
   FieldLabel, 
-  FieldError 
 } from "@/components/ui/field"
 import {
   Select,
@@ -89,9 +88,9 @@ export function GoalContributionDialog({
       } else {
         toast.add({ title: "Failed to make contribution", type: "error" })
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      setError(err.message || "An error occurred while making the contribution")
+      setError((err as { message?: string })?.message || "An error occurred while making the contribution")
     } finally {
       setIsSubmitting(false)
     }
@@ -135,7 +134,7 @@ export function GoalContributionDialog({
                       className="cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <WalletIcon className="size-4 shrink-0" style={{ color: wallet.color }} />
+                        <WalletIcon className="size-4 shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: wallet.color } /* eslint-enable shadcn/no-inline-styles */} />
                         <span>{wallet.name} ({formatCurrency(wallet.balance, wallet.currency)})</span>
                       </div>
                     </SelectItem>

@@ -29,8 +29,7 @@ export default function CoachLoading() {
         {[...Array(4)].map((_, i) => (
           <Skeleton
             key={i}
-            className="h-[84px] rounded-2xl flex-1 min-w-[200px]"
-            style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(25% - 1rem))" }}
+            className="h-[84px] rounded-2xl flex-1 min-w-[200px] min-w-[clamp(200px,calc((1064px-100%)*9999),calc(25%-1rem))]"
           />
         ))}
       </div>

@@ -3,7 +3,7 @@
 import { InvestmentTransaction } from "@/types"
 import { formatCurrency } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
 import { format } from "date-fns"
 import Link from "next/link"

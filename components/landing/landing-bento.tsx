@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from "lucide-react"
-import { Card, CardDescription, CardTitle } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -33,10 +33,11 @@ interface FeatureCardProps {
 
 function FeatureCard({ icon, title, description, className = "", badge, children }: FeatureCardProps) {
   return (
-    <Card
-      className={`bento-card group relative overflow-hidden border-border/40 bg-card/45 shadow-xs
-        hover:shadow-md transition-[background-color,border-color,box-shadow,transform] duration-300 hover:bg-card/75 hover:-translate-y-1
-        flex flex-col justify-between p-5 sm:p-6 ${className}`}
+    <div
+      className={cn(
+        "bento-card group relative overflow-hidden rounded-2xl border border-border/40 bg-card/45 shadow-xs hover:shadow-md transition-[background-color,border-color,box-shadow,transform] duration-300 hover:bg-card/75 hover:-translate-y-1 flex flex-col justify-between p-5 sm:p-6",
+        className
+      )}
     >
       <div className="absolute inset-0 bg-linear-to-tr from-primary/3 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
@@ -51,8 +52,8 @@ function FeatureCard({ icon, title, description, className = "", badge, children
             </span>
           )}
         </div>
-        <CardTitle className="text-lg font-bold tracking-tight mb-1.5 text-foreground">{title}</CardTitle>
-        <CardDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{description}</CardDescription>
+        <h3 className="text-lg font-bold tracking-tight mb-1.5 text-foreground">{title}</h3>
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{description}</p>
       </div>
 
       {children && (
@@ -61,7 +62,7 @@ function FeatureCard({ icon, title, description, className = "", badge, children
           {children}
         </div>
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -257,7 +258,7 @@ export function LandingBento() {
 
       {/* ── Section heading ──────────────────────────────────────── */}
       <div ref={headingRef} className="mb-14 text-center">
-        <div className="bento-eyebrow inline-flex items-center gap-2 rounded-full border border-border/40 bg-muted/30 px-3.5 py-1 text-xs font-semibold backdrop-blur-sm mb-4" style={{ opacity: 0 }}>
+        <div className="bento-eyebrow inline-flex items-center gap-2 rounded-full border border-border/40 bg-muted/30 px-3.5 py-1 text-xs font-semibold backdrop-blur-sm mb-4 opacity-0">
           <ShieldCheck className="size-3.5 text-primary" />
           Autonomous Financial Operating System
         </div>
@@ -325,8 +326,8 @@ export function LandingBento() {
               <svg className="w-full h-full" viewBox="0 0 160 32" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="netWorthGradCompact" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgba(var(--primary), 0.3)" />
-                    <stop offset="100%" stopColor="rgba(var(--primary), 0)" />
+                    <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <path
@@ -338,7 +339,7 @@ export function LandingBento() {
                   className="bento-networth-line"
                   d="M0 24 Q40 14 80 18 T160 4"
                   fill="none"
-                  stroke="rgba(var(--primary), 1)"
+                  stroke="var(--color-primary)"
                   strokeWidth="2"
                   strokeDasharray="200"
                   strokeDashoffset="200"
@@ -375,7 +376,7 @@ export function LandingBento() {
               </div>
               <div className="flex items-center gap-1.5 font-mono">
                 <span className="text-muted-foreground">$22.99</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground">in 3d</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">in 3d</span>
               </div>
             </div>
             <div className="bento-sub-item flex items-center justify-between rounded-lg bg-background/40 p-1.5 border border-border/20">
@@ -385,7 +386,7 @@ export function LandingBento() {
               </div>
               <div className="flex items-center gap-1.5 font-mono">
                 <span className="text-muted-foreground">$20.00</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-500 font-semibold">Trial ends</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-semibold">Trial ends</span>
               </div>
             </div>
             <div className="bento-sub-item flex items-center justify-between rounded-lg bg-background/40 p-1.5 border border-border/20">
@@ -395,7 +396,7 @@ export function LandingBento() {
               </div>
               <div className="flex items-center gap-1.5 font-mono">
                 <span className="text-muted-foreground">$114.20</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground">Due Oct 1</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Due Oct 1</span>
               </div>
             </div>
           </div>
@@ -502,8 +503,8 @@ export function LandingBento() {
                 <span className="text-muted-foreground font-semibold">Split Breakdown ($140.00)</span>
               </div>
               <div className="h-2 w-full rounded-full bg-muted/60 overflow-hidden flex">
-                <div className="bento-split-bar-1 h-full bg-primary" style={{ width: "60%" }} />
-                <div className="bento-split-bar-2 h-full bg-purple-500" style={{ width: "40%" }} />
+                <div className="bento-split-bar-1 h-full bg-primary w-[60%]" />
+                <div className="bento-split-bar-2 h-full bg-purple-500 w-[40%]" />
               </div>
               <div className="flex justify-between text-[9px] text-muted-foreground">
                 <span>Groceries: $84 (60%)</span>
@@ -545,9 +546,9 @@ export function LandingBento() {
             {/* Allocation Bar */}
             <div className="space-y-1">
               <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden flex">
-                <div className="h-full bg-blue-500" style={{ width: "65%" }} />
-                <div className="h-full bg-amber-500" style={{ width: "25%" }} />
-                <div className="h-full bg-emerald-500" style={{ width: "10%" }} />
+                <div className="h-full bg-blue-500 w-[65%]" />
+                <div className="h-full bg-amber-500 w-[25%]" />
+                <div className="h-full bg-emerald-500 w-[10%]" />
               </div>
               <div className="flex justify-between text-[8px] text-muted-foreground font-mono">
                 <span>Equities 65%</span>

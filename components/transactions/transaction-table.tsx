@@ -4,8 +4,8 @@ import { useState, useEffect, useTransition, useOptimistic } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/empty"
 import { Transaction, Category, Wallet } from "@/types"
 import { deleteTransaction, bulkDeleteTransactions } from "@/lib/actions/transactions"
-import { formatCurrency, formatDate } from "@/lib/utils"
+import { formatCurrency, formatDate, getErrorMessage } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import {
   ArrowUpRight,
@@ -90,6 +90,20 @@ interface TransactionTableProps {
   sortOrder?: "asc" | "desc"
   hasAnyTransactions: boolean
   onEditClick: (transaction: Transaction) => void
+}
+
+function SortIcon({
+  col,
+  sortBy,
+  sortOrder,
+}: {
+  col: "date" | "amount" | "description"
+  sortBy: string
+  sortOrder: string
+}) {
+  if (sortBy !== col) return <ArrowUpDown className="size-3 ml-1 opacity-40" />
+  if (sortOrder === "asc") return <ArrowUp className="size-3 ml-1 text-primary" />
+  return <ArrowDown className="size-3 ml-1 text-primary" />
 }
 
 export function TransactionTable({
@@ -163,7 +177,7 @@ export function TransactionTable({
     toast.promise(deletePromise, {
       loading: "Deleting transaction...",
       success: "Transaction deleted successfully",
-      error: (err: any) => err.message || "Failed to delete transaction",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete transaction"),
     })
   }
 
@@ -194,7 +208,7 @@ export function TransactionTable({
     toast.promise(deletePromise, {
       loading: `Deleting ${count} transactions...`,
       success: `${count} transactions deleted successfully`,
-      error: (err: any) => err.message || "Failed to delete selected transactions",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete selected transactions"),
     })
   }
 
@@ -286,12 +300,6 @@ export function TransactionTable({
     router.push(`${pathname}?${params.toString()}`)
   }
 
-  const SortIcon = ({ col }: { col: "date" | "amount" | "description" }) => {
-    if (sortBy !== col) return <ArrowUpDown className="size-3 ml-1 opacity-40" />
-    if (sortOrder === "asc") return <ArrowUp className="size-3 ml-1 text-primary" />
-    return <ArrowDown className="size-3 ml-1 text-primary" />
-  }
-
   return (
     <div className="flex flex-col gap-4">
       {/* Floating Bulk Actions Toolbar */}
@@ -347,18 +355,16 @@ export function TransactionTable({
             </EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No transactions found</EmptyTitle>
-              <EmptyDescription>Adjust your filters or search to find what you're looking for.</EmptyDescription>
+              <EmptyDescription>Adjust your filters or search to find what you&apos;re looking for.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent className="flex flex-row justify-center gap-2.5 mt-2">
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => router.push(pathname)}
                 className="gap-1.5 rounded-xl font-semibold cursor-pointer"
-              >
-                <RotateCcw className="size-3.5" />
-                Reset Filters
-              </Button>
+                nativeButton={false}
+                render={<Link href={pathname}><RotateCcw className="size-3.5" />Reset Filters</Link>}
+              />
             </EmptyContent>
           </Empty>
         </div>
@@ -386,7 +392,7 @@ export function TransactionTable({
                         className="flex items-center hover:text-foreground transition-colors"
                       >
                         Description
-                        <SortIcon col="description" />
+                        <SortIcon col="description" sortBy={sortBy} sortOrder={sortOrder} />
                       </button>
                     </TableHead>
                     <TableHead className="text-xs uppercase tracking-wider font-semibold">Category</TableHead>
@@ -397,7 +403,7 @@ export function TransactionTable({
                         className="flex items-center hover:text-foreground transition-colors"
                       >
                         Date
-                        <SortIcon col="date" />
+                        <SortIcon col="date" sortBy={sortBy} sortOrder={sortOrder} />
                       </button>
                     </TableHead>
                     <TableHead className="text-xs uppercase tracking-wider font-semibold text-right">
@@ -406,7 +412,7 @@ export function TransactionTable({
                         className="flex items-center ml-auto hover:text-foreground transition-colors"
                       >
                         Amount
-                        <SortIcon col="amount" />
+                        <SortIcon col="amount" sortBy={sortBy} sortOrder={sortOrder} />
                       </button>
                     </TableHead>
                     <TableHead className="text-xs uppercase tracking-wider font-semibold text-right w-20">Actions</TableHead>
@@ -442,7 +448,7 @@ export function TransactionTable({
                         key={tx._id.toString()}
                         data-focused={isFocused}
                         onClick={() => setFocusedIndex(index)}
-                        className={`border-border/40 transition-colors ${isFocused
+                        className={`border-border/40 ${isFocused
                           ? "ring-1 ring-inset ring-primary/60 bg-primary/10 hover:bg-primary/15"
                           : isSelected
                             ? "bg-primary/5 hover:bg-primary/10"
@@ -500,7 +506,7 @@ export function TransactionTable({
                                     <Badge key={split.id || i} variant="outline" className="text-[9px] px-1.5 py-0.5 whitespace-nowrap bg-muted/30 max-w-30 truncate">
                                       <span
                                         className="size-1 rounded-full shrink-0 mr-1"
-                                        style={{ backgroundColor: splitCat?.color || "gray" }}
+                                        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: splitCat?.color || "gray" } /* eslint-enable shadcn/no-inline-styles */}
                                       />
                                       {splitCat?.name || "Uncategorized"}
                                     </Badge>
@@ -517,7 +523,7 @@ export function TransactionTable({
                             <div className="flex items-center gap-2">
                               <span
                                 className="size-2 rounded-full shrink-0"
-                                style={{ backgroundColor: category.color || "gray" }}
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: category.color || "gray" } /* eslint-enable shadcn/no-inline-styles */}
                               />
                               <span className="text-xs">{category.name}</span>
                             </div>
@@ -530,7 +536,7 @@ export function TransactionTable({
                             <div className="flex items-center gap-1.5">
                               <span
                                 className="size-2.5 rounded-full border border-border/40 shrink-0"
-                                style={{ backgroundColor: wallet.color || "gray" }}
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: wallet.color || "gray" } /* eslint-enable shadcn/no-inline-styles */}
                               />
                               <span className="text-xs font-medium">{wallet.name}</span>
                             </div>
@@ -541,8 +547,10 @@ export function TransactionTable({
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                           {formatDate(tx.date)}
                         </TableCell>
-                        <TableCell className={`text-right text-sm whitespace-nowrap ${amountColor}`}>
-                          {prefix} {formatCurrency(tx.amount, tx.currency)}
+                        <TableCell className="text-right text-sm whitespace-nowrap">
+                          <span className={amountColor}>
+                            {prefix} {formatCurrency(tx.amount, tx.currency)}
+                          </span>
                         </TableCell>
                         <TableCell className="text-right">
                           <DropdownMenu>

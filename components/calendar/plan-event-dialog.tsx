@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   InputGroup,
   InputGroupInput,
@@ -100,8 +100,8 @@ export function PlanEventDialog({
       setTitle("")
       setAmount("")
       setNotes("")
-    } catch (err: any) {
-      toast.add({ title: err?.message || "Failed to add planned event", type: "error" })
+    } catch (err: unknown) {
+      toast.add({ title: (err as Error)?.message || "Failed to add planned event", type: "error" })
     } finally {
       setLoading(false)
     }

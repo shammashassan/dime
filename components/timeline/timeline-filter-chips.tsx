@@ -9,7 +9,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { cn } from "cn"
 import {
   Layers,
   Trophy,
@@ -76,7 +75,7 @@ export function TimelineFilterChips({
                   <Icon className="size-3.5" />
                   <span>{cat.label}</span>
                   {count !== undefined && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold leading-tight bg-muted-foreground/10">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold leading-tight bg-muted-foreground/10">
                       {count}
                     </span>
                   )}

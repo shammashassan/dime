@@ -1,8 +1,8 @@
 "use client"
 
 import React, { useState, useTransition } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Sparkles,
   CheckCircle2,

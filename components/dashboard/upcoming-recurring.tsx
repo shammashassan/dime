@@ -2,8 +2,8 @@ import { getActiveRecurringRules } from "@/lib/queries/recurring"
 import { getBillInstances } from "@/lib/queries/bills"
 import { getCategories } from "@/lib/queries/categories"
 import { formatCurrency, cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   ItemGroup,
@@ -94,29 +94,33 @@ export async function UpcomingRecurring({ userId, className }: UpcomingRecurring
   }
 
   return (
-    <Card className={cn("flex h-full flex-col border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0", className)}>
-      {/* Top compact micro-label header matching top dashboard cards */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            upcoming recurring
+    <Card size="sm" className={cn("flex h-full flex-col border-border/50 shadow-xs", className)}>
+      {/* Top header */}
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <CalendarDays className="size-4 text-amber-500" />
+            <span className="text-muted-foreground">Upcoming Recurring</span>
           </span>
-          {allUpcoming.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
-              {allUpcoming.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/recurring"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>Manage</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-2">
+            {allUpcoming.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+                {allUpcoming.length}
+              </span>
+            )}
+            <Link
+              href="/recurring"
+              className="text-xs text-primary/70 hover:text-primary hover:underline"
+            >
+              Manage →
+            </Link>
+          </div>
+        </CardAction>
+      </CardHeader>
 
-      <div className="p-3.5 sm:p-4 flex-1">
+      <CardContent className="flex-1 min-h-0">
         {allUpcoming.length > 0 ? (
           <ScrollArea className="h-48 sm:h-[216px] pr-2">
             <ItemGroup className="gap-2">
@@ -132,10 +136,10 @@ export async function UpcomingRecurring({ userId, className }: UpcomingRecurring
                   <Item key={item.id} variant="outline" size="xs" className="p-2.5 rounded-xl border-border/30 bg-muted/20 hover:bg-muted/50 transition-colors cursor-pointer no-underline group w-full min-w-0 overflow-hidden" render={<Link href={href} className="flex items-start gap-2.5 w-full min-w-0" />}>
                       <ItemMedia
                         className="size-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 border border-border/50"
-                        style={{
+                        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                           backgroundColor: `${accentColor}15`,
                           color: accentColor,
-                        }}
+                        } /* eslint-enable shadcn/no-inline-styles */}
                         title={category?.name}
                       >
                         {category?.icon ? (
@@ -199,7 +203,7 @@ export async function UpcomingRecurring({ userId, className }: UpcomingRecurring
             </Link>
           </div>
         )}
-      </div>
+      </CardContent>
     </Card>
   )
 }

@@ -5,7 +5,7 @@ import { getCollection } from "@/lib/db/collections"
 import { recurringRuleSchema, RecurringRuleInput } from "@/lib/schemas/recurring.schema"
 import { RecurringRule, Transaction, BillInstance } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { createTransaction } from "./transactions"
 import { calculateNextDueDate } from "@/lib/utils"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
@@ -69,9 +69,8 @@ export async function createRecurringRule(input: RecurringRuleInput) {
 
   const result = await recurringColl.insertOne(rule as RecurringRule)
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
@@ -143,9 +142,8 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
     }
   )
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
@@ -172,9 +170,8 @@ export async function deleteRecurringRule(id: string) {
 
   await recurringColl.deleteOne({ _id: ruleOid, ...getScopeFilter(scope) })
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
@@ -283,12 +280,10 @@ export async function processRecurringRuleNow(id: string) {
     currentCheckDate = calculateNextDueDate(currentCheckDate, rule.frequency)
   }
 
-  updateTag("recurring")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/recurring")
-  revalidatePath("/transactions")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, processedCount: generated ? 1 : 0 }
 }
 
@@ -327,9 +322,8 @@ export async function toggleRecurringRuleActive(id: string) {
     }
   )
 
-  updateTag("recurring")
-  revalidatePath("/recurring")
-  updateTag("dashboard")
+  updateTag(`recurring-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, isActive: nextState }
 }
 

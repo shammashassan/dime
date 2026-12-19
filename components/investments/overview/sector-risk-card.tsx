@@ -3,9 +3,8 @@
 import * as React from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
-import { ShieldCheck, AlertTriangle, PieChart, Info } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { ShieldCheck, AlertTriangle } from "lucide-react"
 import {
   calculatePortfolioRisk,
   calculateSectorAllocation,
@@ -17,7 +16,7 @@ interface SectorRiskCardProps {
   currency?: string
 }
 
-export function SectorRiskCard({ holdings, currency = "USD" }: SectorRiskCardProps) {
+export function SectorRiskCard({ holdings, currency: _currency = "USD" }: SectorRiskCardProps) {
   const risk = React.useMemo(() => calculatePortfolioRisk(holdings), [holdings])
   const allocation = React.useMemo(() => calculateSectorAllocation(holdings), [holdings])
 

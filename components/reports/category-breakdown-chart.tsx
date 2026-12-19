@@ -70,7 +70,7 @@ export function CategoryBreakdownChart({
   return (
     <Card
       className={cn(
-        "@container/card bento-tile flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
         className
       )}
     >
@@ -81,7 +81,7 @@ export function CategoryBreakdownChart({
             category distribution
           </span>
           {sortedData.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
               {sortedData.length}
             </span>
           )}
@@ -133,11 +133,7 @@ export function CategoryBreakdownChart({
                         <Cell
                           key={entry.category}
                           fill={entry.color}
-                          style={{
-                            opacity: isHighlighted ? 1 : 0.35,
-                            transition: "opacity 0.2s ease-in-out",
-                            outline: "none",
-                          }}
+                          fillOpacity={isHighlighted ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                         />
                       )
                     })}
@@ -171,7 +167,7 @@ export function CategoryBreakdownChart({
                               <div className="flex items-center gap-1.5">
                                 <div
                                   className="size-2.5 shrink-0 rounded-[2px]"
-                                  style={{ backgroundColor: color }}
+                                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                                 />
                                 <span className="text-muted-foreground font-medium">{categoryName}</span>
                               </div>
@@ -209,7 +205,7 @@ export function CategoryBreakdownChart({
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <span
                           className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: entry.color }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */}
                         />
                         <span className="font-medium truncate text-foreground text-[11px]">
                           {entry.category}

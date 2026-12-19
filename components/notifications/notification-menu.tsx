@@ -11,7 +11,7 @@ import {
   Users,
   Clock,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AppButton as Button } from "@/components/shared/app-button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import {
@@ -311,10 +311,9 @@ export function NotificationMenu() {
             variant="ghost"
             size="sm"
             className="w-full text-xs text-muted-foreground font-medium rounded-xl"
-            onClick={() => router.push("/notifications")}
-          >
-            View all notifications
-          </Button>
+            nativeButton={false}
+            render={<Link href="/notifications">View all notifications</Link>}
+          />
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

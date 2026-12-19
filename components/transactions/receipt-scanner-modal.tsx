@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Select,
   SelectContent,
@@ -201,17 +201,8 @@ export function ReceiptScannerModal({
                 /* Scanning Beam Animation overlay */
                 <div className="absolute inset-0 bg-background/70 backdrop-blur-xs flex flex-col items-center justify-center gap-3">
                   <div className="relative w-full max-w-70 h-2 bg-muted rounded-full overflow-hidden">
-                    <div className="absolute top-0 bottom-0 left-0 bg-primary w-24 rounded-full animate-[shimmer_1.5s_infinite_linear]" style={{
-                      animation: "shimmer 1.5s infinite linear",
-                      backgroundImage: "linear-gradient(90deg, transparent, var(--primary), transparent)",
-                    }} />
+                    <div className="absolute top-0 bottom-0 left-0 bg-primary w-24 rounded-full scan-shimmer-beam" />
                   </div>
-                  <style jsx global>{`
-                    @keyframes shimmer {
-                      0% { transform: translateX(-100%); }
-                      100% { transform: translateX(300%); }
-                    }
-                  `}</style>
                   <p className="text-xs font-bold text-primary animate-pulse flex items-center gap-1.5">
                     <RefreshCw className="size-3.5 animate-spin" /> Scanning with Gemini OCR...
                   </p>

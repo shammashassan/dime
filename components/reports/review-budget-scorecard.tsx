@@ -31,7 +31,7 @@ export function ReviewBudgetScorecard({
   return (
     <Card
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -43,7 +43,7 @@ export function ReviewBudgetScorecard({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               adherence
               {budgets.length > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
                   {budgets.length}
                 </span>
               )}
@@ -129,7 +129,7 @@ export function ReviewBudgetScorecard({
                         <span>{formatCurrency(b.budgetAmountCents, currency)}</span>
                       </span>
                       {isOver ? (
-                        <span className="text-[9px] font-mono font-bold uppercase text-rose-500 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 rounded shrink-0">
+                        <span className="text-[9px] font-mono font-bold uppercase text-rose-500 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.5 rounded shrink-0">
                           Over Budget
                         </span>
                       ) : (

@@ -1,7 +1,7 @@
 "use client"
 
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Sparkles, AlertTriangle, CheckCircle2, Info } from "lucide-react"
 import { cn } from "cn"
 import { PlannerInsight } from "@/types"
@@ -52,8 +52,10 @@ export function PlannerInsights({ insights }: PlannerInsightsProps) {
                   >
                     {/* Manual flex wrapper (not ItemContent) keeps the badge from pushing text off the right edge */}
                     <div className="w-full flex items-start gap-2.5 min-w-0">
-                      <ItemMedia className={cn("size-7 rounded-lg border shrink-0 mt-0.5", iconColor)}>
-                        <Icon className="size-3.5" />
+                      <ItemMedia>
+                        <div className={cn("size-7 rounded-lg border shrink-0 mt-0.5 flex items-center justify-center", iconColor)}>
+                          <Icon className="size-3.5" />
+                        </div>
                       </ItemMedia>
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">

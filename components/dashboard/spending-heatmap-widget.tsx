@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpRight, Flame } from "lucide-react"
-import { Card } from "@/components/ui/card"
+import { Flame } from "lucide-react"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   ContributionGraph,
@@ -95,46 +95,43 @@ export function SpendingHeatmapWidget({
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "@container/card bento-tile flex flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
       {/* Compact Bento Header with Title, Streaks, and Link */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border/30">
-        <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">
-            spending rhythm
-          </span>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Activity Heatmap
-            </h3>
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Flame className="size-4 text-amber-500" />
+            <span className="text-muted-foreground">Activity Heatmap</span>
             {habitsData && habitsData.currentNoSpendStreak > 0 && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap">
-                <Flame className="size-3 fill-amber-500 text-amber-500" />
                 {habitsData.currentNoSpendStreak}d streak
               </span>
             )}
             {habitsData && (
-              <span className="text-[11px] text-muted-foreground hidden md:inline">
-                • {habitsData.noSpendDaysCount} zero-spend days in trailing year
+              <span className="text-[11px] font-normal text-muted-foreground hidden md:inline">
+                • {habitsData.noSpendDaysCount} zero-spend days
               </span>
             )}
-          </div>
-        </div>
+          </span>
+        </CardTitle>
 
-        <Link
-          href="/reports?tab=heatmap"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap self-start sm:self-auto"
-        >
-          <span>View in Heatmap</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        <CardAction>
+          <Link
+            href="/reports?tab=heatmap"
+            className="text-xs text-primary/70 hover:text-primary hover:underline"
+          >
+            View heatmap →
+          </Link>
+        </CardAction>
+      </CardHeader>
 
       {/* Heatmap Graph */}
-      <div className="flex-1 min-w-0 pt-3">
+      <CardContent className="flex-1 min-w-0 pt-1">
         <TooltipProvider>
           <div className="overflow-x-auto no-scrollbar py-1">
             <ContributionGraph
@@ -182,7 +179,7 @@ export function SpendingHeatmapWidget({
             </ContributionGraph>
           </div>
         </TooltipProvider>
-      </div>
+      </CardContent>
     </Card>
   )
 }

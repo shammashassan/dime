@@ -1,18 +1,20 @@
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Loans & Debts",
   description: "Track money lent to others and borrowed funds, with repayment schedules and interest.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getWallets } from "@/lib/queries/wallets"
 import { getLoans, getContacts, getOwedSummaries } from "@/lib/queries/loans"
 import { LoansList } from "@/components/loans/loans-list"
 import { serializeData } from "@/lib/utils"
 
 
-export default async function LoansPage() {
-  const session = await requireApprovedUser()
+async function LoansPageContent() {
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   // Fetch wallets, loans, contacts and summaries in parallel
@@ -30,5 +32,14 @@ export default async function LoansPage() {
       contacts={serializeData(contacts)}
       summaries={serializeData(summaries)}
     />
+  )
+}
+
+
+export default function LoansPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <LoansPageContent />
+    </Suspense>
   )
 }

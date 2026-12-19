@@ -9,9 +9,9 @@ import {
   DialogDescription,
 } from "@/components/shared/responsive-dialog"
 import { Kbd } from "@/components/ui/kbd"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { Command, Keyboard } from "lucide-react"
-import { SHORTCUTS, type ShortcutItem } from "@/lib/data"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Keyboard } from "lucide-react"
+import { SHORTCUTS } from "@/lib/data"
 
 interface KeyboardShortcutsDialogProps {
   open?: boolean
@@ -39,6 +39,7 @@ export function KeyboardShortcutsDialog({
     const handleOpen = () => setOpen(true)
     window.addEventListener("dime:open-shortcuts-help", handleOpen)
     return () => window.removeEventListener("dime:open-shortcuts-help", handleOpen)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [])
 
   const categories = ["All", "Navigation", "Global Actions", "Transactions Table"] as const

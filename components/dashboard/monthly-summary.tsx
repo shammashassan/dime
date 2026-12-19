@@ -34,8 +34,8 @@ export async function MonthlySummary({ userId, className }: MonthlySummaryCardPr
   return (
     <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-6", className)}>
       {/* Income Summary */}
-      <Card className="relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group h-full flex flex-col gap-3 pb-0">
-        <CardHeader className="pb-2">
+      <Card size="sm" className="relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group h-full flex flex-col">
+        <CardHeader>
           <CardDescription className="text-xs uppercase tracking-wider font-semibold text-muted-foreground flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-emerald-500" />
             Income This Month
@@ -50,7 +50,7 @@ export async function MonthlySummary({ userId, className }: MonthlySummaryCardPr
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col justify-end pb-6">
+        <CardContent className="flex-1 flex flex-col justify-end">
           <div className="mt-auto pt-3 border-t border-border/30 flex flex-col gap-2">
             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Trend:</span>
             <div className="flex flex-wrap gap-1.5">
@@ -75,8 +75,8 @@ export async function MonthlySummary({ userId, className }: MonthlySummaryCardPr
       </Card>
 
       {/* Expense Summary */}
-      <Card className="relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group h-full flex flex-col gap-3 pb-0">
-        <CardHeader className="pb-2">
+      <Card size="sm" className="relative overflow-hidden border border-border/40 shadow-xl hover:shadow-2xl transition-all duration-300 group h-full flex flex-col">
+        <CardHeader>
           <CardDescription className="text-xs uppercase tracking-wider font-semibold text-muted-foreground flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-rose-500" />
             Expenses This Month
@@ -91,7 +91,7 @@ export async function MonthlySummary({ userId, className }: MonthlySummaryCardPr
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col justify-end pb-6">
+        <CardContent className="flex-1 flex flex-col justify-end">
           <div className="mt-auto pt-3 border-t border-border/30 flex flex-col gap-2">
             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Trend:</span>
             <div className="flex flex-wrap gap-1.5">

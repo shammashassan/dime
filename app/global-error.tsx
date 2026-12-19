@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { AlertCircle, RotateCcw, Home } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Empty,
   EmptyHeader,
@@ -84,6 +84,7 @@ export default function GlobalError({
             <Button
               variant="outline"
               size="sm"
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
               onClick={() => { window.location.href = "/" }}
               className="rounded-xl font-bold gap-1.5 border-border/60"
             >

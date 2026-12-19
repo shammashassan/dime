@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Sparkles, Bot, AlertCircle, ShieldCheck } from "lucide-react"
 
 interface InsightsBriefingCardProps {

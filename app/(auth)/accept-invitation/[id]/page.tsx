@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useSession, authClient } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { toast } from "@/components/ui/toast"
@@ -127,6 +127,7 @@ function AcceptInvitationContent({ params }: AcceptInvitationPageProps) {
         await authClient.organization.setActive({
           organizationId: invitation.organizationId,
         })
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
         window.location.href = "/dashboard"
       }
     } catch (err: unknown) {
@@ -171,6 +172,7 @@ function AcceptInvitationContent({ params }: AcceptInvitationPageProps) {
   const handleSignOutAndRetry = async () => {
     try {
       await authClient.signOut()
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
       window.location.href = `/sign-in?callbackUrl=/accept-invitation/${id}`
     } catch {
       toast.add({ title: "Failed to sign out", type: "error" })

@@ -1,12 +1,11 @@
 "use server"
 
-import { requireApprovedUser } from "@/lib/auth-guard"
 import { getCollection } from "@/lib/db/collections"
-import { AutomationRule, AutomationJob, Transaction, Wallet, Category } from "@/types"
-import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { AutomationRule, AutomationJob, Transaction, Wallet, Category, RuleAction, RuleCondition } from "@/types"
+import { ObjectId, AnyBulkWriteOperation } from "mongodb"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
-import { automationRuleSchema } from "@/lib/schemas/automation-rule.schema"
+import { automationRuleSchema, AutomationRuleInput } from "@/lib/schemas/automation-rule.schema"
 import { db } from "@/lib/db/client"
 import { Role, canManageSpaceSettings } from "@/lib/permissions"
 import { executeAutomationRules } from "@/lib/services/automation-engine"
@@ -30,7 +29,7 @@ async function verifyRuleManagementPermission() {
   return scope
 }
 
-export async function createAutomationRuleAction(input: any) {
+export async function createAutomationRuleAction(input: AutomationRuleInput) {
   try {
     const scope = await verifyRuleManagementPermission()
     const validated = automationRuleSchema.parse(input)
@@ -47,7 +46,7 @@ export async function createAutomationRuleAction(input: any) {
       triggers: validated.triggers,
       conditions: validated.conditions,
       conditionOperator: validated.conditionOperator || "and",
-      actions: validated.actions as any,
+      actions: validated.actions as RuleAction[],
       executionCount: 0,
       lastExecutedAt: null,
       lastMatchedAt: null,
@@ -60,15 +59,14 @@ export async function createAutomationRuleAction(input: any) {
 
     const result = await rulesColl.insertOne(rule as AutomationRule)
     
-    updateTag("automation-rules")
-    revalidatePath("/settings")
+    updateTag(`automation-rules-${scope.userId}`)
     return { success: true, id: result.insertedId.toString() }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to create rule." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to create rule." }
   }
 }
 
-export async function updateAutomationRuleAction(id: string, input: any) {
+export async function updateAutomationRuleAction(id: string, input: Partial<AutomationRuleInput>) {
   try {
     const scope = await verifyRuleManagementPermission()
     // Cannot use .partial() on ZodEffects from .superRefine, but full payload is sent anyway
@@ -95,11 +93,10 @@ export async function updateAutomationRuleAction(id: string, input: any) {
       { $set: updateDoc }
     )
 
-    updateTag("automation-rules")
-    revalidatePath("/settings")
+    updateTag(`automation-rules-${scope.userId}`)
     return { success: true }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to update rule." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to update rule." }
   }
 }
 
@@ -114,11 +111,10 @@ export async function deleteAutomationRuleAction(id: string) {
 
     await rulesColl.deleteOne({ _id: ruleOid, ...getScopeFilter(scope) })
 
-    updateTag("automation-rules")
-    revalidatePath("/settings")
+    updateTag(`automation-rules-${scope.userId}`)
     return { success: true }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to delete rule." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to delete rule." }
   }
 }
 
@@ -143,11 +139,10 @@ export async function toggleAutomationRuleAction(id: string, status: "draft" | "
       }
     )
 
-    updateTag("automation-rules")
-    revalidatePath("/settings")
+    updateTag(`automation-rules-${scope.userId}`)
     return { success: true }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to toggle rule." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to toggle rule." }
   }
 }
 
@@ -177,7 +172,7 @@ export async function installTemplateAction(templateKey: string) {
         return { type: "assign_category", categoryId: match._id.toString() }
       }
       return action
-    }) as any
+    }) as RuleAction[]
 
     const rule: Omit<AutomationRule, "_id"> = {
       userId: scope.userId,
@@ -188,7 +183,7 @@ export async function installTemplateAction(templateKey: string) {
       priority: template.priority,
       stopProcessing: template.stopProcessing,
       triggers: template.triggers,
-      conditions: template.conditions as any,
+      conditions: template.conditions as RuleCondition[],
       conditionOperator: template.conditionOperator,
       actions: resolvedActions,
       executionCount: 0,
@@ -203,15 +198,14 @@ export async function installTemplateAction(templateKey: string) {
 
     const result = await rulesColl.insertOne(rule as AutomationRule)
 
-    updateTag("automation-rules")
-    revalidatePath("/settings")
+    updateTag(`automation-rules-${scope.userId}`)
     return { success: true, id: result.insertedId.toString() }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to install template." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to install template." }
   }
 }
 
-export async function previewRetroactiveRulesAction(ruleId: string | null, tempRuleConfig?: any) {
+export async function previewRetroactiveRulesAction(ruleId: string | null, tempRuleConfig?: Partial<AutomationRule>) {
   try {
     const scope = await verifyRuleManagementPermission()
 
@@ -268,7 +262,7 @@ export async function previewRetroactiveRulesAction(ruleId: string | null, tempR
     date: Date
     amount: number
     currency: string
-    changes: { field: string; from: any; to: any }[]
+    changes: { field: string; from: unknown; to: unknown }[]
   }[] = []
 
   for (const tx of transactions) {
@@ -283,7 +277,7 @@ export async function previewRetroactiveRulesAction(ruleId: string | null, tempR
     })
 
     if (result.matchedRulesCount > 0) {
-      const changes: { field: string; from: any; to: any }[] = []
+      const changes: { field: string; from: unknown; to: unknown }[] = []
       const orig = result.originalTransaction
       const mod = result.modifiedTransaction
 
@@ -351,8 +345,8 @@ export async function previewRetroactiveRulesAction(ruleId: string | null, tempR
   }
 
     return { success: true, count: matches.length, matches }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to preview rules." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to preview rules." }
   }
 }
 
@@ -391,8 +385,8 @@ export async function startRetroactiveJobAction(ruleId: string) {
     })
 
     return { success: true, jobId: jobId.toString() }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to start retroactive job." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to start retroactive job." }
   }
 }
 
@@ -410,13 +404,13 @@ export async function getJobStatusAction(jobId: string) {
       matched: job.matchedTransactions,
       error: job.error,
     }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to get job status." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to get job status." }
   }
 }
 
 // Background processing worker
-async function runRetroactiveJobBackground(jobId: string, ruleId: string, scope: any) {
+async function runRetroactiveJobBackground(jobId: string, ruleId: string, scope: Awaited<ReturnType<typeof getFinancialScope>>) {
   const jobsColl = await getCollection<AutomationJob>("automation_jobs")
   const rulesColl = await getCollection<AutomationRule>("automation_rules")
   const txColl = await getCollection<Transaction>("transactions")
@@ -452,7 +446,7 @@ async function runRetroactiveJobBackground(jobId: string, ruleId: string, scope:
         break
       }
 
-      const txBulkOps: any[] = []
+      const txBulkOps: AnyBulkWriteOperation<Transaction>[] = []
       const walletBalanceAdjustments: Record<string, number> = {}
 
       for (const tx of transactions) {
@@ -528,7 +522,7 @@ async function runRetroactiveJobBackground(jobId: string, ruleId: string, scope:
       }
 
       // Execute wallet updates if needed
-      const walletBulkOps: any[] = []
+      const walletBulkOps: AnyBulkWriteOperation<Wallet>[] = []
       for (const [wId, change] of Object.entries(walletBalanceAdjustments)) {
         walletBulkOps.push({
           updateOne: {
@@ -575,14 +569,14 @@ async function runRetroactiveJobBackground(jobId: string, ruleId: string, scope:
       }
     )
 
-    updateTag("transactions")
-    updateTag("wallets")
-    updateTag("automation-rules")
-  } catch (err: any) {
+    updateTag(`transactions-${scope.userId}`)
+    updateTag(`wallets-${scope.userId}`)
+    updateTag(`automation-rules-${scope.userId}`)
+  } catch (err: unknown) {
     console.error("Error running retroactive job:", err)
     await jobsColl.updateOne(
       { _id: jobOid },
-      { $set: { status: "failed", error: err.message || "Internal execution error", updatedAt: new Date() } }
+      { $set: { status: "failed", error: (err as { message?: string })?.message || "Internal execution error", updatedAt: new Date() } }
     )
   }
 }
@@ -593,7 +587,7 @@ export async function getAutomationRulesAction() {
     const rulesColl = await getCollection<AutomationRule>("automation_rules")
     const rules = await rulesColl.find(getScopeFilter(scope)).sort({ priority: -1 }).toArray()
     return { success: true, rules: serializeData(rules) }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to load rules.", rules: [] }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to load rules.", rules: [] }
   }
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { SharedSettlement } from "@/types"
 import { HandCoins, Calendar, ArrowRight } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"

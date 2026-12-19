@@ -31,15 +31,19 @@ const globalWithMongo = global as typeof globalThis & {
   _mongoClientPromise?: Promise<MongoClient>
 }
 
+interface MongoInternalClient {
+  s?: { hasBeenClosed?: boolean }
+  topology?: { s?: { state?: string } }
+}
+
 /**
  * Checks whether a given MongoClient has been closed or has its topology destroyed.
  */
 export function isClientClosed(client?: MongoClient | null): boolean {
   if (!client) return true
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if ((client as any).s?.hasBeenClosed) return true
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const state = (client as any).topology?.s?.state
+  const internal = client as unknown as MongoInternalClient
+  if (internal.s?.hasBeenClosed) return true
+  const state = internal.topology?.s?.state
   if (state === "closed" || state === "destroying") return true
   return false
 }

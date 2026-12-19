@@ -1,17 +1,18 @@
 "use server"
 
 import { requireApprovedUser } from "@/lib/auth-guard"
-import { getCollection, loansCollection, loanRepaymentsCollection, contactsCollection, transactionsCollection, walletsCollection } from "@/lib/db/collections"
+import { getCollection } from "@/lib/db/collections"
 import { loanSchema, LoanInput, repaymentSchema, RepaymentInput, contactSchema, ContactInput } from "@/lib/schemas/loan.schema"
 import { Loan, LoanRepayment, Contact, Transaction, Wallet, Category } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { FinancialScope } from "@/types/scope"
 import { db } from "@/lib/db/client"
 import { canCreateTransactions, canEditTransactions, canDeleteTransactions, Role } from "@/lib/permissions"
 
 // Helper to update a wallet's balance
-async function updateWalletBalance(scope: any, walletId: string, amountChange: number) {
+async function updateWalletBalance(scope: FinancialScope, walletId: string, amountChange: number) {
   const walletsColl = await getCollection<Wallet>("wallets")
   await walletsColl.updateOne(
     { _id: new ObjectId(walletId), ...getScopeFilter(scope) },
@@ -88,7 +89,7 @@ export async function createContact(input: ContactInput) {
   }
 
   const result = await contactsColl.insertOne(contact as Contact)
-  updateTag("contacts")
+  updateTag(`contacts-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
@@ -134,7 +135,7 @@ export async function createLoan(input: LoanInput) {
       }
       const res = await contactsColl.insertOne(newContact as Contact)
       contactId = res.insertedId.toString()
-      updateTag("contacts")
+      updateTag(`contacts-${scope.userId}`)
     }
   }
 
@@ -224,13 +225,10 @@ export async function createLoan(input: LoanInput) {
     { $set: { loanId: loanOid.toString() } }
   )
 
-  updateTag("loans")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/loans")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${validated.walletId}`)
-  updateTag("dashboard")
+  updateTag(`loans-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true, id: loanOid.toString() }
 }
@@ -283,7 +281,6 @@ export async function createLoanAction(input: CreateLoanActionInput) {
       reminderSchedule: [7, 3, 1, 0],
     })
 
-    revalidatePath("/dashboard")
     return result
   } catch (error) {
     return {
@@ -360,7 +357,7 @@ export async function updateLoan(id: string, input: LoanInput) {
   }
 
   // Update contact if changed
-  let contactId = validated.contactId || existing.contactId
+  const contactId = validated.contactId || existing.contactId
 
   // Update loan document
   await loansColl.updateOne(
@@ -389,23 +386,18 @@ export async function updateLoan(id: string, input: LoanInput) {
   // Recalculate remainingAmount and status
   await recalculateLoanState(loanOid)
 
-  updateTag("loans")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/loans")
-  revalidatePath(`/loans/${id}`)
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${validated.walletId}`)
+  updateTag(`loans-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
   if (walletChanged) {
-    revalidatePath(`/wallets/${existing.walletId}`)
   }
-  updateTag("dashboard")
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }
 
 export async function deleteLoan(id: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const scope = await getFinancialScope()
 
   if (scope.isOrganization) {
@@ -423,7 +415,7 @@ export async function deleteLoan(id: string) {
 }
 
 // Internal reusable helper for deleting a loan (handles wallet balance revertion)
-async function deleteLoanInternal(id: string, scope: any) {
+async function deleteLoanInternal(id: string, scope: FinancialScope) {
   const loansColl = await getCollection<Loan>("loans")
   const loanOid = new ObjectId(id)
   const loan = await loansColl.findOne({ _id: loanOid, ...getScopeFilter(scope) })
@@ -458,13 +450,10 @@ async function deleteLoanInternal(id: string, scope: any) {
   // 3. Delete Loan
   await loansColl.deleteOne({ _id: loanOid })
 
-  updateTag("loans")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/loans")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${loan.walletId}`)
-  updateTag("dashboard")
+  updateTag(`loans-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }
@@ -554,14 +543,10 @@ export async function createRepayment(input: RepaymentInput) {
   // Recalculate remaining amount and status
   await recalculateLoanState(loan._id)
 
-  updateTag("loans")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/loans")
-  revalidatePath(`/loans/${validated.loanId}`)
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${validated.walletId}`)
-  updateTag("dashboard")
+  updateTag(`loans-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true, id: repayment._id.toString() }
 }
@@ -602,29 +587,25 @@ export async function deleteRepayment(repaymentId: string) {
   // Recalculate remainingAmount and status
   await recalculateLoanState(repayment.loanId)
 
-  updateTag("loans")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/loans")
-  revalidatePath(`/loans/${repayment.loanId}`)
-  revalidatePath("/transactions")
+  updateTag(`loans-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
   if (repTx) {
-    revalidatePath(`/wallets/${repTx.walletId}`)
   }
-  updateTag("dashboard")
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }
 
 // Exportable internal helper for hook usage in transactions actions
-export async function handleTransactionDeletedHook(txId: string, scope: any) {
+export async function handleTransactionDeletedHook(txId: string, scope: FinancialScope) {
   const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
   const repayment = await repaymentsColl.findOne({ transactionId: txId })
   if (repayment) {
     const loanId = repayment.loanId
     await repaymentsColl.deleteOne({ transactionId: txId })
     await recalculateLoanState(loanId)
-    updateTag("loans")
+    updateTag(`loans-${scope.userId}`)
     return
   }
 
@@ -636,7 +617,7 @@ export async function handleTransactionDeletedHook(txId: string, scope: any) {
   }
 }
 
-export async function handleTransactionUpdatedHook(txId: string, updatedAmount: number, updatedWalletId: string, updatedDate: Date, scope: any) {
+export async function handleTransactionUpdatedHook(txId: string, updatedAmount: number, updatedWalletId: string, updatedDate: Date, scope: FinancialScope) {
   const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
   const repayment = await repaymentsColl.findOne({ transactionId: txId })
   if (repayment) {
@@ -645,7 +626,7 @@ export async function handleTransactionUpdatedHook(txId: string, updatedAmount: 
       { $set: { amount: updatedAmount, date: updatedDate } }
     )
     await recalculateLoanState(repayment.loanId)
-    updateTag("loans")
+    updateTag(`loans-${scope.userId}`)
     return
   }
 
@@ -664,7 +645,7 @@ export async function handleTransactionUpdatedHook(txId: string, updatedAmount: 
       }
     )
     await recalculateLoanState(loan._id)
-    updateTag("loans")
+    updateTag(`loans-${scope.userId}`)
   }
 }
 
@@ -712,10 +693,8 @@ export async function updateContact(id: string, input: ContactInput) {
     { $set: { personName: validated.name, updatedAt: new Date() } }
   )
 
-  updateTag("contacts")
-  updateTag("loans")
-  revalidatePath("/contacts")
-  revalidatePath("/loans")
+  updateTag(`contacts-${scope.userId}`)
+  updateTag(`loans-${scope.userId}`)
   return { success: true }
 }
 
@@ -750,7 +729,6 @@ export async function deleteContact(id: string) {
 
   await contactsColl.deleteOne({ _id: contactOid, ...getScopeFilter(scope) })
 
-  updateTag("contacts")
-  revalidatePath("/contacts")
+  updateTag(`contacts-${scope.userId}`)
   return { success: true }
 }

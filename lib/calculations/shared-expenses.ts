@@ -224,7 +224,7 @@ export function calculateDynamicBalances(
         settlementAdjustment += amount
       }
     }
-    for (const [fromId, targetMap] of settlementPaidFromMap.entries()) {
+    for (const [_fromId, targetMap] of settlementPaidFromMap.entries()) {
       if (targetMap.has(p.id)) {
         settlementAdjustment -= targetMap.get(p.id)!
       }

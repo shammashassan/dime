@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useMemo } from "react"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Table,
   TableBody,
@@ -103,7 +103,7 @@ export function HoldingTaxLotsCard({
                 const isGain = lotUnrealizedGain >= 0
 
                 return (
-                  <TableRow key={lot.id} className="hover:bg-muted/40 transition-colors border-border/40">
+                  <TableRow key={lot.id} className="hover:bg-muted/40 border-border/40">
                     <TableCell className="font-semibold text-xs tabular-nums py-2.5">
                       {formatDate(lot.date)}
                     </TableCell>

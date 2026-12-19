@@ -2,14 +2,13 @@
 
 import React from "react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   ChevronLeft,
   ChevronRight,
   Calendar,
   List,
 } from "lucide-react"
-import { cn } from "cn"
 import { addMonths, format, parseISO } from "date-fns"
 
 interface CalendarToolbarProps {

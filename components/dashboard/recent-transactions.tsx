@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getRecentTransactions } from "@/lib/queries/transactions"
 import { getCategories } from "@/lib/queries/categories"
@@ -10,10 +10,11 @@ import {
   ArrowLeftRight,
   ChevronRight,
   TrendingUp,
+  Clock,
 } from "lucide-react"
 import Link from "next/link"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 
 interface RecentTransactionsProps {
   userId: string
@@ -31,48 +32,53 @@ export async function RecentTransactions({ userId, className }: RecentTransactio
   const walletMap = new Map(wallets.map((w) => [w._id.toString(), w]))
 
   return (
-    <Card className={cn("flex flex-col border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0", className)}>
-      {/* Top compact micro-label header matching top dashboard cards */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">
-            recent transactions
+    <Card size="sm" className={cn("flex flex-col border-border/50 shadow-xs", className)}>
+      {/* Top header */}
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Clock className="size-4 text-primary" />
+            <span className="text-muted-foreground">Recent Transactions</span>
           </span>
-          {transactions.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground">
-              {transactions.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/transactions"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-        >
-          <span>View all</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
-
-      {transactions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-8 text-center">
-          <div className="size-10 rounded-xl bg-muted/50 border border-border/50 flex items-center justify-center text-muted-foreground mb-2 shadow-xs">
-            <ArrowLeftRight className="size-5" />
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-2">
+            {transactions.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+                {transactions.length} total
+              </span>
+            )}
+            <Link
+              href="/transactions"
+              className="text-xs text-primary/70 hover:text-primary hover:underline"
+            >
+              View all →
+            </Link>
           </div>
-          <p className="text-xs font-semibold text-foreground">No transactions recorded yet</p>
-          <p className="text-[11px] text-muted-foreground max-w-xs mt-0.5">
-            Start tracking your expenses and income to see your recent financial stream here.
-          </p>
-          <Link
-            href="/transactions?new=true"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-          >
-            <span>Add transaction</span>
-            <ArrowUpRight className="size-3" />
-          </Link>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <Table>
+        </CardAction>
+      </CardHeader>
+
+      <CardContent className="flex-1 p-0">
+        {transactions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-8 text-center">
+            <div className="size-10 rounded-xl bg-muted/50 border border-border/50 flex items-center justify-center text-muted-foreground mb-2 shadow-xs">
+              <ArrowLeftRight className="size-5" />
+            </div>
+            <p className="text-xs font-semibold text-foreground">No transactions recorded yet</p>
+            <p className="text-[11px] text-muted-foreground max-w-xs mt-0.5">
+              Start tracking your expenses and income to see your recent financial stream here.
+            </p>
+            <Link
+              href="/transactions?new=true"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
+              <span>Add transaction</span>
+              <ArrowUpRight className="size-3" />
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader className="bg-muted/30">
               <TableRow className="hover:bg-transparent border-border/40">
                 <TableHead className="h-9 text-[11px] uppercase tracking-wider font-bold text-muted-foreground pl-5">
@@ -137,7 +143,7 @@ export async function RecentTransactions({ userId, className }: RecentTransactio
                 return (
                   <TableRow
                     key={tx._id.toString()}
-                    className="group hover:bg-muted/40 transition-colors border-border/40"
+                    className="group hover:bg-muted/40 border-border/40"
                   >
                     <TableCell className="font-medium py-2.5 pl-5">
                       <Link
@@ -200,7 +206,7 @@ export async function RecentTransactions({ userId, className }: RecentTransactio
                         >
                           <span
                             className="size-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: category.color || "#888888" }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: category.color || "#888888" } /* eslint-enable shadcn/no-inline-styles */}
                           />
                           <span className="truncate">{category.name}</span>
                         </Badge>
@@ -225,7 +231,7 @@ export async function RecentTransactions({ userId, className }: RecentTransactio
                         >
                           <span
                             className="size-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: wallet.color || "#888888" }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: wallet.color || "#888888" } /* eslint-enable shadcn/no-inline-styles */}
                           />
                           <span className="truncate">{wallet.name}</span>
                         </Badge>
@@ -278,6 +284,7 @@ export async function RecentTransactions({ userId, className }: RecentTransactio
           </Table>
         </div>
       )}
+      </CardContent>
     </Card>
   )
 }

@@ -5,7 +5,7 @@ import { getCollection } from "@/lib/db/collections"
 import { assetSchema, AssetInput, assetValuationSchema, AssetValuationInput } from "@/lib/schemas/asset.schema"
 import { Asset, AssetValuation } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { db } from "@/lib/db/client"
 import { Role } from "@/lib/permissions"
@@ -70,15 +70,14 @@ export async function createAsset(input: AssetInput) {
     }
     await valuationsColl.insertOne(initialValuation as AssetValuation)
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    revalidatePath("/net-worth")
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true, id: assetId }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to create asset" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to create asset" }
   }
 }
 
@@ -135,16 +134,14 @@ export async function updateAsset(id: string, input: AssetInput) {
       }
     )
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${id}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to update asset" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to update asset" }
   }
 }
 
@@ -172,15 +169,13 @@ export async function archiveAsset(id: string) {
       }
     )
 
-    updateTag("assets")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${id}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to archive asset" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to archive asset" }
   }
 }
 
@@ -208,15 +203,13 @@ export async function unarchiveAsset(id: string) {
       }
     )
 
-    updateTag("assets")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${id}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to unarchive asset" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to unarchive asset" }
   }
 }
 
@@ -228,27 +221,23 @@ export async function deleteAsset(id: string) {
     const assetsColl = await getCollection<Asset>("assets")
     const assetOid = new ObjectId(id)
 
-    const existing = await assetsColl.findOne({ _id: assetOid, ...getScopeFilter(scope) })
-    if (!existing) {
+    const deleted = await assetsColl.findOneAndDelete({ _id: assetOid, ...getScopeFilter(scope) })
+    if (!deleted) {
       return { success: false, error: "Asset not found" }
     }
-
-    // Delete the asset itself
-    await assetsColl.deleteOne({ _id: assetOid })
 
     // Delete all associated valuation records
     const valuationsColl = await getCollection<AssetValuation>("asset_valuations")
     await valuationsColl.deleteMany({ assetId: id })
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    revalidatePath("/net-worth")
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to delete asset" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to delete asset" }
   }
 }
 
@@ -298,16 +287,14 @@ export async function addAssetValuation(input: AssetValuationInput) {
       )
     }
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${validated.assetId}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to add valuation record" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to add valuation record" }
   }
 }
 
@@ -350,16 +337,14 @@ export async function deleteAssetValuation(valuationId: string) {
       }
     )
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${valuation.assetId}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to delete valuation record" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to delete valuation record" }
   }
 }
 
@@ -421,13 +406,11 @@ export async function syncAssetMarketPriceAction(params: {
       }
     )
 
-    updateTag("assets")
-    updateTag("asset_valuations")
-    updateTag("net-worth")
-    revalidatePath("/net-worth")
-    revalidatePath(`/net-worth/assets/${params.assetId}`)
-    updateTag("dashboard")
-    updateTag("net-worth")
+    updateTag(`assets-${scope.userId}`)
+    updateTag(`asset_valuations-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
+    updateTag(`net-worth-${scope.userId}`)
 
     return {
       success: true,
@@ -435,7 +418,7 @@ export async function syncAssetMarketPriceAction(params: {
       newValueCents,
       symbol: params.symbol,
     }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to sync market valuation" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to sync market valuation" }
   }
 }

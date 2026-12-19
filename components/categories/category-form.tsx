@@ -7,13 +7,12 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Category } from "@/types"
 import { createCategory, updateCategory } from "@/lib/actions/categories"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Loader2, Check, ArrowDownRight, ArrowUpRight, ArrowLeftRight } from "lucide-react"
 import { toast } from "@/components/ui/toast"
-import { cn } from "cn"
+import { cn, getErrorMessage } from "@/lib/utils"
 import { CATEGORY_ICON_MAP, CUSTOM_ICON_OPTIONS } from "./category-icon"
 
 const categoryFormSchema = z.object({
@@ -56,12 +55,12 @@ export function CategoryForm({ initialCategory, onSuccess }: CategoryFormProps) 
   let initialType: ("income" | "expense" | "transfer")[] = ["expense"]
   if (initialCategory?.type) {
     if (Array.isArray(initialCategory.type)) {
-      initialType = initialCategory.type as any
+      initialType = initialCategory.type as ("income" | "expense" | "transfer")[]
     } else if (typeof initialCategory.type === "string") {
       if (initialCategory.type === "both") {
         initialType = ["income", "expense"]
       } else if (initialCategory.type === "income" || initialCategory.type === "expense" || initialCategory.type === "transfer") {
-        initialType = [initialCategory.type as any]
+        initialType = [initialCategory.type]
       }
     }
   }
@@ -117,8 +116,8 @@ export function CategoryForm({ initialCategory, onSuccess }: CategoryFormProps) 
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Creating category...",
       success: isEditing ? "Category updated successfully" : "Category created successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to save category. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to save category. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -169,7 +168,7 @@ export function CategoryForm({ initialCategory, onSuccess }: CategoryFormProps) 
                   { value: "transfer" as const, label: "Transfer", icon: ArrowLeftRight },
                 ].map((t) => {
                   const Icon = t.icon
-                  const isSelected = field.value?.includes(t.value as any)
+                  const isSelected = field.value?.includes(t.value)
                   return (
                     <button
                       key={t.value}
@@ -212,7 +211,7 @@ export function CategoryForm({ initialCategory, onSuccess }: CategoryFormProps) 
                 type="button"
                 onClick={() => setValue("color", hex, { shouldDirty: true })}
                 className="size-8 rounded-full border border-border/20 relative flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
-                style={{ backgroundColor: hex }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: hex } /* eslint-enable shadcn/no-inline-styles */}
               >
                 {selectedColor.toLowerCase() === hex.toLowerCase() && (
                   <Check className="size-4 text-white drop-shadow-md" />
@@ -245,7 +244,7 @@ export function CategoryForm({ initialCategory, onSuccess }: CategoryFormProps) 
                 >
                   <IconComp
                     className="size-4"
-                    style={{ color: isSelected ? selectedColor : undefined }}
+                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: isSelected ? selectedColor : undefined } /* eslint-enable shadcn/no-inline-styles */}
                   />
                 </button>
               )

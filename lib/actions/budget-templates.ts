@@ -12,7 +12,7 @@ import {
 import { SYSTEM_BUDGET_TEMPLATES } from "@/lib/data"
 import { Budget, Category, BudgetTemplate, Notification } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { db } from "@/lib/db/client"
 import { canManageBudgets, Role } from "@/lib/permissions"
 
@@ -196,10 +196,9 @@ export async function applyBudgetTemplateAction(input: ApplyTemplateInput) {
   }
 
   // Revalidate tags and paths
-  updateTag("budgets")
-  updateTag("categories")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`categories-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true, appliedCount }
 }
@@ -291,9 +290,8 @@ export async function saveCurrentBudgetsAsTemplateAction(input: SaveCurrentBudge
 
   const result = await templatesColl.insertOne(customTemplate as BudgetTemplate)
 
-  updateTag("budgets")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true, id: result.insertedId.toString() }
 }
@@ -332,9 +330,8 @@ export async function deleteCustomTemplateAction(templateId: string) {
     ...getScopeFilter(scope),
   })
 
-  updateTag("budgets")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true }
 }

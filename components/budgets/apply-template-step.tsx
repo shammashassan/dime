@@ -3,10 +3,10 @@
 import React, { useState, useTransition } from "react"
 import { BudgetTemplate, BudgetTemplateAllocation, Category, Wallet } from "@/types"
 import { applyBudgetTemplateAction } from "@/lib/actions/budget-templates"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { ButtonGroup, ButtonGroupText } from "@/components/ui/button-group"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { formatCurrency } from "@/lib/utils"
 import {
@@ -137,11 +137,11 @@ export function ApplyTemplateStep({
           <Badge
             variant="outline"
             className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider h-5 truncate"
-            style={{
+            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
               backgroundColor: template.color + "15",
               color: template.color,
               borderColor: template.color + "40",
-            }}
+            } /* eslint-enable shadcn/no-inline-styles */}
           >
             {template.name}
           </Badge>
@@ -233,9 +233,9 @@ export function ApplyTemplateStep({
             {totalPercentage}% Allocated {isBalanced ? "✓" : `(${100 - totalPercentage > 0 ? `+${100 - totalPercentage}% remaining` : `${totalPercentage - 100}% over`})`}
           </span>
         </div>
-        <Progress style={{ ['--progress-background' as any]: isBalanced ? "#10b981" : totalPercentage > 100 ? "#f43f5e" : "#f59e0b", }}
+        <StatusProgress indicatorColor={isBalanced ? "#10b981" : totalPercentage > 100 ? "#f43f5e" : "#f59e0b"}
           value={Math.min(totalPercentage, 100)}
-          className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/80"
+          className="h-2 bg-muted/80"
          />
       </div>
 
@@ -254,7 +254,7 @@ export function ApplyTemplateStep({
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div
                   className="size-3 rounded-full shrink-0"
-                  style={{ backgroundColor: alloc.suggestedColor }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: alloc.suggestedColor } /* eslint-enable shadcn/no-inline-styles */}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">

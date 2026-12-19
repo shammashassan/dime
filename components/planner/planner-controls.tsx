@@ -1,10 +1,9 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import {
@@ -19,7 +18,6 @@ import {
   ChevronDown,
   ArrowUpRight,
   ArrowDownRight,
-  Radio,
   Percent,
 } from "lucide-react"
 import { formatCurrency, cn } from "@/lib/utils"
@@ -289,13 +287,13 @@ function ControlTile({
       {/* Subtle brand color radial glow accent matching MetricCard */}
       <div
         className="absolute inset-0 opacity-[0.07] pointer-events-none"
-        style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` }}
+        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */}
       />
 
       <div className="relative flex items-center gap-3">
         <div
           className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-          style={{ backgroundColor: color + "18", color: color }}
+          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color: color } /* eslint-enable shadcn/no-inline-styles */}
         >
           <Icon className="size-4" />
         </div>

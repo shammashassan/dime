@@ -1,30 +1,32 @@
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
+import { requirePageAuth } from "@/lib/auth-guard"
+import { getAllWalletsIncludingArchived } from "@/lib/queries/wallets"
+import { getLoans, getActiveBaseCurrency } from "@/lib/queries/loans"
+import { getAssetsAndValuationsForScope } from "@/lib/queries/assets"
+import { getPortfolioHoldings } from "@/lib/queries/investments"
+import { getNetWorthHistorySources } from "@/lib/queries/net-worth"
+import { getCurrencyConverter } from "@/lib/currency"
+import { calculateNetWorthHistory } from "@/lib/calculations/net-worth"
+import { generateNetWorthOverviewViewModel } from "@/lib/calculations/net-worth-viewmodel"
+import { getPrivateFinancialScope } from "@/lib/scope"
+import { serializeData } from "@/lib/utils"
+import { subMonths, startOfMonth, eachDayOfInterval, startOfDay } from "date-fns"
+import { NetWorthOverview } from "@/components/net-worth/net-worth-overview"
+import { Wallet, Loan, Asset } from "@/types"
 
 export const metadata: Metadata = {
   title: "Net Worth",
   description: "Track your total assets, liabilities, and net worth growth over time.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
-import { getAllWalletsIncludingArchived } from "@/lib/queries/wallets"
-import { getLoans, getActiveBaseCurrency } from "@/lib/queries/loans"
-import { getAssetsAndValuationsForScope } from "@/lib/queries/assets"
-import { getPortfolioHoldings } from "@/lib/queries/investments"
-import { getCurrencyConverter } from "@/lib/currency"
-import { calculateNetWorthHistory } from "@/lib/calculations/net-worth"
-import { generateNetWorthOverviewViewModel } from "@/lib/calculations/net-worth-viewmodel"
-import { loanRepaymentsCollection, transactionsCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
-import { serializeData } from "@/lib/utils"
-import { subMonths, startOfMonth, eachDayOfInterval, startOfDay } from "date-fns"
-import { NetWorthOverview } from "@/components/net-worth/net-worth-overview"
-import { Wallet, Loan, LoanRepayment, Asset } from "@/types"
 
-
-export default async function NetWorthPage() {
-  const session = await requireApprovedUser()
+async function NetWorthPageContent() {
+  const [session, scope] = await Promise.all([
+    requirePageAuth(),
+    getPrivateFinancialScope(),
+  ])
   const userId = session.user.id
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
 
   const [wallets, loans, { assets, valuations }, baseCurrency, investmentHoldings] = await Promise.all([
     getAllWalletsIncludingArchived(userId),
@@ -35,17 +37,11 @@ export default async function NetWorthPage() {
   ])
 
   const loanIds = loans.map((l) => l._id.toString())
-  const [repayments, transactions] = await Promise.all([
-    loanIds.length > 0
-      ? loanRepaymentsCollection.find({ loanId: { $in: loanIds } }).toArray()
-      : Promise.resolve([] as LoanRepayment[]),
-    transactionsCollection
-      .find({
-        ...filter,
-        date: { $gte: startOfMonth(subMonths(new Date(), 5)) },
-      })
-      .toArray(),
-  ])
+  const { repayments, transactions } = await getNetWorthHistorySources({
+    userId,
+    organizationId: scope.organizationId,
+    loanIds,
+  })
 
   const serialized = serializeData({
     wallets,
@@ -107,5 +103,13 @@ export default async function NetWorthPage() {
       historyData={serializedHistory}
       assets={serialized.assets}
     />
+  )
+}
+
+export default function NetWorthPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <NetWorthPageContent />
+    </Suspense>
   )
 }

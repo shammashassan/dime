@@ -1,17 +1,57 @@
+import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { BillInstance } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
+import { serializeData } from "@/lib/utils"
 
-export async function getBillInstances() {
-  const scope = await getFinancialScope()
+async function fetchBillInstances(
+  userId: string,
+  orgId?: string | null
+): Promise<BillInstance[]> {
+  "use cache"
+  cacheTag(`recurring-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+
   const billsColl = await getCollection<BillInstance>("bill_instances")
-  
-  return billsColl.find({ ...getScopeFilter(scope) }).sort({ dueDate: 1 }).toArray()
+  const docs = await billsColl.find(scopeFilter).sort({ dueDate: 1 }).toArray()
+  return serializeData(docs)
 }
 
-export async function getBillInstancesByRuleId(ruleId: string) {
-  const scope = await getFinancialScope()
+export const getBillInstances = cache(async (): Promise<BillInstance[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchBillInstances(scope.userId, scope.organizationId)
+})
+
+async function fetchBillInstancesByRuleId(
+  userId: string,
+  ruleId: string,
+  orgId?: string | null
+): Promise<BillInstance[]> {
+  "use cache"
+  cacheTag(`recurring-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+
   const billsColl = await getCollection<BillInstance>("bill_instances")
-  
-  return billsColl.find({ ruleId, ...getScopeFilter(scope) }).sort({ dueDate: -1 }).toArray()
+  const docs = await billsColl.find({ ruleId, ...scopeFilter }).sort({ dueDate: -1 }).toArray()
+  return serializeData(docs)
 }
+
+export const getBillInstancesByRuleId = cache(async (ruleId: string): Promise<BillInstance[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchBillInstancesByRuleId(scope.userId, ruleId, scope.organizationId)
+})

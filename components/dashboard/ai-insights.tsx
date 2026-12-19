@@ -2,8 +2,8 @@ import React from "react"
 import Link from "next/link"
 import { getFinancialInsightsData } from "@/lib/queries/insights"
 import type { SpendingInsight, InsightSeverity, InsightCategory } from "@/types"
-import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
 import { cn, formatCurrency } from "@/lib/utils"
@@ -85,34 +85,39 @@ export async function AIInsights({ userId, className = "" }: AIInsightsProps) {
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col border-border/50 shadow-xs",
         className
       )}
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            actionable insights
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Sparkles className="size-4 text-purple-500" />
+            <span className="text-muted-foreground">Actionable Insights</span>
           </span>
-          {data.insights.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
-              {data.insights.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/insights"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View hub</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-2">
+            {data.insights.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+                {data.insights.length} total
+              </span>
+            )}
+            <Link
+              href="/insights"
+              className="text-xs text-primary/70 hover:text-primary hover:underline"
+            >
+              View all →
+            </Link>
+          </div>
+        </CardAction>
+      </CardHeader>
 
       {/* ── Content List ── */}
-      <div className="p-4 flex-1">
+      <CardContent className="flex-1 min-h-0">
         {topInsights.length > 0 ? (
           <ScrollArea className="h-48 sm:h-[216px] pr-1.5">
             <ItemGroup className="gap-2">
@@ -138,13 +143,15 @@ export async function AIInsights({ userId, className = "" }: AIInsightsProps) {
                   <HoverCard key={ins.id}>
                     <HoverCardTrigger render={<Item variant="outline" size="xs" className="p-2.5 rounded-xl border-border/30 bg-muted/20 hover:bg-muted/50 transition-colors w-full min-w-0 max-w-full cursor-pointer no-underline group overflow-hidden" render={<Link href={href} className="flex items-center justify-between w-full min-w-0 gap-2 overflow-hidden" />}>
                           <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                            <ItemMedia
-                              className={cn(
-                                "size-8 rounded-xl flex items-center justify-center shrink-0 border border-border/50",
-                                iconColor
-                              )}
-                            >
-                              <Icon className="size-4" />
+                            <ItemMedia>
+                              <div
+                                className={cn(
+                                  "size-8 rounded-xl flex items-center justify-center shrink-0 border border-border/50",
+                                  iconColor
+                                )}
+                              >
+                                <Icon className="size-4" />
+                              </div>
                             </ItemMedia>
                             <ItemContent className="min-w-0 flex-1 gap-0 overflow-hidden">
                               <div className="flex items-center gap-1.5 min-w-0 w-full">
@@ -234,7 +241,7 @@ export async function AIInsights({ userId, className = "" }: AIInsightsProps) {
             </Link>
           </div>
         )}
-      </div>
+      </CardContent>
     </Card>
   )
 }

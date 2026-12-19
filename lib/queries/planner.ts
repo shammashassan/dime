@@ -1,6 +1,7 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
 import { getPreferences } from "./preferences"
 import { getAllWalletsIncludingArchived } from "./wallets"
@@ -20,7 +21,7 @@ import { ObjectId } from "mongodb"
 
 export const getPlannerBaselineData = cache(
   async (userId: string): Promise<BaselineFinancialState> => {
-    const scope = await getFinancialScope()
+    const scope = await getPrivateFinancialScope()
     const filter = getScopeFilter(scope)
     const prefs = await getPreferences(userId)
     const targetCurrency = prefs.defaultCurrency || "USD"
@@ -75,61 +76,97 @@ export const getPlannerBaselineData = cache(
   }
 )
 
+async function fetchPlannerScenarios(
+  userId: string,
+  orgId?: string | null
+): Promise<SerializedPlannerScenario[]> {
+  "use cache"
+  cacheTag(`planner-${userId}`)
+  cacheLife("minutes")
+
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
+  const scenarios = await scenariosColl
+    .find(scopeFilter)
+    .sort({ isDefault: -1, createdAt: -1 })
+    .toArray()
+
+  return scenarios.map((s) => ({
+    _id: s._id.toString(),
+    userId: s.userId,
+    name: s.name,
+    description: s.description,
+    isDefault: s.isDefault,
+    monthlyIncomeAdjustment: s.monthlyIncomeAdjustment,
+    monthlyExpenseAdjustment: s.monthlyExpenseAdjustment,
+    extraLoanRepayment: s.extraLoanRepayment,
+    extraGoalContribution: s.extraGoalContribution,
+    pausedRecurringIds: s.pausedRecurringIds || [],
+    investmentReturnRate: s.investmentReturnRate,
+    horizonMonths: s.horizonMonths,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  }))
+}
+
 export const getPlannerScenarios = cache(
   async (userId: string): Promise<SerializedPlannerScenario[]> => {
-    const scope = await getFinancialScope()
-    const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
-    const scenarios = await scenariosColl
-      .find(getScopeFilter(scope))
-      .sort({ isDefault: -1, createdAt: -1 })
-      .toArray()
-
-    return scenarios.map((s) => ({
-      _id: s._id.toString(),
-      userId: s.userId,
-      name: s.name,
-      description: s.description,
-      isDefault: s.isDefault,
-      monthlyIncomeAdjustment: s.monthlyIncomeAdjustment,
-      monthlyExpenseAdjustment: s.monthlyExpenseAdjustment,
-      extraLoanRepayment: s.extraLoanRepayment,
-      extraGoalContribution: s.extraGoalContribution,
-      pausedRecurringIds: s.pausedRecurringIds || [],
-      investmentReturnRate: s.investmentReturnRate,
-      horizonMonths: s.horizonMonths,
-      createdAt: s.createdAt.toISOString(),
-      updatedAt: s.updatedAt.toISOString(),
-    }))
+    const scope = await getPrivateFinancialScope()
+    return fetchPlannerScenarios(userId, scope.organizationId)
   }
 )
+
+async function fetchPlannerScenarioById(
+  userId: string,
+  scenarioId: string,
+  orgId?: string | null
+): Promise<SerializedPlannerScenario | null> {
+  "use cache"
+  cacheTag(`planner-${userId}`)
+  cacheLife("minutes")
+
+  if (!ObjectId.isValid(scenarioId)) return null
+  const scopeFilter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
+  const s = await scenariosColl.findOne({
+    _id: new ObjectId(scenarioId),
+    ...scopeFilter,
+  })
+  if (!s) return null
+
+  return {
+    _id: s._id.toString(),
+    userId: s.userId,
+    name: s.name,
+    description: s.description,
+    isDefault: s.isDefault,
+    monthlyIncomeAdjustment: s.monthlyIncomeAdjustment,
+    monthlyExpenseAdjustment: s.monthlyExpenseAdjustment,
+    extraLoanRepayment: s.extraLoanRepayment,
+    extraGoalContribution: s.extraGoalContribution,
+    pausedRecurringIds: s.pausedRecurringIds || [],
+    investmentReturnRate: s.investmentReturnRate,
+    horizonMonths: s.horizonMonths,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  }
+}
 
 export const getPlannerScenarioById = cache(
   async (userId: string, scenarioId: string): Promise<SerializedPlannerScenario | null> => {
     try {
-      const scope = await getFinancialScope()
-      const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
-      const s = await scenariosColl.findOne({
-        _id: new ObjectId(scenarioId),
-        ...getScopeFilter(scope),
-      })
-      if (!s) return null
-
-      return {
-        _id: s._id.toString(),
-        userId: s.userId,
-        name: s.name,
-        description: s.description,
-        isDefault: s.isDefault,
-        monthlyIncomeAdjustment: s.monthlyIncomeAdjustment,
-        monthlyExpenseAdjustment: s.monthlyExpenseAdjustment,
-        extraLoanRepayment: s.extraLoanRepayment,
-        extraGoalContribution: s.extraGoalContribution,
-        pausedRecurringIds: s.pausedRecurringIds || [],
-        investmentReturnRate: s.investmentReturnRate,
-        horizonMonths: s.horizonMonths,
-        createdAt: s.createdAt.toISOString(),
-        updatedAt: s.updatedAt.toISOString(),
-      }
+      const scope = await getPrivateFinancialScope()
+      return await fetchPlannerScenarioById(userId, scenarioId, scope.organizationId)
     } catch {
       return null
     }

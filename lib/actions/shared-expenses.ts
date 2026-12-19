@@ -21,9 +21,9 @@ import {
 import { validateExpenseSplits, buildSharedExpensesOverviewViewModel } from "@/lib/calculations/shared-expenses"
 import { getActiveBaseCurrency } from "@/lib/queries/loans"
 import { getCurrencyConverter } from "@/lib/currency"
-import { SharedExpense, SharedSettlement, Transaction, Category, Notification } from "@/types"
+import { SharedExpense, SharedSettlement, Transaction, Notification } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 
 /**
  * Creates a new shared expense split.
@@ -137,9 +137,7 @@ export async function createSharedExpenseAction(rawInput: CreateSharedExpenseInp
     console.error("Failed to dispatch shared expense notifications:", err)
   }
 
-  revalidatePath("/shared-expenses")
-  revalidatePath("/contacts")
-  updateTag("shared-expenses")
+  updateTag(`shared-expenses-${session.user.id}`)
 
   return { success: true, expenseId: newExpense._id.toString() }
 }
@@ -299,10 +297,7 @@ export async function recordSettlementAction(rawInput: RecordSettlementInput) {
     )
   }
 
-  revalidatePath("/shared-expenses")
-  revalidatePath("/contacts")
-  revalidatePath("/wallets")
-  updateTag("shared-expenses")
+  updateTag(`shared-expenses-${session.user.id}`)
 
   return { success: true, settlementId: newSettlement._id.toString() }
 }
@@ -327,8 +322,7 @@ export async function deleteSharedExpenseAction(id: string) {
     throw new Error("Shared expense not found or unauthorized")
   }
 
-  revalidatePath("/shared-expenses")
-  updateTag("shared-expenses")
+  updateTag(`shared-expenses-${session.user.id}`)
 
   return { success: true }
 }

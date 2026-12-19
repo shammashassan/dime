@@ -36,6 +36,21 @@ describe("Annual & Quarterly Financial Review Calculation Engine", () => {
     } as Transaction
   }
 
+  function makeCategory(data: Partial<Category>): Category {
+    return {
+      _id: new ObjectId(),
+      userId: "user_1",
+      name: "Category",
+      color: "#10b981",
+      icon: "tag",
+      type: ["expense"],
+      isDefault: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...data,
+    }
+  }
+
   describe("1. Date & Quarter Helpers", () => {
     it("returns correct months for quarters", () => {
       assert.deepStrictEqual(getQuarterMonths(2026, 1), ["2026-01", "2026-02", "2026-03"])
@@ -98,8 +113,8 @@ describe("Annual & Quarterly Financial Review Calculation Engine", () => {
     const cat1Id = new ObjectId()
     const cat2Id = new ObjectId()
     const categories: Category[] = [
-      { _id: cat1Id, name: "Groceries", color: "#10b981", icon: "cart" } as any,
-      { _id: cat2Id, name: "Rent", color: "#3b82f6", icon: "home" } as any,
+      makeCategory({ _id: cat1Id, name: "Groceries", color: "#10b981", icon: "cart" }),
+      makeCategory({ _id: cat2Id, name: "Rent", color: "#3b82f6", icon: "home" }),
     ]
 
     it("computes category percentages and period-over-period shift", () => {

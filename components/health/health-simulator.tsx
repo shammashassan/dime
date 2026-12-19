@@ -10,7 +10,7 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet"
 import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { formatCurrency } from "@/lib/utils"
 import { SlidersHorizontal, Sparkles, RotateCcw, TrendingUp } from "lucide-react"
 
@@ -65,7 +65,7 @@ export function HealthSimulator({
 
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
           {/* Score Impact Display Card */}
-          <div className="rounded-2xl border border-border/40 bg-gradient-to-b from-primary/5 to-muted/20 p-4 flex flex-col gap-3">
+          <div className="rounded-2xl border border-border/40 bg-linear-to-b from-primary/5 to-muted/20 p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

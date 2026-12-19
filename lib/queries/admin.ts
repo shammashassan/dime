@@ -1,8 +1,10 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
+import { ObjectId } from "mongodb"
 import { getCollection } from "@/lib/db/collections"
 
 export interface AdminUser {
-  _id: any
+  _id: ObjectId | string
   id: string
   name: string
   email: string
@@ -10,32 +12,61 @@ export interface AdminUser {
   role: string
   banned?: boolean
   banReason?: string
-  banExpires?: any
+  banExpires?: Date | number | null
   createdAt: Date
   image?: string
 }
 
-export const getAdminStats = cache(async () => {
-  const usersColl = await getCollection<AdminUser>("user")
+async function fetchAdminStats() {
+  "use cache"
+  cacheTag("admin-users")
+  cacheLife("minutes")
 
-  const [totalActive, banned, admins] = await Promise.all([
-    usersColl.countDocuments({ $or: [{ banned: false }, { banned: { $exists: false } }] }),
-    usersColl.countDocuments({ banned: true }),
-    usersColl.countDocuments({ role: "admin" }),
-  ])
+  const usersColl = await getCollection<AdminUser>("user")
+  const [result] = await usersColl
+    .aggregate<{
+      totalActive: Array<{ count: number }>
+      banned: Array<{ count: number }>
+      admins: Array<{ count: number }>
+    }>([
+      {
+        $facet: {
+          totalActive: [
+            { $match: { $or: [{ banned: false }, { banned: { $exists: false } }] } },
+            { $count: "count" },
+          ],
+          banned: [{ $match: { banned: true } }, { $count: "count" }],
+          admins: [{ $match: { role: "admin" } }, { $count: "count" }],
+        },
+      },
+    ])
+    .toArray()
 
   return {
-    totalActive,
-    banned,
-    admins,
+    totalActive: result?.totalActive[0]?.count ?? 0,
+    banned: result?.banned[0]?.count ?? 0,
+    admins: result?.admins[0]?.count ?? 0,
   }
+}
+
+export const getAdminStats = cache(async () => {
+  return fetchAdminStats()
 })
 
-export const getAdminUsers = cache(async (): Promise<AdminUser[]> => {
+async function fetchAdminUsers(): Promise<AdminUser[]> {
+  "use cache"
+  cacheTag("admin-users")
+  cacheLife("minutes")
+
   const usersColl = await getCollection<AdminUser>("user")
   const users = await usersColl.find().sort({ createdAt: -1 }).toArray()
   return users.map((user) => ({
     ...user,
-    id: user.id || (user as any)._id?.toString() || "",
+    id: user.id || (user._id ? user._id.toString() : ""),
+    _id: user._id ? user._id.toString() : "",
   }))
+}
+
+export const getAdminUsers = cache(async (): Promise<AdminUser[]> => {
+  return fetchAdminUsers()
 })

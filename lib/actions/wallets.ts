@@ -5,7 +5,7 @@ import { getCollection } from "@/lib/db/collections"
 import { walletSchema, WalletInput } from "@/lib/schemas/wallet.schema"
 import { Wallet, Transaction, Category } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { db } from "@/lib/db/client"
 import { canManageWallets, Role } from "@/lib/permissions"
@@ -82,12 +82,11 @@ export async function createWallet(input: WalletInput) {
       version: 1,
     }
     await transactionsColl.insertOne(tx as Transaction)
-    updateTag("transactions")
+    updateTag(`transactions-${scope.userId}`)
   }
 
-  updateTag("wallets")
-  revalidatePath("/wallets")
-  updateTag("dashboard")
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
@@ -148,7 +147,7 @@ export async function updateWallet(id: string, input: WalletInput) {
       version: 1,
     }
     await transactionsColl.insertOne(tx as Transaction)
-    updateTag("transactions")
+    updateTag(`transactions-${scope.userId}`)
   }
 
   await walletsColl.updateOne(
@@ -169,10 +168,8 @@ export async function updateWallet(id: string, input: WalletInput) {
     }
   )
 
-  updateTag("wallets")
-  revalidatePath("/wallets")
-  revalidatePath(`/wallets/${id}`)
-  updateTag("dashboard")
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
@@ -211,10 +208,8 @@ export async function toggleArchiveWallet(id: string) {
     }
   )
 
-  updateTag("wallets")
-  revalidatePath("/wallets")
-  revalidatePath(`/wallets/${id}`)
-  updateTag("dashboard")
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, isArchived: nextState }
 }
 
@@ -256,10 +251,9 @@ export async function deleteWallet(id: string) {
 
   await transactionsColl.deleteMany({ walletId: id, ...getScopeFilter(scope) })
 
-  updateTag("wallets")
-  updateTag("transactions")
-  revalidatePath("/wallets")
-  updateTag("dashboard")
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 

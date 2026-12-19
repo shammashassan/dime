@@ -10,34 +10,48 @@ import { ObjectId } from "mongodb"
 import { getPortfolioHoldings } from "@/lib/queries/investments"
 import { getCollection } from "@/lib/db/collections"
 import { Wallet } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { buildAccountViewModel } from "@/lib/calculations/investments"
 import { HoldingsList } from "@/components/investments/holdings-list"
 import { TransactionDialog } from "@/components/investments/transaction-dialog"
 import { MetricCard } from "@/components/ui/metric-card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "cn"
 import { formatCurrency, serializeData } from "@/lib/utils"
-import { ChevronLeft, TrendingUp, Coins, ArrowUpRight, ArrowDownRight, Layers } from "lucide-react"
+import { ChevronLeft, TrendingUp, Coins, ArrowUpRight, ArrowDownRight } from "lucide-react"
 import Link from "next/link"
 
 
-export default async function AccountDetailPage({
+export default function AccountDetailPage({
   params,
 }: {
   params: Promise<{ accountId: string }>
 }) {
-  const { accountId } = await params
-  const scope = await getFinancialScope()
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+      <AccountDetailContent params={params} />
+    </Suspense>
+  )
+}
+
+async function AccountDetailContent({
+  params,
+}: {
+  params: Promise<{ accountId: string }>
+}) {
+  const [{ accountId }, scope] = await Promise.all([
+    params,
+    getPrivateFinancialScope(),
+  ])
 
   const [holdings, wallet] = await Promise.all([
     getPortfolioHoldings(),
     getCollection<Wallet>("wallets").then((c) => {
       try {
         return c.findOne({ _id: new ObjectId(accountId), type: "investment", ...getScopeFilter(scope) })
-      } catch (e) {
+      } catch (_e) {
         return null
       }
     }),
@@ -86,14 +100,14 @@ export default async function AccountDetailPage({
       {/* ── Metrics ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
           icon={TrendingUp}
           color={serialized.wallet.color || "#8b5cf6"}
           label="Account Portfolio Value"
           value={formatCurrency(accountData.totalValue, currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
           icon={isPositive ? ArrowUpRight : ArrowDownRight}
           color={isPositive ? "#10b981" : "#f43f5e"}
           label="Account Return (Unrealized)"
@@ -108,7 +122,7 @@ export default async function AccountDetailPage({
           valueClassName={isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
           icon={Coins}
           color="#3b82f6"
           label="Total Cost Basis"

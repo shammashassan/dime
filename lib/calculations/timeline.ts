@@ -1,8 +1,6 @@
 import {
   format,
   parseISO,
-  isToday,
-  isYesterday,
   differenceInCalendarDays,
   isSameMonth,
   isSameYear,
@@ -12,7 +10,6 @@ import {
 } from "date-fns"
 import type {
   TimelineEvent,
-  TimelineEventType,
   TimelineEventCategory,
   TimelineEventImpact,
   TimelineDateGroup,

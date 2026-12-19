@@ -4,14 +4,15 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SharedExpense } from "@/types"
 import { deleteSharedExpenseAction } from "@/lib/actions/shared-expenses"
-import { Receipt, Calendar, Trash2, User, ChevronRight, Users2, ArrowUpRight, ArrowDownLeft } from "lucide-react"
+import { Receipt, Calendar, Trash2, ChevronRight } from "lucide-react"
 import { formatCurrency, cn } from "@/lib/utils"
 
 interface ExpensesListProps {
@@ -31,8 +32,8 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
     try {
       await deleteSharedExpenseAction(id)
       router.refresh()
-    } catch (err: any) {
-      alert(err.message || "Failed to delete expense")
+    } catch (err: unknown) {
+      alert((err as { message?: string })?.message || "Failed to delete expense")
     } finally {
       setDeletingId(null)
     }
@@ -53,7 +54,6 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
 
         // Find user participant net share
         const userP = expense.participants.find((p) => p.participantId === currentUserId)
-        const isUserPayer = expense.paidByParticipantId === currentUserId
         const userOwedCents = userP ? userP.amountOwed : 0
         const userPaidCents = userP ? userP.amountPaid : 0
         const userNetCents = userPaidCents - userOwedCents
@@ -68,20 +68,24 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
           <Card
             key={expense._id.toString()}
             className="group @container relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col h-full justify-between"
-            onClick={() => router.push(`/shared-expenses/${expense._id.toString()}`)}
           >
+            <Link
+              href={`/shared-expenses/${expense._id.toString()}`}
+              aria-label={`View ${expense.title}`}
+              className="absolute inset-0 z-0"
+            />
             {/* Top Accent Line matching Loan Card */}
-            <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: cardColor }} />
+            <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: cardColor } /* eslint-enable shadcn/no-inline-styles */} />
 
             {/* Header */}
             <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div
                   className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  style={{
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                     backgroundColor: `${cardColor}18`,
                     color: cardColor,
-                  }}
+                  } /* eslint-enable shadcn/no-inline-styles */}
                 >
                   <Receipt className="size-4.5" />
                 </div>
@@ -94,11 +98,11 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
                     <Badge
                       variant="outline"
                       className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4"
-                      style={{
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                         backgroundColor: `${cardColor}15`,
                         color: cardColor,
                         borderColor: `${cardColor}30`,
-                      }}
+                      } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       {expense.splitMode} mode
                     </Badge>
@@ -112,7 +116,7 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
               {/* Hover-revealed actions matching Loan Card */}
               {isOwner && (
                 <div
-                  className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200 shrink-0 pt-0.5"
+                  className="relative z-10 flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200 shrink-0 pt-0.5"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Tooltip>
@@ -158,9 +162,9 @@ export function ExpensesList({ expenses, currentUserId }: ExpensesListProps) {
 
               {/* Progress Bar matching Loan Card */}
               <div>
-                <Progress style={{ ['--progress-background' as any]: cardColor }}
+                <StatusProgress indicatorColor={cardColor}
                   value={progress}
-                  className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-1.5 rounded-full"
+                  className="h-1.5 rounded-full"
                  />
               </div>
             </CardContent>

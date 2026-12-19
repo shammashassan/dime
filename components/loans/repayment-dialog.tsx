@@ -7,17 +7,16 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Wallet, Loan } from "@/types"
 import { createRepayment } from "@/lib/actions/loans"
-import { Button } from "@/components/ui/button"
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/shared/responsive-dialog"
-import { CalendarIcon, Loader2, Landmark, Coins, HandCoins } from "lucide-react"
+import { CalendarIcon, Loader2, HandCoins } from "lucide-react"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, getErrorMessage } from "@/lib/utils"
 
 interface RepaymentDialogProps {
   loan: Loan
@@ -45,13 +44,14 @@ export function RepaymentDialog({
       .positive("Amount must be positive")
       .max(maxAmount, `Amount cannot exceed remaining balance of ${formatCurrency(loan.remainingAmount, loan.currency)}`),
     walletId: z.string().min(1, "Wallet is required"),
-    date: z.coerce.date(),
+    date: z.date(),
     notes: z.string().optional(),
   })
 
   type ClientRepaymentInput = z.infer<typeof clientRepaymentSchema>
+  type ClientRepaymentFormInput = z.input<typeof clientRepaymentSchema>
 
-  const defaultValues: Partial<ClientRepaymentInput> = {
+  const defaultValues: Partial<ClientRepaymentFormInput> = {
     amount: maxAmount,
     walletId: loan.walletId || (wallets.length > 0 ? wallets[0]._id.toString() : ""),
     date: new Date(),
@@ -64,9 +64,9 @@ export function RepaymentDialog({
     control,
     setValue,
     formState: { errors },
-  } = useForm<any>({
+  } = useForm<ClientRepaymentFormInput, unknown, ClientRepaymentInput>({
     resolver: zodResolver(clientRepaymentSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientRepaymentFormInput,
   })
 
   // Reload defaults when opened
@@ -112,8 +112,8 @@ export function RepaymentDialog({
     toast.promise(savePromise, {
       loading: "Logging repayment...",
       success: "Repayment logged successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to log repayment. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to log repayment. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -173,7 +173,7 @@ export function RepaymentDialog({
               <span className="text-xs text-muted-foreground mt-1 block">
                 Remaining balance: {formatCurrency(loan.remainingAmount, loan.currency)}
               </span>
-              {errors.amount && <FieldError>{(errors.amount as any).message}</FieldError>}
+              {errors.amount && <FieldError>{errors.amount?.message}</FieldError>}
             </Field>
 
             {/* Wallet Selection */}
@@ -199,7 +199,7 @@ export function RepaymentDialog({
                   </Select>
                 )}
               />
-              {errors.walletId && <FieldError>{(errors.walletId as any).message}</FieldError>}
+              {errors.walletId && <FieldError>{errors.walletId?.message}</FieldError>}
             </Field>
 
             {/* Date */}
@@ -230,7 +230,7 @@ export function RepaymentDialog({
                   </Popover>
                 )}
               />
-              {errors.date && <FieldError>{(errors.date as any).message}</FieldError>}
+              {errors.date && <FieldError>{errors.date?.message}</FieldError>}
             </Field>
 
             {/* Notes */}
@@ -243,7 +243,7 @@ export function RepaymentDialog({
                 className="flex min-h-[60px] w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 {...register("notes")}
               />
-              {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+              {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
             </Field>
           </FieldGroup>
 

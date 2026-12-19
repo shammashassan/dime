@@ -11,8 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { TrendingUp, ArrowUpRight, ArrowDownRight, ExternalLink } from "lucide-react"
+import { TrendingUp, ExternalLink } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 import { buildHoldingReturn, calculateXIRR } from "@/lib/calculations/investments"
 import type { InvestmentHolding, InvestmentTransaction } from "@/types"

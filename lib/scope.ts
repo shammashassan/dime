@@ -1,9 +1,28 @@
 import { cache } from "react";
-import { requireApprovedUser } from "@/lib/auth-guard";
+import { requireApprovedUser, requirePageAuth } from "@/lib/auth-guard";
 import { FinancialScope } from "@/types/scope";
 
+/**
+ * Live financial scope for Server Actions & Route Handlers.
+ */
 export const getFinancialScope = cache(async (): Promise<FinancialScope> => {
   const session = await requireApprovedUser();
+  const activeOrgId = (session.session as { activeOrganizationId?: string | null }).activeOrganizationId || null;
+
+  return {
+    type: activeOrgId ? "organization" : "personal",
+    userId: session.user.id,
+    organizationId: activeOrgId,
+    isPersonal: !activeOrgId,
+    isOrganization: !!activeOrgId,
+  };
+});
+
+/**
+ * Private-cached financial scope for Server Components & Pages.
+ */
+export const getPrivateFinancialScope = cache(async (): Promise<FinancialScope> => {
+  const session = await requirePageAuth();
   const activeOrgId = (session.session as { activeOrganizationId?: string | null }).activeOrganizationId || null;
 
   return {
@@ -25,7 +44,10 @@ export function getScopeFilter(scope: FinancialScope) {
   };
 }
 
-export function buildScopedQuery(scopeFilter: Record<string, any>, customQuery: Record<string, any> = {}): Record<string, any> {
+export function buildScopedQuery(
+  scopeFilter: Record<string, unknown>,
+  customQuery: Record<string, unknown> = {}
+): Record<string, unknown> {
   const { $or: scopeOr, ...scopeRest } = scopeFilter
   const { $or: customOr, ...customRest } = customQuery
 

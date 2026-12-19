@@ -1,7 +1,6 @@
 "use server"
 
 import { z } from "zod"
-import { revalidatePath } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
@@ -61,7 +60,6 @@ export async function createPlannerScenario(input: z.infer<typeof plannerScenari
 
   await scenariosColl.insertOne(newScenario)
 
-  revalidatePath("/planner")
   return {
     success: true,
     scenarioId: newScenario._id.toString(),
@@ -72,7 +70,7 @@ export async function updatePlannerScenario(
   scenarioId: string,
   input: Partial<z.infer<typeof plannerScenarioSchema>>
 ) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const scope = await getFinancialScope()
 
   const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
@@ -115,12 +113,11 @@ export async function updatePlannerScenario(
     { $set: updateFields }
   )
 
-  revalidatePath("/planner")
   return { success: true }
 }
 
 export async function deletePlannerScenario(scenarioId: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const scope = await getFinancialScope()
 
   const scenariosColl = await getCollection<PlannerScenario>("planner_scenarios")
@@ -133,6 +130,5 @@ export async function deletePlannerScenario(scenarioId: string) {
     throw new Error("Scenario not found or permission denied.")
   }
 
-  revalidatePath("/planner")
   return { success: true }
 }

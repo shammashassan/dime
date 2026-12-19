@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { FieldGroup, Field, FieldLabel } from "@/components/ui/field"
 import { saveSearchAction } from "@/lib/actions/search"

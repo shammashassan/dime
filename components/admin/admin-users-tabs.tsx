@@ -25,7 +25,7 @@ export function AdminUsersTabs({
   bannedTab,
   adminsTab,
   allTab,
-  pendingTab,
+  pendingTab: _pendingTab,
   defaultTab = "active",
 }: AdminUsersTabsProps) {
   const [currentTab, setCurrentTab] = useState(defaultTab)

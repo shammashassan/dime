@@ -3,7 +3,7 @@
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { notificationsCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { safeInvalidateTags } from "@/lib/cache-tags"
 import { Notification } from "@/types"
 
 import { syncUserAlerts } from "@/lib/services/notification-sync"
@@ -54,14 +54,13 @@ export async function markNotificationReadAction(id: string) {
     const session = await requireApprovedUser()
     const query = ObjectId.isValid(id)
       ? { _id: new ObjectId(id), userId: session.user.id }
-      : { _id: id as any, userId: session.user.id }
+      : { _id: id as unknown as ObjectId, userId: session.user.id }
 
     const res = await notificationsCollection.updateOne(query, {
       $set: { readAt: new Date(), updatedAt: new Date() },
     })
 
-    updateTag("notifications")
-    revalidatePath("/notifications")
+    safeInvalidateTags([`notifications-${session.user.id}`])
 
     return { success: true, data: res.modifiedCount > 0 }
   } catch (err) {
@@ -83,10 +82,43 @@ export async function markAllNotificationsReadAction() {
       $set: { readAt: new Date(), updatedAt: new Date() },
     })
 
-    updateTag("notifications")
-    revalidatePath("/notifications")
+    safeInvalidateTags([`notifications-${session.user.id}`])
 
     return { success: true, modifiedCount: res.modifiedCount }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "An error occurred"
+    return { success: false, error: msg }
+  }
+}
+
+export async function clearReadNotificationsAction() {
+  try {
+    const session = await requireApprovedUser()
+    const res = await notificationsCollection.updateMany(
+      { userId: session.user.id, readAt: { $exists: true }, deletedAt: { $exists: false } },
+      { $set: { deletedAt: new Date(), updatedAt: new Date() } }
+    )
+
+    safeInvalidateTags([`notifications-${session.user.id}`])
+
+    return { success: true, count: res.modifiedCount }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "An error occurred"
+    return { success: false, error: msg }
+  }
+}
+
+export async function clearAllNotificationsAction() {
+  try {
+    const session = await requireApprovedUser()
+    const res = await notificationsCollection.updateMany(
+      { userId: session.user.id, deletedAt: { $exists: false } },
+      { $set: { deletedAt: new Date(), updatedAt: new Date() } }
+    )
+
+    safeInvalidateTags([`notifications-${session.user.id}`])
+
+    return { success: true, count: res.modifiedCount }
   } catch (err) {
     const msg = err instanceof Error ? err.message : "An error occurred"
     return { success: false, error: msg }
@@ -98,14 +130,13 @@ export async function archiveNotificationAction(id: string) {
     const session = await requireApprovedUser()
     const query = ObjectId.isValid(id)
       ? { _id: new ObjectId(id), userId: session.user.id }
-      : { _id: id as any, userId: session.user.id }
+      : { _id: id as unknown as ObjectId, userId: session.user.id }
 
     const res = await notificationsCollection.updateOne(query, {
       $set: { archivedAt: new Date(), updatedAt: new Date() },
     })
 
-    updateTag("notifications")
-    revalidatePath("/notifications")
+    safeInvalidateTags([`notifications-${session.user.id}`])
 
     return { success: true, data: res.modifiedCount > 0 }
   } catch (err) {
@@ -119,14 +150,13 @@ export async function deleteNotificationAction(id: string) {
     const session = await requireApprovedUser()
     const query = ObjectId.isValid(id)
       ? { _id: new ObjectId(id), userId: session.user.id }
-      : { _id: id as any, userId: session.user.id }
+      : { _id: id as unknown as ObjectId, userId: session.user.id }
 
     const res = await notificationsCollection.updateOne(query, {
       $set: { deletedAt: new Date(), updatedAt: new Date() },
     })
 
-    updateTag("notifications")
-    revalidatePath("/notifications")
+    safeInvalidateTags([`notifications-${session.user.id}`])
 
     return { success: true, data: res.modifiedCount > 0 }
   } catch (err) {
@@ -162,8 +192,7 @@ export async function createNotification({
     updatedAt: new Date(),
   }
   const res = await notificationsCollection.insertOne(doc as unknown as Notification)
-  updateTag("notifications")
-  revalidatePath("/notifications")
+  safeInvalidateTags([`notifications-${userId}`])
 
   return { ...doc, _id: res.insertedId.toString() }
 }
@@ -201,8 +230,12 @@ export async function createNotificationForAdmins({
     }))
 
     await notificationsCollection.insertMany(notifications as unknown as Notification[])
-    updateTag("notifications")
-    revalidatePath("/notifications")
+    safeInvalidateTags(
+      notifications
+        .map((n) => n.userId)
+        .filter((id): id is string => Boolean(id))
+        .map((id) => `notifications-${id}`)
+    )
 
     return { success: true, count: notifications.length }
   } catch (err) {

@@ -9,7 +9,7 @@ import { Separator } from "@/components/ui/separator"
 import { ModeToggle } from "@/components/layout/mode-toggle"
 import { SearchCommand } from "@/components/layout/search-command"
 import { NotificationMenu } from "@/components/notifications/notification-menu"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Kbd } from "@/components/ui/kbd"
 import {
   Breadcrumb,
@@ -59,7 +59,7 @@ function HeaderBreadcrumb() {
   )
 }
 
-export function DashboardHeader() {
+export function DashboardHeader({ initialIsAdmin }: { initialIsAdmin?: boolean }) {
   return (
     <header className="sticky top-0 z-50 flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur-md transition-all ease-linear">
       <div className="flex w-full items-center justify-between gap-2 px-4 lg:gap-4 lg:px-6">
@@ -90,7 +90,7 @@ export function DashboardHeader() {
 
         {/* Right: actions */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <SearchCommand />
+          <SearchCommand initialIsAdmin={initialIsAdmin} />
           <Button
             variant="ghost"
             size="sm"

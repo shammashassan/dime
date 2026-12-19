@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Sparkles, Bot, AlertCircle, Clock, TrendingUp, TrendingDown } from "lucide-react"
 import type {
   AssetValuationMetrics,
@@ -114,14 +114,14 @@ export function AssetValuationInsightsCard({
               >
                 <span
                   className="size-1.5 rounded-full mr-1.5 shrink-0"
-                  style={{
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                     backgroundColor:
                       metrics.performance === "outperforming"
                         ? "#10b981"
                         : metrics.performance === "underperforming"
                         ? "#f43f5e"
                         : "#3b82f6",
-                  }}
+                  } /* eslint-enable shadcn/no-inline-styles */}
                 />
                 <span className="truncate">{metrics.performance.replace("_", " ")}</span>
               </Badge>

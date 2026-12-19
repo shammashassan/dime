@@ -32,7 +32,7 @@ export function NetSavingsChart({
   return (
     <Card
       className={cn(
-        "@container/card bento-tile flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
         className
       )}
     >
@@ -43,7 +43,7 @@ export function NetSavingsChart({
             savings momentum
           </span>
           {data.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
               {data.length}m
             </span>
           )}
@@ -77,9 +77,9 @@ export function NetSavingsChart({
                           <div className="flex items-center gap-1.5">
                             <div
                               className="size-2.5 shrink-0 rounded-[2px]"
-                              style={{
+                              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                                 backgroundColor: isPositive ? "#10b981" : "#f43f5e",
-                              }}
+                              } /* eslint-enable shadcn/no-inline-styles */}
                             />
                             <span className="text-muted-foreground font-medium">Net Savings</span>
                           </div>

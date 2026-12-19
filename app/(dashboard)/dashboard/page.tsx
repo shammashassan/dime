@@ -1,6 +1,7 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
-import { getFinancialScope } from "@/lib/scope"
+import { requirePageAuth } from "@/lib/auth-guard"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getPreferences } from "@/lib/queries/preferences"
 import { getWallets } from "@/lib/queries/wallets"
 import { getCategories } from "@/lib/queries/categories"
@@ -12,18 +13,34 @@ import { getSpendingHeatmapData } from "@/lib/queries/heatmaps"
 import { getFinancialHealthScore } from "@/lib/queries/financial-health"
 import { getNetWorthSummary } from "@/lib/queries/net-worth"
 import { getLatestCompletedMonthSummary } from "@/lib/queries/monthly-review"
+import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { DashboardBento } from "@/components/dashboard/dashboard-bento"
 import { serializeData } from "@/lib/utils"
+import { DashboardHeaderSkeleton, DashboardBodySkeleton } from "./loading"
 
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "High-density overview of your finances, cash flow, and financial health.",
 }
 
-export default async function DashboardPage() {
-  const session = await requireApprovedUser()
+async function DashboardHeaderSection() {
+  const [session, scope] = await Promise.all([
+    requirePageAuth(),
+    getPrivateFinancialScope(),
+  ])
+
+  return (
+    <DashboardHeader
+      userName={session.user.name || "User"}
+      scopeName={scope.isOrganization ? "Team" : "Personal"}
+      isOrganization={scope.isOrganization}
+    />
+  )
+}
+
+async function DashboardBodySection() {
+  const session = await requirePageAuth()
   const userId = session.user.id
-  const scope = await getFinancialScope()
 
   const [
     prefs,
@@ -57,7 +74,6 @@ export default async function DashboardPage() {
 
   const targetCurrency = prefs?.defaultCurrency || "USD"
 
-  // Calculate monthly inflow & outflow from trendData for current month (converted to cents)
   const now = new Date()
   const currentMonthPrefix = now.toISOString().slice(0, 7)
   let monthlyInflow = 0
@@ -69,7 +85,6 @@ export default async function DashboardPage() {
     }
   }
 
-  // Fallback to trailing 30 days if current month has zero activity
   if (monthlyInflow === 0 && monthlyOutflow === 0) {
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
     for (const day of trendData) {
@@ -91,9 +106,6 @@ export default async function DashboardPage() {
 
   return (
     <DashboardBento
-      userName={session.user.name || "User"}
-      scopeName={scope.isOrganization ? "Team" : "Personal"}
-      isOrganization={scope.isOrganization}
       latestMonthSummary={serializeData(latestMonthSummary)}
       wallets={serializeData(wallets)}
       categories={serializeData(categories)}
@@ -116,5 +128,18 @@ export default async function DashboardPage() {
       targetCurrency={targetCurrency}
       defaultWalletId={prefs?.defaultWalletId}
     />
+  )
+}
+
+export default function DashboardPage() {
+  return (
+    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
+      <Suspense fallback={<DashboardHeaderSkeleton />}>
+        <DashboardHeaderSection />
+      </Suspense>
+      <Suspense fallback={<DashboardBodySkeleton />}>
+        <DashboardBodySection />
+      </Suspense>
+    </div>
   )
 }

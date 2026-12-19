@@ -1,15 +1,17 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
+import { serializeData } from "@/lib/utils"
 import { getPreferences } from "./preferences"
-import { getAllWalletsIncludingArchived } from "./wallets"
-import { getCategories } from "./categories"
-import { getActiveBudgets } from "./budgets"
-import { getActiveRecurringRules } from "./recurring"
-import { getLoans } from "./loans"
-import { getGoals } from "./goals"
-import { getAssetsAndValuationsForScope } from "./assets"
+import { fetchAllWalletsIncludingArchived } from "./wallets"
+import { fetchCategories } from "./categories"
+import { fetchActiveBudgets } from "./budgets"
+import { fetchActiveRecurringRules } from "./recurring"
+import { fetchLoans } from "./loans"
+import { fetchGoals } from "./goals"
+import { fetchAssetsAndValuationsForScope } from "./assets"
 import {
   getWalletBalanceAt,
   getLoanBalanceAt,
@@ -32,12 +34,34 @@ import type {
   LatestCompletedMonthSummary,
 } from "@/types"
 
-export const getMonthlyReviewData = cache(
-  async (userId: string, requestedMonth?: string): Promise<MonthlyReviewData> => {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const prefs = await getPreferences(userId)
-    const targetCurrency = prefs.defaultCurrency || "USD"
+async function fetchMonthlyReviewData(
+  userId: string,
+  orgId: string | null | undefined,
+  requestedMonth?: string
+): Promise<MonthlyReviewData> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `transactions-${userId}`,
+    `wallets-${userId}`,
+    `categories-${userId}`,
+    `budgets-${userId}`,
+    `recurring-${userId}`,
+    `loans-${userId}`,
+    `goals-${userId}`,
+    `assets-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const prefs = await getPreferences(userId)
+  const targetCurrency = prefs.defaultCurrency || "USD"
 
     // 1. Determine target month (default to most recently completed calendar month)
     const now = new Date()
@@ -73,13 +97,13 @@ export const getMonthlyReviewData = cache(
       assetsData,
       exchangeRates,
     ] = await Promise.all([
-      getAllWalletsIncludingArchived(userId),
-      getCategories(userId),
-      getActiveBudgets(userId),
-      getActiveRecurringRules(userId),
-      getLoans(),
-      getGoals(userId),
-      getAssetsAndValuationsForScope(),
+      fetchAllWalletsIncludingArchived(userId, orgId),
+      fetchCategories(userId, orgId),
+      fetchActiveBudgets(userId, orgId),
+      fetchActiveRecurringRules(userId, orgId),
+      fetchLoans(userId, orgId),
+      fetchGoals(userId, orgId),
+      fetchAssetsAndValuationsForScope(userId, orgId),
       getExchangeRates(targetCurrency),
     ])
 
@@ -256,7 +280,7 @@ export const getMonthlyReviewData = cache(
       currency: targetCurrency,
     })
 
-    return {
+  return serializeData({
       monthKey: targetMonthKey,
       monthLabel,
       targetCurrency,
@@ -273,7 +297,13 @@ export const getMonthlyReviewData = cache(
       },
       executiveBrief,
       availableMonths,
-    }
+  })
+}
+
+export const getMonthlyReviewData = cache(
+  async (userId: string, requestedMonth?: string): Promise<MonthlyReviewData> => {
+    const scope = await getPrivateFinancialScope()
+    return fetchMonthlyReviewData(userId, scope.organizationId, requestedMonth)
   }
 )
 

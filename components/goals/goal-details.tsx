@@ -2,16 +2,16 @@
 
 import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Goal, Wallet } from "@/types"
+import { Goal, Wallet, Transaction } from "@/types"
 import { deleteGoal } from "@/lib/actions/goals"
 import { deleteTransaction } from "@/lib/actions/transactions"
 import { GoalFormDialog } from "./goal-form"
 import { GoalContributionDialog } from "./goal-contribution-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
     Item,
@@ -60,10 +60,10 @@ import {
 } from "lucide-react"
 import { format, differenceInDays } from "date-fns"
 import Link from "next/link"
-import { formatCurrency, formatDate, cn } from "@/lib/utils"
+import { formatCurrency, formatDate, cn, getErrorMessage } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 
-const GOAL_ICONS: Record<string, React.ComponentType<any>> = {
+const GOAL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
     Target,
     PiggyBank,
     Car,
@@ -75,7 +75,7 @@ const GOAL_ICONS: Record<string, React.ComponentType<any>> = {
 }
 
 interface GoalContribution {
-    _id: string
+    _id: string | import("mongodb").ObjectId
     amount: number
     walletId: string
     date: string | Date
@@ -84,7 +84,7 @@ interface GoalContribution {
 
 interface GoalDetailsProps {
     goal: Goal
-    contributions: GoalContribution[]
+    contributions: (GoalContribution | Transaction)[]
     wallets: Wallet[]
 }
 
@@ -104,7 +104,7 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
             try {
                 const res = await deleteTransaction(txId)
                 if (res && !res.success) throw new Error(res.error || "Failed to delete")
-                setLocalContributions((prev) => prev.filter((c) => c._id !== txId))
+                setLocalContributions((prev) => prev.filter((c) => c._id.toString() !== txId))
                 router.refresh()
                 resolve(true)
             } catch (err) { reject(err) }
@@ -112,7 +112,7 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
         toast.promise(p, {
             loading: "Deleting contribution...",
             success: "Contribution deleted successfully",
-            error: (err: any) => err.message || "Failed to delete contribution"
+            error: (err: unknown) => getErrorMessage(err, "Failed to delete contribution")
         })
     }
 
@@ -129,7 +129,6 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
     const accentColor = goal.color || "#8b5cf6"
     const barColor = isCompleted ? "#10b981" : isOverdue ? "#f43f5e" : accentColor
     const pctColor = isCompleted ? "text-emerald-500" : isOverdue ? "text-rose-500" : "text-primary"
-    const associatedWallet = wallets.find((w) => w._id.toString() === goal.walletId)
 
     const sortedContributions = [...localContributions].sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -162,12 +161,13 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
             {/* ── Header ── */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                    <button
-                        onClick={() => router.push("/goals")}
+                    <Link
+                        href="/goals"
+                        aria-label="Back to goals"
                         className="flex items-center justify-center size-11 shrink-0 border border-border/40 hover:bg-muted/50 rounded-2xl transition-colors mt-0.5 cursor-pointer"
                     >
                         <ArrowLeft className="size-4" />
-                    </button>
+                    </Link>
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-2xl font-extrabold tracking-tight">{goal.name}</h1>
@@ -248,28 +248,28 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
             {/* ── Metric Cards ── */}
             <div className="flex flex-wrap gap-4">
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={IconComponent}
                     color={accentColor}
                     label="Saved"
                     value={formatCurrency(goal.currentAmount, goal.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={remaining > 0 ? TrendingUp : Sparkles}
                     color={remaining > 0 ? "#10b981" : "#f59e0b"}
                     label="Remaining"
                     value={remaining > 0 ? formatCurrency(remaining, goal.currency) : "Fully Funded"}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={Target}
                     color="#3b82f6"
                     label="Target"
                     value={formatCurrency(goal.targetAmount, goal.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={Clock}
                     color={isCompleted ? "#10b981" : isOverdue ? "#f43f5e" : accentColor}
                     label="Progress"
@@ -290,9 +290,9 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
                     </span>
                 </div>
 
-                <Progress style={{ ['--progress-background' as any]: barColor }}
+                <StatusProgress indicatorColor={barColor}
                     value={percentage}
-                    className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2.5 bg-muted/60"
+                    className="h-2.5 bg-muted/60"
                  />
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -450,7 +450,7 @@ export function GoalDetails({ goal, contributions, wallets }: GoalDetailsProps) 
                                                                     </AlertDialogMedia>
                                                                     <AlertDialogTitle>Delete this contribution?</AlertDialogTitle>
                                                                     <AlertDialogDescription>
-                                                                        This will permanently delete this contribution transaction, revert the wallet balance, and update the goal's saved amount. This cannot be undone.
+                                                                        This will permanently delete this contribution transaction, revert the wallet balance, and update the goal&apos;s saved amount. This cannot be undone.
                                                                     </AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>

@@ -4,7 +4,6 @@ import { requireApprovedUser } from "@/lib/auth-guard"
 import { userInsightStatesCollection } from "@/lib/db/collections"
 import { updateInsightStateSchema } from "@/lib/schemas/insight.schema"
 import { getFinancialScope } from "@/lib/scope"
-import { revalidatePath } from "next/cache"
 
 export async function dismissInsightAction(insightKey: string) {
   try {
@@ -29,8 +28,6 @@ export async function dismissInsightAction(insightKey: string) {
       { upsert: true }
     )
 
-    revalidatePath("/insights")
-    revalidatePath("/dashboard")
     return { success: true }
   } catch (err) {
     console.error("Failed to dismiss insight:", err)
@@ -59,8 +56,6 @@ export async function undoDismissInsightAction(insightKey: string) {
       { upsert: true }
     )
 
-    revalidatePath("/insights")
-    revalidatePath("/dashboard")
     return { success: true }
   } catch (err) {
     console.error("Failed to undo dismiss insight:", err)
@@ -96,7 +91,6 @@ export async function toggleBookmarkInsightAction(insightKey: string, currentlyB
       { upsert: true }
     )
 
-    revalidatePath("/insights")
     return { success: true, isBookmarked: !currentlyBookmarked }
   } catch (err) {
     console.error("Failed to toggle bookmark insight:", err)
@@ -114,8 +108,6 @@ export async function restoreAllDismissedInsightsAction() {
       status: "dismissed",
     })
 
-    revalidatePath("/insights")
-    revalidatePath("/dashboard")
     return { success: true }
   } catch (err) {
     console.error("Failed to restore all dismissed insights:", err)

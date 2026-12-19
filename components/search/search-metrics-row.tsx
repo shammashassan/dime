@@ -45,14 +45,14 @@ export function SearchMetricsRow({
   return (
     <div className="flex flex-wrap gap-4 w-full">
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Search}
         color="#8b5cf6"
         label="Total Matches"
         value={totalCount.toString()}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Layers}
         color="#10b981"
         label="Top Domain"
@@ -60,7 +60,7 @@ export function SearchMetricsRow({
         valueClassName={topCount > 0 ? "text-emerald-500" : undefined}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={SlidersHorizontal}
         color="#3b82f6"
         label="Active Criteria"
@@ -68,7 +68,7 @@ export function SearchMetricsRow({
         valueClassName={activeFiltersCount > 0 ? "text-blue-500" : undefined}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Bookmark}
         color="#f59e0b"
         label="Saved Searches"

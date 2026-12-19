@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { goalSchema, GoalInput } from "@/lib/schemas/goal.schema"
+import { z } from "zod"
+import { GoalInput } from "@/lib/schemas/goal.schema"
 import { Goal } from "@/types"
 import { createGoal, updateGoal } from "@/lib/actions/goals"
 import { toast } from "@/components/ui/toast"
@@ -14,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { 
   FieldGroup, 
@@ -39,7 +40,7 @@ const ICONS = ["Target", "PiggyBank", "Car", "Home", "Gift", "Gamepad2", "Plane"
 const COLORS = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4", "#64748b"]
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "SGD"]
 
-const ICON_COMPONENTS: Record<string, React.ComponentType<any>> = {
+const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }>> = {
   Target,
   PiggyBank,
   Car,
@@ -49,6 +50,19 @@ const ICON_COMPONENTS: Record<string, React.ComponentType<any>> = {
   Plane,
   Laptop,
 }
+
+const clientGoalSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  targetAmount: z.number().positive("Target amount must be greater than 0"),
+  currentAmount: z.number().nonnegative("Current amount cannot be negative"),
+  currency: z.string().length(3, "Currency code must be exactly 3 characters"),
+  targetDate: z.date(),
+  walletId: z.string().optional().nullable(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be a valid hex color"),
+  icon: z.string().min(1),
+})
+
+type GoalClientInput = z.infer<typeof clientGoalSchema>
 
 interface GoalFormDialogProps {
   open: boolean
@@ -64,12 +78,11 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
     register,
     handleSubmit,
     control,
-    setValue,
     watch,
     reset,
     formState: { errors },
-  } = useForm<any>({
-    resolver: zodResolver(goalSchema),
+  } = useForm<GoalClientInput>({
+    resolver: zodResolver(clientGoalSchema),
     defaultValues: {
       name: "",
       targetAmount: 0,
@@ -108,7 +121,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
     }
   }, [open, goal, reset])
 
-  const onSubmit = async (data: GoalInput) => {
+  const onSubmit = async (data: GoalClientInput) => {
     setIsSubmitting(true)
     try {
       // Map decimal input values to integers (cents) before submitting
@@ -145,10 +158,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
   }
 
   // Format date for the input element
-  const dateValue = watch("targetDate")
-  const formattedDate = dateValue instanceof Date && !isNaN(dateValue.getTime())
-    ? dateValue.toISOString().split("T")[0]
-    : ""
+  watch("targetDate")
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -172,7 +182,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                   aria-invalid={!!errors.name}
                 />
               </InputGroup>
-              {errors.name && <FieldError>{(errors.name as any).message}</FieldError>}
+              {errors.name && <FieldError>{errors.name?.message}</FieldError>}
             </Field>
 
             {/* Target Amount */}
@@ -189,7 +199,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                     aria-invalid={!!errors.targetAmount}
                   />
                 </InputGroup>
-                {errors.targetAmount && <FieldError>{(errors.targetAmount as any).message}</FieldError>}
+                {errors.targetAmount && <FieldError>{errors.targetAmount?.message}</FieldError>}
               </Field>
 
               {/* Initial Saved Balance */}
@@ -206,7 +216,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                     aria-invalid={!!errors.currentAmount}
                   />
                 </InputGroup>
-                {errors.currentAmount && <FieldError>{(errors.currentAmount as any).message}</FieldError>}
+                {errors.currentAmount && <FieldError>{errors.currentAmount?.message}</FieldError>}
               </Field>
             </div>
 
@@ -239,7 +249,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                     </Select>
                   )}
                 />
-                {errors.currency && <FieldError id="goal-currency-error">{(errors.currency as any).message}</FieldError>}
+                {errors.currency && <FieldError id="goal-currency-error">{errors.currency?.message}</FieldError>}
               </Field>
 
               <Field data-invalid={!!errors.targetDate}>
@@ -269,7 +279,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                     </Popover>
                   )}
                 />
-                {errors.targetDate && <FieldError>{(errors.targetDate as any).message}</FieldError>}
+                {errors.targetDate && <FieldError>{errors.targetDate?.message}</FieldError>}
               </Field>
             </div>
 
@@ -302,7 +312,7 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                   </div>
                 )}
               />
-              {errors.icon && <FieldError>{(errors.icon as any).message}</FieldError>}
+              {errors.icon && <FieldError>{errors.icon?.message}</FieldError>}
             </Field>
 
             {/* Color selection */}
@@ -323,14 +333,14 @@ export function GoalFormDialog({ open, onOpenChange, goal }: GoalFormDialogProps
                           className={`size-7 rounded-full transition-all border border-black/10 cursor-pointer ${
                             isSelected ? "scale-125 ring-2 ring-primary ring-offset-2" : "hover:scale-110"
                           }`}
-                          style={{ backgroundColor: col }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: col } /* eslint-enable shadcn/no-inline-styles */}
                         />
                       )
                     })}
                   </div>
                 )}
               />
-              {errors.color && <FieldError>{(errors.color as any).message}</FieldError>}
+              {errors.color && <FieldError>{errors.color?.message}</FieldError>}
             </Field>
           </FieldGroup>
 

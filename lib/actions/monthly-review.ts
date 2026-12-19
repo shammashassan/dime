@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { refreshAiReviewSchema, RefreshAiReviewInput } from "@/lib/schemas/monthly-review.schema"
 import { getMonthlyReviewData } from "@/lib/queries/monthly-review"
@@ -35,7 +34,6 @@ export async function refreshAiMonthlyReviewAction(rawInput: RefreshAiReviewInpu
       currency: reviewData.targetCurrency,
     })
 
-    revalidatePath("/reports")
     return { success: true, brief }
   } catch (error: unknown) {
     return {

@@ -1,10 +1,13 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Transactions",
   description: "View, filter, and manage your income, expenses, and transfer transactions.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getWallets } from "@/lib/queries/wallets"
 import { getCategories } from "@/lib/queries/categories"
 import { getFilteredTransactions, getFilteredTransactionsCount } from "@/lib/queries/transactions"
@@ -13,7 +16,7 @@ import { TransactionsView } from "@/components/transactions/transactions-view"
 import { serializeData } from "@/lib/utils"
 
 
-export default async function TransactionsPage({
+async function TransactionsPageContent({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -32,7 +35,7 @@ export default async function TransactionsPage({
     status?: string
   }>
 }) {
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   const params = await searchParams
@@ -91,5 +94,14 @@ export default async function TransactionsPage({
       defaultWalletId={preferences?.defaultWalletId}
       defaultCurrency={preferences?.defaultCurrency || wallets[0]?.currency || "USD"}
     />
+  )
+}
+
+
+export default function TransactionsPage(props: React.ComponentProps<typeof TransactionsPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <TransactionsPageContent {...props} />
+    </Suspense>
   )
 }

@@ -29,6 +29,7 @@ export function CalendarClient({ data, initialMode = "liquid" }: CalendarClientP
     if (initialMode && initialMode !== walletMode) {
       setWalletMode(initialMode)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [initialMode])
 
   useEffect(() => {

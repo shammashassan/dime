@@ -1,4 +1,6 @@
 import { db } from "./client"
+import { OptionalUnlessRequiredId } from "mongodb"
+import { Category } from "@/types"
 
 const globalWithMongo = global as typeof globalThis & {
   _dbInitialized?: boolean
@@ -151,6 +153,10 @@ export async function initDatabase() {
       { expireAfterSeconds: 30 * 24 * 60 * 60 }
     )
 
+    // 9. Create unique index for Better Auth rate limiting
+    const rateLimit = db.collection("rateLimit")
+    await rateLimit.createIndex({ key: 1 }, { unique: true })
+
     console.log("Database indexes verified/created.")
 
     // 5. Seed default categories if none exist
@@ -194,7 +200,7 @@ export async function initDatabase() {
         createdAt: new Date()
       }))
 
-      await categoriesCollection.insertMany(docs as any)
+      await categoriesCollection.insertMany(docs as OptionalUnlessRequiredId<Category>[])
       console.log("Seeded system default categories successfully.")
     } else {
       // Ensure "Loan / Lending" category exists even if database was already initialized
@@ -208,7 +214,7 @@ export async function initDatabase() {
           userId: null,
           isDefault: true,
           createdAt: new Date()
-        } as any)
+        } as OptionalUnlessRequiredId<Category>)
         console.log("Ensured default 'Loan / Lending' category exists.")
       }
 
@@ -223,7 +229,7 @@ export async function initDatabase() {
           userId: null,
           isDefault: true,
           createdAt: new Date()
-        } as any)
+        } as OptionalUnlessRequiredId<Category>)
         console.log("Ensured default 'Savings' category exists.")
       }
 
@@ -238,7 +244,7 @@ export async function initDatabase() {
           userId: null,
           isDefault: true,
           createdAt: new Date()
-        } as any)
+        } as OptionalUnlessRequiredId<Category>)
         console.log("Ensured default 'Goals' category exists.")
       }
     }

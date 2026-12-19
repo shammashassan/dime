@@ -5,14 +5,13 @@ import { NetWorthOverviewViewModel, Asset, HistoricalNetWorthPoint } from "@/typ
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AssetDialog } from "./asset-dialog"
 import { AssetsListTab } from "./assets-list-tab"
 import { Landmark, Plus } from "lucide-react"
-import { cn } from "cn"
 
 // Modular Dashboard sub-cards
 import { SummaryCards } from "./overview/summary-cards"
@@ -167,7 +166,7 @@ export function NetWorthOverview({ viewModel, historyData, assets }: NetWorthOve
       {/* ── Tab Selector ── */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab} onValueChange={(val) => { if (val) setActiveTab(val as any) }}>
+          <Tabs value={activeTab} onValueChange={(val) => { if (val) setActiveTab(val as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="overview">
                 Overview

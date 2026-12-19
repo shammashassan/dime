@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ExternalLink, CalendarDays } from "lucide-react"
 import { formatCurrency, cn } from "@/lib/utils"
 import { ReviewHeroSummary } from "@/components/reports/review-hero-summary"
@@ -163,7 +163,7 @@ export function AnnualReviewView({ data, navTabs }: AnnualReviewViewProps) {
                 <TableRow
                   key={q.quarter}
                   className={cn(
-                    "hover:bg-muted/40 transition-colors border-border/40",
+                    "hover:bg-muted/40 border-border/40",
                     isBest && "bg-primary/5 hover:bg-primary/10"
                   )}
                 >

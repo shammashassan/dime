@@ -5,7 +5,7 @@ export const contactSchema = z.object({
   email: z.string().email("Invalid email").optional().or(z.literal("")),
   phone: z.string().optional(),
   notes: z.string().optional(),
-  metadata: z.record(z.string(), z.any()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type ContactInput = z.infer<typeof contactSchema>
@@ -23,7 +23,7 @@ export const loanSchema = z.object({
   notes: z.string().optional(),
   status: z.enum(["active", "partially_repaid", "fully_repaid", "overdue", "cancelled"]).default("active"),
   reminderSchedule: z.array(z.number()).default([7, 3, 1, 0]),
-  metadata: z.record(z.string(), z.any()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type LoanInput = z.infer<typeof loanSchema>

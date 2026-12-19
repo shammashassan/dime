@@ -26,8 +26,10 @@ export type Activity = {
   level: number
   amount?: number // cents
   net?: number
+  income?: number
+  expense?: number
   transactionsCount?: number
-  [key: string]: any
+  [key: string]: unknown
 }
 
 type Week = Array<Activity | undefined>
@@ -300,7 +302,7 @@ export const ContributionGraph = ({
     >
       <div
         className={cn("flex w-max max-w-full flex-col gap-2", className)}
-        style={{ fontSize, ...style }}
+        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { fontSize, ...style } /* eslint-enable shadcn/no-inline-styles */}
         {...props}
       >
         {children}
@@ -534,7 +536,7 @@ export const ContributionGraphLegend = ({
   return (
     <div
       className={cn("flex items-center text-xs text-muted-foreground", className)}
-      style={{ gap: blockMargin }}
+      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { gap: blockMargin } /* eslint-enable shadcn/no-inline-styles */}
       {...props}
     >
       <span className="mr-1 text-[11px]">

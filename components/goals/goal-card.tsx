@@ -1,12 +1,13 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
+
+import React, { useState } from "react"
 import { Goal, Wallet } from "@/types"
 import { formatCurrency, formatDate } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -23,15 +24,13 @@ import {
   Trash2,
   Plus,
   Sparkles,
-  Wallet as WalletIcon
 } from "lucide-react"
-import { toast } from "@/components/ui/toast"
 import { GoalFormDialog } from "./goal-form"
 import { GoalContributionDialog } from "./goal-contribution-dialog"
 import { cn } from "cn"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-const GOAL_ICONS: Record<string, React.ComponentType<any>> = {
+const GOAL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Target,
   PiggyBank,
   Car,
@@ -49,7 +48,6 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, wallets, onDeleteClick }: GoalCardProps) {
-  const router = useRouter()
   const [editOpen, setEditOpen] = useState(false)
   const [contributeOpen, setContributeOpen] = useState(false)
 
@@ -72,17 +70,21 @@ export function GoalCard({ goal, wallets, onDeleteClick }: GoalCardProps) {
     <>
       <Card
         className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer"
-        onClick={() => router.push(`/goals/${goal._id.toString()}`)}
       >
+        <Link
+          href={`/goals/${goal._id.toString()}`}
+          aria-label={`View ${goal.name}`}
+          className="absolute inset-0 z-0"
+        />
         {/* Top Accent line */}
-        <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: accentColor }} />
+        <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accentColor } /* eslint-enable shadcn/no-inline-styles */} />
 
         {/* ── Header ── */}
         <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div
               className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-              style={{ backgroundColor: accentColor + "18", color: accentColor }}
+              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accentColor + "18", color: accentColor } /* eslint-enable shadcn/no-inline-styles */}
             >
               <IconComponent className="size-4.5" />
             </div>
@@ -164,9 +166,9 @@ export function GoalCard({ goal, wallets, onDeleteClick }: GoalCardProps) {
 
           {/* Progress bar */}
           <div>
-            <Progress style={{ ['--progress-background' as any]: barColor }}
+            <StatusProgress indicatorColor={barColor}
               value={percentage}
-              className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+              className="h-2 bg-muted/60"
              />
             <div className="flex justify-between text-[9px] font-medium text-muted-foreground mt-1">
               <span>

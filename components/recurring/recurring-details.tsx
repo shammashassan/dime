@@ -1,15 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { RecurringRule, BillInstance, Transaction, Wallet, Category } from "@/types"
 import { deleteRecurringRule, toggleRecurringRuleActive, processRecurringRuleNow } from "@/lib/actions/recurring"
 import { deleteTransaction } from "@/lib/actions/transactions"
 import { deleteBillInstance, skipBillInstance } from "@/lib/actions/bills"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Separator } from "@/components/ui/separator"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -39,7 +39,7 @@ import {
 import {
   ArrowLeft, Edit, Trash2, Calendar, RefreshCw, Loader2, Play, Pause,
   CheckCircle2, AlertTriangle, Clock, Wallet as WalletIcon, TrendingUp, TrendingDown,
-  Info, ExternalLink, Ban, BellRing, Activity,
+  Info, ExternalLink, Ban, Activity,
 } from "lucide-react"
 import { formatCurrency, formatDate, cn } from "@/lib/utils"
 import { format, differenceInDays } from "date-fns"
@@ -51,8 +51,7 @@ import { CategoryIcon } from "../categories/category-icon"
 
 interface RecurringDetailsProps {
   rule: RecurringRule
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  history: any[]
+  history: (Transaction | BillInstance)[]
   wallets: Wallet[]
   categories: Category[]
 }
@@ -69,8 +68,11 @@ export function RecurringDetails({
   const [isProcessing, setIsProcessing] = useState(false)
   const [payingBill, setPayingBill] = useState<BillInstance | null>(null)
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set())
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const localHistory = history.filter((h: any) => !deletedIds.has(h._id?.toString() || ""))
+  const [chartKey, setChartKey] = useState(0)
+  useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
+  const localHistory = history.filter((h) => !deletedIds.has(h._id?.toString() || ""))
 
   const isBill = rule.kind === "bill"
   const isSubscription = rule.kind === "subscription"
@@ -92,15 +94,21 @@ export function RecurringDetails({
 
   // ── Trend & Reliability data ──
   // Sparkline data — chronological order, last 8 points
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sparklineData = [...localHistory]
     .slice(0, 8)
     .reverse()
-    .map((h: any, i: number) => ({
-      i,
-      date: format(new Date(isBill ? h.dueDate : h.date), "MMM d"),
-      amount: isBill ? (h.status === "paid" ? h.actualAmount : h.expectedAmount) || 0 : h.amount || 0,
-    }))
+    .map((h, i: number) => {
+      const isBillInstance = "dueDate" in h
+      const dateVal = isBillInstance ? h.dueDate : (h as Transaction).date
+      const amtVal = isBillInstance
+        ? (h.status === "paid" ? h.actualAmount : h.expectedAmount) || 0
+        : (h as Transaction).amount || 0
+      return {
+        i,
+        date: format(new Date(dateVal), "MMM d"),
+        amount: amtVal,
+      }
+    })
 
   const trendChartConfig = {
     amount: {
@@ -218,7 +226,7 @@ export function RecurringDetails({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-extrabold tracking-tight">{rule.description}</h1>
-              <Badge variant="outline" className="rounded-full px-2 py-0 h-5 capitalize" style={{ color: accent, borderColor: accent + "40", backgroundColor: accent + "10" }}>
+              <Badge variant="outline" className="rounded-full px-2 py-0 h-5 capitalize" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent, borderColor: accent + "40", backgroundColor: accent + "10" } /* eslint-enable shadcn/no-inline-styles */}>
                 {rule.kind || "Recurring"}
               </Badge>
               <Badge variant="secondary" className={cn("rounded-full px-2 py-0 h-5", rule.isActive ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground")}>
@@ -267,7 +275,7 @@ export function RecurringDetails({
       {/* ── Metric Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={rule.type === "income" ? TrendingUp : TrendingDown}
           color={accent}
           label="Amount"
@@ -275,14 +283,14 @@ export function RecurringDetails({
           valueClassName={rule.type === "income" ? "text-emerald-600 dark:text-emerald-400" : ""}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Calendar}
           color="#3b82f6"
           label="Next Due"
           value={formatDate(rule.nextDueDate)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={RefreshCw}
           color="#f59e0b"
           label="Frequency"
@@ -290,7 +298,7 @@ export function RecurringDetails({
           valueClassName="capitalize"
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Clock}
           color="#10b981"
           label="Avg. Amount"
@@ -317,7 +325,7 @@ export function RecurringDetails({
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground font-medium">Category</span>
                 <div className="flex items-center gap-1.5 font-semibold">
-                  <div style={{ color: accent }} className="flex items-center justify-center">
+                  <div style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent } /* eslint-enable shadcn/no-inline-styles */} className="flex items-center justify-center">
                     <CategoryIcon name={category?.icon || ""} className="size-3.5" />
                   </div>
                   <span>{category?.name || "Uncategorized"}</span>
@@ -442,7 +450,7 @@ export function RecurringDetails({
             <div className="grid grid-cols-3 divide-x divide-border/30 border-b border-border/30 shrink-0">
               <div className="px-4 py-2.5 flex flex-col gap-0.5">
                 <span className="text-[9px] uppercase font-bold text-muted-foreground/70 tracking-wider">Last Activity</span>
-                <span className="text-xs font-bold">{lastActivity ? format(new Date(isBill ? lastActivity.dueDate : lastActivity.date), "MMM d, yyyy") : "—"}</span>
+                <span className="text-xs font-bold">{lastActivity ? format(new Date("dueDate" in lastActivity ? lastActivity.dueDate : lastActivity.date), "MMM d, yyyy") : "—"}</span>
               </div>
               <div className="px-4 py-2.5 flex flex-col gap-0.5">
                 <span className="text-[9px] uppercase font-bold text-muted-foreground/70 tracking-wider">{isBill ? "Paid" : "Processed"}</span>
@@ -583,7 +591,7 @@ export function RecurringDetails({
                     (localHistory as Transaction[]).map((tx) => (
                       <Item key={tx._id.toString()} size="sm" className="group">
                         <Link href={`/transactions/${tx._id.toString()}`} className="flex flex-1 items-center gap-2.5 min-w-0">
-                          <ItemMedia className="size-8 rounded-xl border" style={{ backgroundColor: accent + "18", borderColor: accent + "30", color: accent }}>
+                          <ItemMedia className="size-8 rounded-xl border" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent + "18", borderColor: accent + "30", color: accent } /* eslint-enable shadcn/no-inline-styles */}>
                             {tx.type === "income" ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
                           </ItemMedia>
                           <ItemContent className="gap-0.5">
@@ -638,13 +646,13 @@ export function RecurringDetails({
           <Card className="rounded-2xl border border-border/40 shadow-sm p-4 h-40 flex flex-col justify-between shrink-0">
             <div className="flex items-center justify-between border-b border-border/30 pb-2 shrink-0">
               <div className="flex items-center gap-2">
-                <Activity className="size-4" style={{ color: accent }} />
+                <Activity className="size-4" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent } /* eslint-enable shadcn/no-inline-styles */} />
                 <span className="text-sm font-bold">Trend & Reliability</span>
               </div>
               <Badge
                 variant="outline"
                 className="rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider"
-                style={{ color: accent, borderColor: accent + "30", backgroundColor: accent + "10" }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent, borderColor: accent + "30", backgroundColor: accent + "10" } /* eslint-enable shadcn/no-inline-styles */}
               >
                 {daysUntilNext >= 0 ? `Due in ${daysUntilNext}d` : `${Math.abs(daysUntilNext)}d overdue`}
               </Badge>
@@ -653,59 +661,69 @@ export function RecurringDetails({
             <div className="flex-1 flex items-center gap-3 py-2 min-h-0">
               <div className="w-3/5 h-full min-h-0">
                 {sparklineData.length > 1 ? (
-                  <ChartContainer
-                    config={trendChartConfig}
-                    className="h-full w-full aspect-auto"
-                  >
-                    <AreaChart
-                      accessibilityLayer
-                      data={sparklineData}
-                      margin={{ top: 6, right: 4, left: 4, bottom: 0 }}
+                  chartKey > 0 ? (
+                    <ChartContainer
+                      config={trendChartConfig}
+                      className="h-full w-full aspect-auto"
                     >
-                      <defs>
-                        <linearGradient id={`trend-${rule._id.toString()}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--color-amount)" stopOpacity={0.8} />
-                          <stop offset="95%" stopColor="var(--color-amount)" stopOpacity={0.1} />
-                        </linearGradient>
-                      </defs>
-                      <XAxis dataKey="date" hide />
-                      <ChartTooltip
-                        cursor={false}
-                        content={
-                          <ChartTooltipContent
-                            indicator="dot"
-                            color={accent}
-                            formatter={(value) => (
-                              <>
-                                <div
-                                  className="h-2.5 w-2.5 shrink-0 rounded-xs"
-                                  style={{
-                                    backgroundColor: accent,
-                                  }}
-                                />
-                                <div className="flex flex-1 justify-between items-center leading-none">
-                                  <span className="text-muted-foreground capitalize">
-                                    {rule.description}
-                                  </span>
-                                  <span className="font-mono font-medium text-foreground tabular-nums ml-2">
-                                    {formatCurrency(value as number, rule.currency)}
-                                  </span>
-                                </div>
-                              </>
-                            )}
-                            labelFormatter={(_value, payload) => payload?.[0]?.payload?.date}
-                          />
-                        }
-                      />
-                      <Area
-                        dataKey="amount"
-                        type="monotone"
-                        fill={`url(#trend-${rule._id.toString()})`}
-                        fillOpacity={0.4}
-                        stroke="var(--color-amount)"
-                      />
-                    </AreaChart>
-                  </ChartContainer>
+                      <AreaChart
+                        key={chartKey}
+                        accessibilityLayer
+                        data={sparklineData}
+                        margin={{ top: 6, right: 4, left: 4, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient id={`trend-${rule._id.toString()}`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="var(--color-amount)" stopOpacity={0.8} />
+                            <stop offset="95%" stopColor="var(--color-amount)" stopOpacity={0.1} />
+                          </linearGradient>
+                        </defs>
+                        <XAxis dataKey="date" hide />
+                        <ChartTooltip
+                          cursor={false}
+                          content={
+                            <ChartTooltipContent
+                              indicator="dot"
+                              color={accent}
+                              formatter={(value) => (
+                                <>
+                                  <div
+                                    className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
+                                      backgroundColor: accent,
+                                    } /* eslint-enable shadcn/no-inline-styles */}
+                                  />
+                                  <div className="flex flex-1 justify-between items-center leading-none">
+                                    <span className="text-muted-foreground capitalize">
+                                      {rule.description}
+                                    </span>
+                                    <span className="font-mono font-medium text-foreground tabular-nums ml-2">
+                                      {formatCurrency(value as number, rule.currency)}
+                                    </span>
+                                  </div>
+                                </>
+                              )}
+                              labelFormatter={(_value, payload) => payload?.[0]?.payload?.date}
+                            />
+                          }
+                        />
+                        <Area
+                          key={`amount-${chartKey}`}
+                          dataKey="amount"
+                          type="monotone"
+                          fill={`url(#trend-${rule._id.toString()})`}
+                          fillOpacity={0.4}
+                          stroke="var(--color-amount)"
+                          isAnimationActive={true}
+                          animationDuration={1000}
+                          animationBegin={150}
+                          animationEasing="ease-out"
+                        />
+                      </AreaChart>
+                    </ChartContainer>
+                  ) : (
+                    <div className="h-full w-full" />
+                  )
                 ) : (
                   <div className="h-full flex items-center justify-center text-[10px] text-muted-foreground/60 text-center px-2">
                     Not enough history yet for a trend

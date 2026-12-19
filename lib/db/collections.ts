@@ -51,8 +51,7 @@ function createDynamicCollection<T extends Document = Document>(name: string): C
                   if (errorName === "MongoTopologyClosedError" || errorMsg.includes("Topology is closed")) {
                     invalidateClient()
                     const freshColl = getRawDb().collection<T>(name)
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    return await (freshColl[prop as keyof Collection<T>] as (...a: unknown[]) => any)(...args)
+                    return await (freshColl[prop as keyof Collection<T>] as (...a: unknown[]) => Promise<unknown>)(...args)
                   }
                 }
                 throw err
@@ -73,8 +72,7 @@ function createDynamicCollection<T extends Document = Document>(name: string): C
                       invalidateClient()
                       // Auto-retry once with a fresh, reconnected client
                       const freshColl = getRawDb().collection<T>(name)
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const freshCursor = (freshColl[prop as keyof Collection<T>] as (...a: unknown[]) => any)(...args)
+                      const freshCursor = (freshColl[prop as keyof Collection<T>] as (...a: unknown[]) => { toArray: () => Promise<unknown[]> })(...args)
                       return await freshCursor.toArray()
                     }
                   }

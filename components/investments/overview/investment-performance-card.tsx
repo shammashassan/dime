@@ -23,6 +23,11 @@ export function InvestmentPerformanceCard({
   currency?: string
 }) {
   const [metricMode, setMetricMode] = React.useState<"gain" | "dividends">("gain")
+  const [chartKey, setChartKey] = React.useState(0)
+
+  React.useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
 
   const holdingsWithValue = React.useMemo(() => {
     return holdings.map((h) => ({
@@ -112,11 +117,11 @@ export function InvestmentPerformanceCard({
         </div>
 
         <Tabs value={metricMode} onValueChange={(v) => { if (v) setMetricMode(v as "gain" | "dividends") }}>
-          <TabsList className="h-6 p-0.5 rounded-lg gap-0.5">
-            <TabsTrigger value="gain" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
+          <TabsList>
+            <TabsTrigger value="gain">
               Unrealized Gain
             </TabsTrigger>
-            <TabsTrigger value="dividends" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
+            <TabsTrigger value="dividends">
               Dividends
             </TabsTrigger>
           </TabsList>
@@ -157,54 +162,67 @@ export function InvestmentPerformanceCard({
         <div className="flex-1 min-h-35 flex items-center justify-center pt-1">
           {performanceTrendData.length > 0 ? (
             <ChartContainer config={chartConfig} className="aspect-auto h-35 w-full">
-              <AreaChart data={performanceTrendData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="fill_gain" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-gain)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-gain)" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="fill_dividends" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-dividends)" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="var(--color-dividends)" stopOpacity={0.1} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} />
-                <YAxis hide domain={[0, "auto"]} />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  tickFormatter={(value) => {
-                    const date = new Date(value)
-                    return date.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  }}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(value) => {
-                        return new Date(String(value)).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })
-                      }}
-                      indicator="dot"
-                    />
-                  }
-                />
-                <Area
-                  dataKey={metricMode}
-                  type="monotone"
-                  fill={`url(#fill_${metricMode})`}
-                  stroke={`var(--color-${metricMode})`}
-                />
-              </AreaChart>
+              {chartKey > 0 ? (
+                <AreaChart
+                  key={`${metricMode}-${chartKey}`}
+                  data={performanceTrendData}
+                  margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="fill_gain" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-gain)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-gain)" stopOpacity={0.1} />
+                    </linearGradient>
+                    <linearGradient id="fill_dividends" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-dividends)" stopOpacity={0.8} />
+                      <stop offset="95%" stopColor="var(--color-dividends)" stopOpacity={0.1} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} />
+                  <YAxis hide domain={[0, "auto"]} />
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    tickFormatter={(value) => {
+                      const date = new Date(value)
+                      return date.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    }}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={
+                      <ChartTooltipContent
+                        labelFormatter={(value) => {
+                          return new Date(String(value)).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })
+                        }}
+                        indicator="dot"
+                      />
+                    }
+                  />
+                  <Area
+                    key={`${metricMode}-${chartKey}`}
+                    dataKey={metricMode}
+                    type="monotone"
+                    fill={`url(#fill_${metricMode})`}
+                    stroke={`var(--color-${metricMode})`}
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationBegin={150}
+                    animationEasing="ease-out"
+                  />
+                </AreaChart>
+              ) : (
+                <div className="h-35 w-full" />
+              )}
             </ChartContainer>
           ) : (
             <div className="text-xs text-muted-foreground text-center py-6">

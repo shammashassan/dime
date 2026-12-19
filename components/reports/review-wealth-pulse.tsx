@@ -39,7 +39,7 @@ export function ReviewWealthPulse({
   return (
     <Card
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -50,7 +50,7 @@ export function ReviewWealthPulse({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               commitments
               {totalItems > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
                   {totalItems}
                 </span>
               )}
@@ -137,7 +137,7 @@ export function ReviewWealthPulse({
                 >
                   <ItemHeader className="w-full min-w-0 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                      <Repeat className="size-3 text-sky-500 shrink-0" />
+                      <Repeat className="size-3 text-blue-500 shrink-0" />
                       <span className="text-xs font-semibold text-foreground truncate">
                         Active Subscriptions
                       </span>
@@ -151,7 +151,7 @@ export function ReviewWealthPulse({
                     <span className="truncate min-w-0">
                       {subscriptionChanges.activeCount} active recurring services
                     </span>
-                    <span className="text-[9px] font-mono font-medium text-sky-600 dark:text-sky-400 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.2 rounded shrink-0">
+                    <span className="text-[9px] font-mono font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded shrink-0">
                       Auto-renewing
                     </span>
                   </ItemFooter>
@@ -178,7 +178,7 @@ export function ReviewWealthPulse({
                         -{formatCurrency(l.principalPaidCents, currency)} paid
                       </span>
                     ) : (
-                      <span className="text-[9px] font-mono font-medium text-muted-foreground/70 bg-muted px-1.5 py-0.2 rounded border border-border/30 shrink-0">
+                      <span className="text-[9px] font-mono font-medium text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded border border-border/30 shrink-0">
                         Active
                       </span>
                     )}

@@ -18,7 +18,7 @@ import { PlannerMilestones } from "./planner-milestones"
 import { PlannerInsights } from "./planner-insights"
 import { PlannerScenarioModal } from "./planner-scenario-modal"
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Table,
   TableBody,
@@ -52,7 +52,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 
 interface PlannerClientProps {
@@ -142,8 +142,8 @@ export function PlannerClient({ baseline, savedScenarios }: PlannerClientProps) 
       startTransition(() => {
         router.refresh()
       })
-    } catch (err: any) {
-      toast.add({ title: err.message || "Failed to delete scenario.", type: "error" })
+    } catch (err: unknown) {
+      toast.add({ title: (err as { message?: string })?.message || "Failed to delete scenario.", type: "error" })
     } finally {
       setDeletingId(null)
     }
@@ -190,7 +190,7 @@ export function PlannerClient({ baseline, savedScenarios }: PlannerClientProps) 
         <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
           {/* Desktop Tab Selector */}
           <div className="hidden sm:flex shrink-0">
-            <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+            <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
               <TabsList>
                 <TabsTrigger value="dashboard">
                   <LayoutDashboard className="size-3.5" />
@@ -210,9 +210,24 @@ export function PlannerClient({ baseline, savedScenarios }: PlannerClientProps) 
 
           {/* Mobile Tab Selector */}
           <div className="sm:hidden w-full">
-            <Select value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+            <Select
+              items={[
+                { value: "dashboard", label: "Overview" },
+                { value: "milestones", label: "Goals & Debt" },
+                { value: "table", label: "Monthly Table" },
+              ]}
+              value={activeTab}
+              onValueChange={(v) => v && setActiveTab(v as typeof activeTab)}
+            >
               <SelectTrigger className="w-full border-border/40 bg-card h-10 rounded-xl text-xs font-semibold">
-                <SelectValue />
+                <SelectValue placeholder="Select View">
+                  {(val) => {
+                    if (val === "dashboard") return "Overview"
+                    if (val === "milestones") return "Goals & Debt"
+                    if (val === "table") return "Monthly Table"
+                    return val
+                  }}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border/40 rounded-xl">
                 <SelectItem value="dashboard" className="rounded-lg text-xs font-semibold">Overview</SelectItem>
@@ -277,7 +292,7 @@ export function PlannerClient({ baseline, savedScenarios }: PlannerClientProps) 
                     const nwDiff = p.simulatedNetWorth - p.baselineNetWorth
 
                     return (
-                      <TableRow key={p.monthIndex} className="border-border/40 transition-colors hover:bg-muted/40 text-xs">
+                      <TableRow key={p.monthIndex} className="border-border/40 hover:bg-muted/40 text-xs">
                         <TableCell className="font-semibold text-foreground text-xs">{p.dateStr}</TableCell>
                         <TableCell className="text-right font-mono text-xs text-muted-foreground">
                           {formatCurrency(p.baselineLiquidCash, baseline.targetCurrency)}

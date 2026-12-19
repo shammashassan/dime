@@ -7,8 +7,8 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Category, Wallet, Transaction } from "@/types"
 import { createTransaction, updateTransaction, getTransactionWalletId } from "@/lib/actions/transactions"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { InputGroup, InputGroupAddon, InputGroupText, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup, FieldContent, FieldTitle, FieldDescription } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -20,9 +20,9 @@ import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, Loader2, Sparkles, Trash2, Plus, ArrowDownRight, ArrowUpRight, ArrowLeftRight, Zap, SlidersHorizontal } from "lucide-react"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
-import { ReceiptScannerModal } from "@/components/transactions/receipt-scanner-modal"
-import { generateSplitId, validateSplits } from "@/lib/calculations/split-utils"
-import { cn } from "cn"
+import { ReceiptScannerModal, ScannedReceiptData } from "@/components/transactions/receipt-scanner-modal"
+import { generateSplitId } from "@/lib/calculations/split-utils"
+import { cn, getErrorMessage } from "@/lib/utils"
 import { refreshNotifications } from "@/components/notifications/notifications-provider"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 
@@ -35,7 +35,7 @@ const clientSchema = z
     currency: z.string().length(3, "Currency must be a 3-letter ISO code").toUpperCase(),
     description: z.string().min(1, "Description is required").max(100, "Description must be 100 characters or less"),
     notes: z.string().optional(),
-    date: z.coerce.date(),
+    date: z.date(),
     tags: z.string().optional(),
     targetWalletId: z.string().optional(),
     isRecurring: z.boolean().default(false),
@@ -121,6 +121,7 @@ const clientSchema = z
   )
 
 type ClientFormInput = z.infer<typeof clientSchema>
+type ClientFormInputRaw = z.input<typeof clientSchema>
 
 interface TransactionFormProps {
   categories: Category[]
@@ -152,29 +153,33 @@ export function TransactionForm({
     : undefined
   const hasPreferredWallet = !!preferredWallet
 
-  const handleScanComplete = (scanned: any) => {
-    setValue("description", scanned.merchant || scanned.description, { shouldDirty: true })
-    setValue("amount", scanned.amount / 100, { shouldDirty: true })
+  const handleScanComplete = (scanned: ScannedReceiptData & { date: Date }) => {
+    setValue("description", scanned.merchant || scanned.description || "", { shouldDirty: true })
+    setValue("amount", (scanned.amount || 0) / 100, { shouldDirty: true })
     setValue("date", scanned.date, { shouldDirty: true })
     setValue("type", "expense", { shouldDirty: true })
 
     // Find matching category
-    const matchedCategory = categories.find(
-      (c) => c.name.toLowerCase() === scanned.categoryName.toLowerCase()
-    )
-    if (matchedCategory) {
-      setValue("categoryId", matchedCategory._id.toString(), { shouldDirty: true })
+    if (scanned.categoryName) {
+      const matchedCategory = categories.find(
+        (c) => c.name.toLowerCase() === scanned.categoryName?.toLowerCase()
+      )
+      if (matchedCategory) {
+        setValue("categoryId", matchedCategory._id.toString(), { shouldDirty: true })
+      }
     }
 
-    setValue("currency", scanned.currency, { shouldDirty: true })
+    if (scanned.currency) {
+      setValue("currency", scanned.currency, { shouldDirty: true })
 
-    // Select first wallet with matching currency if available
-    const matchedWallet = wallets.find(
-      (w) => w.currency.toUpperCase() === scanned.currency.toUpperCase() && !w.isArchived
-    )
-    if (matchedWallet) {
-      setValue("walletId", matchedWallet._id.toString(), { shouldDirty: true })
-      setValue("currency", matchedWallet.currency, { shouldDirty: true })
+      // Select first wallet with matching currency if available
+      const matchedWallet = wallets.find(
+        (w) => w.currency.toUpperCase() === scanned.currency?.toUpperCase() && !w.isArchived
+      )
+      if (matchedWallet) {
+        setValue("walletId", matchedWallet._id.toString(), { shouldDirty: true })
+        setValue("currency", matchedWallet.currency, { shouldDirty: true })
+      }
     }
 
     toast.add({ title: "Autofilled form from receipt!", type: "success" })
@@ -212,7 +217,7 @@ export function TransactionForm({
 
   let initialIsSplit = false
   let initialSplitMode: "amount" | "percentage" | "equal" = "amount"
-  let initialSplits: any[] = []
+  let initialSplits: NonNullable<ClientFormInput["splits"]> = []
 
   if (initialTransaction?.splits && initialTransaction.splits.length > 0) {
     initialIsSplit = true
@@ -226,7 +231,7 @@ export function TransactionForm({
     }))
   }
 
-  const defaultValues: Partial<ClientFormInput> = {
+  const defaultValues: Partial<ClientFormInputRaw> = {
     type: initialTransaction?.type || "expense",
     walletId: initialWalletId,
     targetWalletId: initialTargetWalletId,
@@ -252,9 +257,9 @@ export function TransactionForm({
     watch,
     setValue,
     formState: { errors, isDirty },
-  } = useForm<any>({
+  } = useForm<ClientFormInputRaw, unknown, ClientFormInput>({
     resolver: zodResolver(clientSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientFormInputRaw,
     shouldUnregister: false,
   })
 
@@ -266,7 +271,7 @@ export function TransactionForm({
   const isSplit = watch("isSplit")
   const splitMode = watch("splitMode")
   const splits = watch("splits") || []
-  const totalAmount = watch("amount") || 0
+  const totalAmount = Number(watch("amount")) || 0
 
   // Recalculate equal splits automatically
   useEffect(() => {
@@ -281,6 +286,7 @@ export function TransactionForm({
         setValue(`splits.${index}.amount`, splitAmount, { shouldDirty: true })
       })
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [totalAmount, splitMode, fields.length, isSplit, setValue])
 
   // Recalculate percentage defaults when changing to percentage mode
@@ -294,6 +300,7 @@ export function TransactionForm({
         setValue(`splits.${index}.percentage`, pct, { shouldDirty: true })
       })
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [splitMode, fields.length, isSplit, setValue])
 
   // Hook to resolve counterpart transaction's wallet on mount/edit if not in local list
@@ -340,13 +347,13 @@ export function TransactionForm({
   const filteredCategories = categories.filter((c) => {
     if (type === "transfer") return true // transfers can use any category or transfer categories
     if (Array.isArray(c.type)) {
-      return c.type.includes(type as any)
+      return (c.type as string[]).includes(type)
     }
     if (c.type === "both") return true
     return c.type === type
   })
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: ClientFormInput) => {
     setLoading(true)
     setError(null)
 
@@ -366,28 +373,29 @@ export function TransactionForm({
         if (data.isSplit && data.type !== "transfer" && data.splits && data.splits.length > 0) {
           finalSplitMode = data.splitMode
           if (data.splitMode === "percentage") {
-            const percentages = data.splits.map((s: any) => parseFloat(s.percentage) || 0)
             let accumulatedCents = 0
-            finalSplits = data.splits.map((s: any, idx: number) => {
+            finalSplits = data.splits.map((s, idx: number) => {
               let splitCents = 0
-              if (idx === data.splits.length - 1) {
+              const pct = typeof s.percentage === "number" ? s.percentage : parseFloat(String(s.percentage || 0)) || 0
+              if (idx === (data.splits?.length ?? 1) - 1) {
                 splitCents = amountInCents - accumulatedCents
               } else {
-                splitCents = Math.round(amountInCents * (parseFloat(s.percentage) / 100))
+                splitCents = Math.round(amountInCents * (pct / 100))
                 accumulatedCents += splitCents
               }
               return {
                 id: s.id || generateSplitId(),
                 categoryId: s.categoryId,
                 amount: splitCents,
-                percentage: parseFloat(s.percentage),
+                percentage: pct,
                 notes: s.notes || undefined,
               }
             })
           } else if (data.splitMode === "equal") {
-            const baseCents = Math.floor(amountInCents / data.splits.length)
-            const remainderCents = amountInCents % data.splits.length
-            finalSplits = data.splits.map((s: any, idx: number) => {
+            const splitCount = data.splits.length
+            const baseCents = Math.floor(amountInCents / splitCount)
+            const remainderCents = amountInCents % splitCount
+            finalSplits = data.splits.map((s, idx: number) => {
               const splitCents = baseCents + (idx < remainderCents ? 1 : 0)
               return {
                 id: s.id || generateSplitId(),
@@ -398,12 +406,13 @@ export function TransactionForm({
             })
           } else {
             let accumulatedCents = 0
-            finalSplits = data.splits.map((s: any, idx: number) => {
+            finalSplits = data.splits.map((s, idx: number) => {
               let splitCents = 0
-              if (idx === data.splits.length - 1) {
+              const amt = typeof s.amount === "number" ? s.amount : parseFloat(String(s.amount || 0)) || 0
+              if (idx === (data.splits?.length ?? 1) - 1) {
                 splitCents = amountInCents - accumulatedCents
               } else {
-                splitCents = Math.round((parseFloat(s.amount) || 0) * 100)
+                splitCents = Math.round(amt * 100)
                 accumulatedCents += splitCents
               }
               return {
@@ -458,8 +467,8 @@ export function TransactionForm({
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Creating transaction...",
       success: isEditing ? "Transaction updated successfully" : "Transaction created successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Something went wrong. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Something went wrong. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -563,7 +572,7 @@ export function TransactionForm({
                           {wallets.map((w) => (
                             <SelectItem key={w._id.toString()} value={w._id.toString()}>
                               <div className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                                <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                                 <span>{w.name} ({w.currency})</span>
                               </div>
                             </SelectItem>
@@ -580,7 +589,7 @@ export function TransactionForm({
               {hasPreferredWallet && preferredWallet && (
                 <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-muted/40 text-xs text-muted-foreground border border-border/30">
                   <div className="flex items-center gap-2">
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: preferredWallet.color }} />
+                    <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: preferredWallet.color } /* eslint-enable shadcn/no-inline-styles */} />
                     <span>Paid via <strong className="text-foreground">{preferredWallet.name}</strong></span>
                   </div>
                   <span>Today • Expense</span>
@@ -687,7 +696,7 @@ export function TransactionForm({
                           {wallets.map((w) => (
                             <SelectItem key={w._id.toString()} value={w._id.toString()}>
                               <div className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                                <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                                 <span>{w.name} ({w.currency})</span>
                               </div>
                             </SelectItem>
@@ -696,7 +705,7 @@ export function TransactionForm({
                       </Select>
                     )}
                   />
-                  {errors.walletId && <FieldError>{(errors.walletId as any).message}</FieldError>}
+                  {errors.walletId && <FieldError>{errors.walletId?.message}</FieldError>}
                 </Field>
 
                 {type === "transfer" && (
@@ -716,7 +725,7 @@ export function TransactionForm({
                               .map((w) => (
                                 <SelectItem key={w._id.toString()} value={w._id.toString()}>
                                   <div className="flex items-center gap-2">
-                                    <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                                    <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                                     <span>{w.name} ({w.currency})</span>
                                   </div>
                                 </SelectItem>
@@ -725,7 +734,7 @@ export function TransactionForm({
                         </Select>
                       )}
                     />
-                    {errors.targetWalletId && <FieldError>{(errors.targetWalletId as any).message}</FieldError>}
+                    {errors.targetWalletId && <FieldError>{errors.targetWalletId?.message}</FieldError>}
                   </Field>
                 )}
               </div>
@@ -791,7 +800,7 @@ export function TransactionForm({
                           {filteredCategories.map((c) => (
                             <SelectItem key={c._id.toString()} value={c._id.toString()}>
                               <div className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                                <span className="size-2.5 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                                 <span>{c.name}</span>
                               </div>
                             </SelectItem>
@@ -800,7 +809,7 @@ export function TransactionForm({
                       </Select>
                     )}
                   />
-                  {!isSplit && errors.categoryId && <FieldError>{(errors.categoryId as any).message}</FieldError>}
+                  {!isSplit && errors.categoryId && <FieldError>{errors.categoryId?.message}</FieldError>}
                 </Field>
 
                 <Field data-invalid={!!errors.date}>
@@ -827,7 +836,7 @@ export function TransactionForm({
                       </Popover>
                     )}
                   />
-                  {errors.date && <FieldError>{(errors.date as any).message}</FieldError>}
+                  {errors.date && <FieldError>{errors.date?.message}</FieldError>}
                 </Field>
               </div>
 
@@ -847,7 +856,7 @@ export function TransactionForm({
                     {...register("amount", { valueAsNumber: true })}
                   />
                 </InputGroup>
-                {errors.amount && <FieldError>{(errors.amount as any).message}</FieldError>}
+                {errors.amount && <FieldError>{errors.amount?.message}</FieldError>}
               </Field>
 
               {/* Splits Builder */}
@@ -863,9 +872,9 @@ export function TransactionForm({
                         name="splitMode"
                         render={({ field }) => (
                           <ToggleGroup
-                            value={field.value}
+                            value={field.value ? [field.value] : []}
                             onValueChange={(val) => {
-                              if (val) field.onChange(val)
+                              if (val?.[0]) field.onChange(val[0])
                             }}
                             variant="outline"
                             spacing={0}
@@ -889,7 +898,7 @@ export function TransactionForm({
                   {/* Splits List */}
                   <div className="space-y-4">
                     {fields.map((fieldItem, idx) => {
-                      const splitError = (errors.splits as any)?.[idx]
+                      const splitError = Array.isArray(errors.splits) ? errors.splits[idx] : undefined
                       return (
                         <div key={fieldItem.id} className="flex flex-col gap-3.5 p-4 bg-background border border-border/85 rounded-2xl shadow-xs relative">
                           {/* Card Header Row */}
@@ -928,7 +937,7 @@ export function TransactionForm({
                                       {filteredCategories.map((c) => (
                                         <SelectItem key={c._id.toString()} value={c._id.toString()}>
                                           <div className="flex items-center gap-2">
-                                            <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                                            <span className="size-2.5 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                                             <span>{c.name}</span>
                                           </div>
                                         </SelectItem>
@@ -989,7 +998,7 @@ export function TransactionForm({
                           {/* Display calculated values when in percentage mode */}
                           {splitMode === "percentage" && (
                             <div className="text-[10px] text-muted-foreground pl-1.5 mt-0.5 text-left font-medium">
-                              Calculated Amount: {walletCurrency} {((totalAmount * (watch(`splits.${idx}.percentage`) || 0)) / 100).toFixed(2)}
+                              Calculated Amount: {walletCurrency} {((totalAmount * (Number(watch(`splits.${idx}.percentage`)) || 0)) / 100).toFixed(2)}
                             </div>
                           )}
 
@@ -1020,7 +1029,7 @@ export function TransactionForm({
                     <div className="flex items-center justify-end gap-2.5">
                       {splitMode === "percentage" ? (
                         (() => {
-                          const sumPct = splits.reduce((acc: number, s: any) => acc + (parseFloat(s.percentage) || 0), 0)
+                          const sumPct = splits.reduce((acc: number, s) => acc + (Number(s.percentage) || 0), 0)
                           const diff = 100 - sumPct
                           return (
                             <Badge
@@ -1040,7 +1049,7 @@ export function TransactionForm({
                         </Badge>
                       ) : (
                         (() => {
-                          const sumAmt = splits.reduce((acc: number, s: any) => acc + (parseFloat(s.amount) || 0), 0)
+                          const sumAmt = splits.reduce((acc: number, s) => acc + (Number(s.amount) || 0), 0)
                           const diff = totalAmount - sumAmt
                           return (
                             <Badge
@@ -1061,7 +1070,7 @@ export function TransactionForm({
                   {/* Splits General Errors */}
                   {errors.splits && !Array.isArray(errors.splits) && (
                     <div className="text-xs font-semibold text-destructive mt-1">
-                      {(errors.splits as any).message}
+                      {(errors.splits as { message?: string })?.message}
                     </div>
                   )}
                 </div>
@@ -1077,7 +1086,7 @@ export function TransactionForm({
                     {...register("description")}
                   />
                 </InputGroup>
-                {errors.description && <FieldError>{(errors.description as any).message}</FieldError>}
+                {errors.description && <FieldError>{errors.description?.message}</FieldError>}
               </Field>
 
               {/* Notes */}
@@ -1091,7 +1100,7 @@ export function TransactionForm({
                     {...register("notes")}
                   />
                 </InputGroup>
-                {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+                {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
               </Field>
 
               {/* Tags */}
@@ -1104,7 +1113,7 @@ export function TransactionForm({
                     {...register("tags")}
                   />
                 </InputGroup>
-                {errors.tags && <FieldError>{(errors.tags as any).message}</FieldError>}
+                {errors.tags && <FieldError>{errors.tags?.message}</FieldError>}
               </Field>
 
               {/* Is Recurring */}

@@ -7,17 +7,17 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Category, Wallet, Budget } from "@/types"
 import { createBudget, updateBudget } from "@/lib/actions/budgets"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupAddon, InputGroupText, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, Loader2, Sun, CalendarRange, CalendarDays } from "lucide-react"
 import { cn } from "cn"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/utils"
 
 const clientBudgetSchema = z
   .object({
@@ -27,8 +27,8 @@ const clientBudgetSchema = z
     amount: z.coerce.number().positive("Budget limit must be positive"),
     currency: z.string().length(3, "Currency must be a 3-letter ISO code").toUpperCase(),
     period: z.enum(["daily", "weekly", "monthly", "yearly"]),
-    startDate: z.coerce.date(),
-    endDate: z.coerce.date().optional().nullable(),
+    startDate: z.date(),
+    endDate: z.date().optional().nullable(),
     alertThreshold: z.coerce.number().min(0).max(100).default(80),
     isActive: z.boolean().default(true),
   })
@@ -46,6 +46,7 @@ const clientBudgetSchema = z
   )
 
 type ClientBudgetInput = z.infer<typeof clientBudgetSchema>
+type ClientBudgetFormInput = z.input<typeof clientBudgetSchema>
 
 interface BudgetFormProps {
   categories: Category[]
@@ -61,7 +62,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
 
   const isEditing = !!initialBudget
 
-  const defaultValues: Partial<ClientBudgetInput> = {
+  const defaultValues: Partial<ClientBudgetFormInput> = {
     name: initialBudget?.name || "",
     categoryId: initialBudget?.categoryId || "",
     walletId: initialBudget?.walletId || null,
@@ -81,14 +82,14 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
     watch,
     setValue,
     formState: { errors, isDirty },
-  } = useForm<any>({
+  } = useForm<ClientBudgetFormInput, unknown, ClientBudgetInput>({
     resolver: zodResolver(clientBudgetSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientBudgetFormInput,
   })
 
   const selectedCurrency = watch("currency")
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: ClientBudgetInput) => {
     setLoading(true)
     setError(null)
 
@@ -125,8 +126,8 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Creating budget...",
       success: isEditing ? "Budget updated successfully" : "Budget created successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to save budget. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to save budget. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -160,7 +161,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
               {...register("name")}
             />
           </InputGroup>
-          {errors.name && <FieldError>{(errors.name as any).message}</FieldError>}
+          {errors.name && <FieldError>{errors.name?.message}</FieldError>}
         </Field>
 
         {/* Category */}
@@ -185,7 +186,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                     {categories.map((c) => (
                       <SelectItem key={c._id.toString()} value={c._id.toString()}>
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{c.name}</span>
                         </div>
                       </SelectItem>
@@ -195,7 +196,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
               </Select>
             )}
           />
-          {errors.categoryId && <FieldError id="budget-category-error">{(errors.categoryId as any).message}</FieldError>}
+          {errors.categoryId && <FieldError id="budget-category-error">{errors.categoryId?.message}</FieldError>}
         </Field>
 
         {/* Wallet (Optional) */}
@@ -232,7 +233,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                     {wallets.map((w) => (
                       <SelectItem key={w._id.toString()} value={w._id.toString()}>
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{w.name} ({w.currency})</span>
                         </div>
                       </SelectItem>
@@ -242,7 +243,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
               </Select>
             )}
           />
-          {errors.walletId && <FieldError id="budget-wallet-error">{(errors.walletId as any).message}</FieldError>}
+          {errors.walletId && <FieldError id="budget-wallet-error">{errors.walletId?.message}</FieldError>}
         </Field>
 
         {/* Period */}
@@ -281,7 +282,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
               </div>
             )}
           />
-          {errors.period && <FieldError>{(errors.period as any).message}</FieldError>}
+          {errors.period && <FieldError>{errors.period?.message}</FieldError>}
         </Field>
 
         {/* Amount */}
@@ -300,7 +301,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                 {...register("amount")}
               />
             </InputGroup>
-            {errors.amount && <FieldError>{(errors.amount as any).message}</FieldError>}
+            {errors.amount && <FieldError>{errors.amount?.message}</FieldError>}
           </Field>
 
           <Field data-invalid={!!errors.alertThreshold}>
@@ -315,7 +316,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                 {...register("alertThreshold")}
               />
             </InputGroup>
-            {errors.alertThreshold && <FieldError>{(errors.alertThreshold as any).message}</FieldError>}
+            {errors.alertThreshold && <FieldError>{errors.alertThreshold?.message}</FieldError>}
           </Field>
         </div>
 
@@ -346,7 +347,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                 </Popover>
               )}
             />
-            {errors.startDate && <FieldError>{(errors.startDate as any).message}</FieldError>}
+            {errors.startDate && <FieldError>{errors.startDate?.message}</FieldError>}
           </Field>
 
           <Field data-invalid={!!errors.endDate}>
@@ -374,7 +375,7 @@ export function BudgetForm({ categories, wallets, initialBudget, onSuccess }: Bu
                 </Popover>
               )}
             />
-            {errors.endDate && <FieldError>{(errors.endDate as any).message}</FieldError>}
+            {errors.endDate && <FieldError>{errors.endDate?.message}</FieldError>}
           </Field>
         </div>
       </FieldGroup>

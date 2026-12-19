@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Target, ArrowUpRight } from "lucide-react"
-import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -33,32 +33,37 @@ export function ActiveGoalsCard({
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            savings goals
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Target className="size-4 text-blue-500" />
+            <span className="text-muted-foreground">Savings Goals</span>
           </span>
-          {activeGoals.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
-              {activeGoals.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/goals"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View all</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-2">
+            {activeGoals.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+                {activeGoals.length}
+              </span>
+            )}
+            <Link
+              href="/goals"
+              className="text-xs text-primary/70 hover:text-primary hover:underline"
+            >
+              Manage →
+            </Link>
+          </div>
+        </CardAction>
+      </CardHeader>
 
-      <div className="p-3.5 sm:p-4 flex-1">
+      <CardContent className="flex-1 min-h-0">
         {activeGoals.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-[168px] text-center text-muted-foreground text-sm gap-2">
             <div className="size-10 rounded-xl bg-muted/50 border border-border/50 flex items-center justify-center text-muted-foreground mb-1 shadow-xs">
@@ -115,7 +120,7 @@ export function ActiveGoalsCard({
             </ItemGroup>
           </ScrollArea>
         )}
-      </div>
+      </CardContent>
     </Card>
   )
 }

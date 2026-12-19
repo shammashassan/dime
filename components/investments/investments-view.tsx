@@ -26,7 +26,7 @@ import { TaxScheduleView, TaxSummaryCards } from "./tax-schedule-view"
 import { DividendForecastView, DividendSummaryCards } from "./dividend-forecast-view"
 import type { BenchmarkSymbol, CostBasisMethod } from "@/types"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import {
@@ -44,16 +44,9 @@ import {
 import {
   Plus,
   Search,
-  PieChart,
   Briefcase,
   TrendingUp,
-  Coins,
-  Bookmark,
-  Scale,
-  Compass,
-  Calendar,
 } from "lucide-react"
-import { cn } from "cn"
 import type { Watchlist, WatchlistItem } from "@/types"
 
 interface InvestmentsViewProps {
@@ -174,7 +167,7 @@ export function InvestmentsView({
           <Tabs
             value={activeTab}
             onValueChange={(val) => {
-              if (val) setActiveTab(val as any)
+              if (val) setActiveTab(val as typeof activeTab)
             }}
           >
             <TabsList className="w-full sm:w-auto overflow-x-auto scrollbar-hide flex items-center justify-start gap-1">
@@ -317,7 +310,7 @@ export function InvestmentsView({
           </DialogHeader>
           <div className="py-2">
             <WalletForm
-              initialWallet={{ type: "investment" } as any}
+              initialWallet={{ type: "investment" }}
               onSuccess={() => setAddWalletOpen(false)}
             />
           </div>

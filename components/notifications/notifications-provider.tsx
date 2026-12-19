@@ -1,11 +1,13 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { Notification } from "@/types";
 import {
   getNotificationsAction,
   markNotificationReadAction,
   markAllNotificationsReadAction,
+  clearReadNotificationsAction,
+  clearAllNotificationsAction,
 } from "@/lib/actions/notifications";
 
 interface NotificationsContextValue {
@@ -14,8 +16,11 @@ interface NotificationsContextValue {
   hasNotifications: boolean;
   isLoading: boolean;
   fetchNotifications: () => Promise<void>;
+  hydrateNotifications: (items: Notification[]) => void;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
+  clearRead: () => Promise<void>;
+  clearAll: () => Promise<void>;
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
@@ -44,12 +49,20 @@ export function refreshNotifications() {
 export function NotificationsProvider({
   children,
   initialNotifications = [],
+  expectServerSeed = false,
 }: {
   children: React.ReactNode;
   initialNotifications?: Notification[];
+  expectServerSeed?: boolean;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
   const [isLoading, setIsLoading] = useState(false);
+  const seededRef = useRef(expectServerSeed || initialNotifications.length > 0);
+
+  const hydrateNotifications = useCallback((items: Notification[]) => {
+    seededRef.current = true;
+    setNotifications(items);
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     setIsLoading(true);
@@ -111,11 +124,51 @@ export function NotificationsProvider({
     await markAllNotificationsReadAction();
   }, []);
 
+  const clearRead = useCallback(async () => {
+    // 1. Optimistic update
+    setNotifications((prev) => prev.filter((n) => !n.readAt));
+
+    // 2. Broadcast to other tabs
+    try {
+      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("dime_notifications");
+        channel.postMessage({ type: "CLEAR_READ" });
+        channel.close();
+      }
+    } catch {
+      // Ignore broadcast errors
+    }
+
+    // 3. Persist
+    await clearReadNotificationsAction();
+  }, []);
+
+  const clearAll = useCallback(async () => {
+    // 1. Optimistic update
+    setNotifications([]);
+
+    // 2. Broadcast to other tabs
+    try {
+      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("dime_notifications");
+        channel.postMessage({ type: "CLEAR_ALL" });
+        channel.close();
+      }
+    } catch {
+      // Ignore broadcast errors
+    }
+
+    // 3. Persist
+    await clearAllNotificationsAction();
+  }, []);
+
   useEffect(() => {
     let active = true;
 
-    // Fetch on initial mount
-    fetchNotifications();
+    // Skip redundant mount-time Server Action POST when server-hydrated
+    if (!seededRef.current) {
+      fetchNotifications();
+    }
 
     // Single 60-second polling loop for background events (cron, loans, invites)
     const interval = setInterval(() => {
@@ -144,7 +197,12 @@ export function NotificationsProvider({
       if ("BroadcastChannel" in window) {
         broadcastChannel = new BroadcastChannel("dime_notifications");
         broadcastChannel.onmessage = (event) => {
-          if (event.data?.type === "REFRESH" || event.data?.type === "MARK_ALL_READ") {
+          if (
+            event.data?.type === "REFRESH" ||
+            event.data?.type === "MARK_ALL_READ" ||
+            event.data?.type === "CLEAR_READ" ||
+            event.data?.type === "CLEAR_ALL"
+          ) {
             fetchNotifications();
           } else if (event.data?.type === "MARK_READ" && event.data.id) {
             const readDate = event.data.readAt ? new Date(event.data.readAt) : new Date();
@@ -184,8 +242,11 @@ export function NotificationsProvider({
         hasNotifications,
         isLoading,
         fetchNotifications,
+        hydrateNotifications,
         markAsRead,
         markAllAsRead,
+        clearRead,
+        clearAll,
       }}
     >
       {children}

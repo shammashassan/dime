@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test"
+import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
   convertAmount,
@@ -6,8 +6,6 @@ import {
   analyzeEmergencyFund,
   analyzeDebtPayoff,
   analyzeGoalAcceleration,
-  analyzeSubscriptionTrimming,
-  analyzeBudgetTuning,
   synthesizeCoachStrategies,
   generateDeterministicBriefing,
   generateCoachChatAnswer,

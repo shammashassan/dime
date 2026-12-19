@@ -50,7 +50,7 @@ export function TopAccountsCard({
                     <HoverCardTrigger render={<Item className="cursor-pointer px-2.5 py-1.5 hover:bg-muted/60 transition-colors rounded-xl" render={<Link href={`/investments/${account.accountId}`} />}>
                           <ItemMedia
                             className="size-7 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: color + "18", color }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}
                           >
                             <TrendingUp className="size-3.5" />
                           </ItemMedia>
@@ -75,7 +75,7 @@ export function TopAccountsCard({
                       <div className="flex items-center gap-2 mb-1.5">
                         <div
                           className="size-6 rounded-lg flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: color + "18", color }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}
                         >
                           <TrendingUp className="size-3" />
                         </div>

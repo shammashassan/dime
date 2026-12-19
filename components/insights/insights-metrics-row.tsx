@@ -17,14 +17,14 @@ export function InsightsMetricsRow({ metrics, currency }: InsightsMetricsRowProp
   return (
     <div className="flex flex-wrap gap-4 w-full">
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={BellRing}
         color="#8b5cf6"
         label="Active Signals"
         value={metrics.activeCount.toString()}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={AlertTriangle}
         color="#f59e0b"
         label="Anomalies Flagged"
@@ -32,7 +32,7 @@ export function InsightsMetricsRow({ metrics, currency }: InsightsMetricsRowProp
         valueClassName={metrics.anomalyCount > 0 ? "text-amber-500" : undefined}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={PiggyBank}
         color="#10b981"
         label="Monthly Savings Potential"
@@ -40,7 +40,7 @@ export function InsightsMetricsRow({ metrics, currency }: InsightsMetricsRowProp
         valueClassName="text-emerald-500"
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Flame}
         color="#ef4444"
         label="Discretionary Surge"

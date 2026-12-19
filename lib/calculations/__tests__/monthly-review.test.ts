@@ -2,17 +2,15 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
   convertAmount,
-  formatCurrency,
   formatMonthLabel,
   calculateMonthlyMetrics,
   calculateCategorySpendBreakdown,
   calculateBudgetPerformance,
   extractTopTransactions,
-  calculateGoalAndLoanProgress,
   generateDeterministicReviewBrief,
   generateAiReviewBrief,
 } from "../monthly-review"
-import type { Transaction, Category, Budget, Goal, Loan, LoanRepayment } from "@/types"
+import type { Transaction, Category, Budget } from "@/types"
 import { ObjectId } from "mongodb"
 
 describe("Monthly Financial Review Calculation Engine", () => {

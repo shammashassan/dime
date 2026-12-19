@@ -8,8 +8,7 @@ import {
   PopoverTitle,
   PopoverDescription,
 } from "@/components/ui/popover"
-import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -21,10 +20,10 @@ import {
   ItemDescription,
   ItemActions,
 } from "@/components/ui/item"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import type { HeatmapDaySummary, HeatmapMetric } from "@/lib/calculations/heatmaps"
 import { format, parseISO } from "date-fns"
-import { Sparkles, ArrowDownRight, ArrowUpRight, Percent, Receipt, ExternalLink } from "lucide-react"
+import { Sparkles, ArrowDownRight, ArrowUpRight, Receipt, ExternalLink } from "lucide-react"
 
 interface HeatmapDayPopoverProps {
   day: HeatmapDaySummary | null
@@ -137,10 +136,7 @@ export function HeatmapDayPopover({
                           <Link
                             href={`/transactions?from=${day.date}&to=${day.date}`}
                             onClick={onClose}
-                            className={cn(
-                              buttonVariants({ variant: "ghost", size: "icon" }),
-                              "size-6 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
-                            )}
+                            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                           >
                             <ExternalLink className="size-3.5" />
                             <span className="sr-only">View in Transactions</span>
@@ -187,7 +183,7 @@ export function HeatmapDayPopover({
                         <ItemMedia>
                           <span
                             className="size-2 rounded-full shrink-0"
-                            style={{ backgroundColor: tx.categoryColor || "var(--primary)" }}
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: tx.categoryColor || "var(--primary)" } /* eslint-enable shadcn/no-inline-styles */}
                           />
                         </ItemMedia>
                         <ItemContent className="min-w-0">

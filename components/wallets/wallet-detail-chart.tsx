@@ -58,6 +58,10 @@ export function WalletDetailChart({ initialData = [], currency }: WalletDetailCh
   const isMobile = useIsMobile()
   const [timeRange, setTimeRange] = React.useState("90d")
   const [prevIsMobile, setPrevIsMobile] = React.useState(isMobile)
+  const [chartKey, setChartKey] = React.useState(0)
+  React.useEffect(() => {
+    setChartKey((k) => k + 1)
+  }, [])
 
   if (isMobile !== prevIsMobile) {
     setPrevIsMobile(isMobile)
@@ -139,69 +143,77 @@ export function WalletDetailChart({ initialData = [], currency }: WalletDetailCh
       </CardHeader>
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         {filteredData.length > 0 ? (
-          <ChartContainer
-            config={chartConfig}
-            className="aspect-auto h-62.5 w-full"
-          >
-            <AreaChart data={filteredData}>
-              <defs>
-                <linearGradient id="fillSales" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-sales)"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-sales)"
-                    stopOpacity={0.1}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="date"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={32}
-                tickFormatter={(value) => formatMonthDay(value)}
-              />
-              <ChartTooltip
-                cursor={false}
-                defaultIndex={isMobile ? -1 : filteredData.length - 1}
-                content={
-                  <ChartTooltipContent
-                    indicator="dot"
-                    labelFormatter={(value) => formatMonthDay(String(value))}
-                    formatter={(value) => (
-                      <>
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs"
-                          style={{
-                            backgroundColor: "var(--chart-1)",
-                          }}
-                        />
-                        <div className="flex flex-1 justify-between items-center gap-6 leading-none">
-                          <span className="text-muted-foreground">Balance</span>
-                          <span className="font-mono font-medium text-foreground tabular-nums">
-                            {formatCurrency(Number(value) * 100, currency)}
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  />
-                }
-              />
-              <Area
-                dataKey="sales"
-                type="monotone"
-                fill="url(#fillSales)"
-                stroke="var(--color-sales)"
-                isAnimationActive={true}
-              />
-            </AreaChart>
-          </ChartContainer>
+          chartKey > 0 ? (
+            <ChartContainer
+              config={chartConfig}
+              className="aspect-auto h-62.5 w-full"
+            >
+              <AreaChart key={`${timeRange}-${chartKey}`} data={filteredData}>
+                <defs>
+                  <linearGradient id="fillSales" x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="5%"
+                      stopColor="var(--color-sales)"
+                      stopOpacity={0.8}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="var(--color-sales)"
+                      stopOpacity={0.1}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  minTickGap={32}
+                  tickFormatter={(value) => formatMonthDay(value)}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  defaultIndex={isMobile ? -1 : filteredData.length - 1}
+                  content={
+                    <ChartTooltipContent
+                      indicator="dot"
+                      labelFormatter={(value) => formatMonthDay(String(value))}
+                      formatter={(value) => (
+                        <>
+                          <div
+                            className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
+                              backgroundColor: "var(--chart-1)",
+                            } /* eslint-enable shadcn/no-inline-styles */}
+                          />
+                          <div className="flex flex-1 justify-between items-center gap-6 leading-none">
+                            <span className="text-muted-foreground">Balance</span>
+                            <span className="font-mono font-medium text-foreground tabular-nums">
+                              {formatCurrency(Number(value) * 100, currency)}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    />
+                  }
+                />
+                <Area
+                  key={`sales-${timeRange}-${chartKey}`}
+                  dataKey="sales"
+                  type="monotone"
+                  fill="url(#fillSales)"
+                  stroke="var(--color-sales)"
+                  isAnimationActive={true}
+                  animationDuration={1000}
+                  animationBegin={150}
+                  animationEasing="ease-out"
+                />
+              </AreaChart>
+            </ChartContainer>
+          ) : (
+            <div className="h-62.5 w-full" />
+          )
         ) : (
           <div className="flex items-center justify-center h-62.5 text-muted-foreground text-sm">
             No history data available for this wallet.

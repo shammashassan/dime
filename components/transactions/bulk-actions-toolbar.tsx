@@ -11,8 +11,8 @@ import {
   Plus,
   Loader2,
 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Separator } from "@/components/ui/separator"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
@@ -97,8 +97,8 @@ export function BulkActionsToolbar({
         } else {
           toast.add({ title: res.error || "Failed to add tags", type: "error" })
         }
-      } catch (err: any) {
-        toast.add({ title: err.message || "Failed to add tags", type: "error" })
+      } catch (err: unknown) {
+        toast.add({ title: (err as { message?: string })?.message || "Failed to add tags", type: "error" })
       }
     })
   }
@@ -114,8 +114,8 @@ export function BulkActionsToolbar({
         } else {
           toast.add({ title: res.error || "Failed to update category", type: "error" })
         }
-      } catch (err: any) {
-        toast.add({ title: err.message || "Failed to update category", type: "error" })
+      } catch (err: unknown) {
+        toast.add({ title: (err as { message?: string })?.message || "Failed to update category", type: "error" })
       }
     })
   }
@@ -131,8 +131,8 @@ export function BulkActionsToolbar({
         } else {
           toast.add({ title: res.error || "Failed to move transactions", type: "error" })
         }
-      } catch (err: any) {
-        toast.add({ title: err.message || "Failed to move transactions", type: "error" })
+      } catch (err: unknown) {
+        toast.add({ title: (err as { message?: string })?.message || "Failed to move transactions", type: "error" })
       }
     })
   }
@@ -149,8 +149,8 @@ export function BulkActionsToolbar({
         } else {
           toast.add({ title: res.error || "Failed to delete transactions", type: "error" })
         }
-      } catch (err: any) {
-        toast.add({ title: err.message || "Failed to delete transactions", type: "error" })
+      } catch (err: unknown) {
+        toast.add({ title: (err as { message?: string })?.message || "Failed to delete transactions", type: "error" })
       }
     })
   }
@@ -197,7 +197,7 @@ export function BulkActionsToolbar({
                       >
                         <span
                           className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: cat.color || "gray" }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: cat.color || "gray" } /* eslint-enable shadcn/no-inline-styles */}
                         />
                         <span className="truncate">{cat.name}</span>
                       </CommandItem>
@@ -236,7 +236,7 @@ export function BulkActionsToolbar({
                       >
                         <span
                           className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: w.color || "gray" }}
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color || "gray" } /* eslint-enable shadcn/no-inline-styles */}
                         />
                         <span className="truncate">{w.name}</span>
                         <span className="text-[10px] text-muted-foreground ml-auto uppercase">

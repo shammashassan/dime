@@ -6,11 +6,12 @@ import { formatCurrency, cn } from "@/lib/utils"
 import { toast } from "@/components/ui/toast"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Progress } from "@/components/ui/progress"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -182,7 +183,14 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
         </div>
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          <Select value={kindFilter} onValueChange={(val: any) => setKindFilter(val)}>
+          <Select
+            value={kindFilter}
+            onValueChange={(val) => {
+              if (val === "all" || val === "asset" || val === "liability") {
+                setKindFilter(val)
+              }
+            }}
+          >
             <SelectTrigger className="flex-1 sm:w-[130px] rounded-xl border-border/40 bg-card h-10">
               <SelectValue placeholder="All types" />
             </SelectTrigger>
@@ -193,7 +201,14 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
             </SelectContent>
           </Select>
 
-          <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
+          <Select
+            value={statusFilter}
+            onValueChange={(val) => {
+              if (val === "active" || val === "archived" || val === "all") {
+                setStatusFilter(val)
+              }
+            }}
+          >
             <SelectTrigger className="flex-1 sm:w-[150px] rounded-xl border-border/40 bg-card h-10">
               <SelectValue placeholder={tabNames[statusFilter]} />
             </SelectTrigger>
@@ -217,7 +232,7 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
             <EmptyHeader>
               <EmptyTitle>No assets or liabilities yet</EmptyTitle>
               <EmptyDescription>
-                You haven't recorded any manual items yet. Track property, vehicles, investments, and debts here.
+                You haven&apos;t recorded any manual items yet. Track property, vehicles, investments, and debts here.
               </EmptyDescription>
             </EmptyHeader>
             <div className="mt-4">
@@ -247,17 +262,21 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
               <Card
                 key={asset._id.toString()}
                 className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col h-full justify-between"
-                onClick={() => router.push(`/net-worth/assets/${asset._id.toString()}`)}
               >
+                <Link
+                  href={`/net-worth/assets/${asset._id.toString()}`}
+                  aria-label={`View ${asset.name}`}
+                  className="absolute inset-0 z-0"
+                />
                 {/* Top accent — same as loan card */}
-                <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: accent }} />
+                <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accent } /* eslint-enable shadcn/no-inline-styles */} />
 
                 {/* Header — icon + name + type/status badges, hover-revealed actions (matches loan card exactly) */}
                 <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
                       className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                      style={{ backgroundColor: `${accent}18`, color: accent }}
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: `${accent}18`, color: accent } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       <Icon className="size-4.5" />
                     </div>
@@ -269,11 +288,11 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
                         <Badge
                           variant="outline"
                           className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4"
-                          style={{
+                          style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                             backgroundColor: `${accent}15`,
                             color: accent,
                             borderColor: `${accent}30`,
-                          }}
+                          } /* eslint-enable shadcn/no-inline-styles */}
                         >
                           {isAsset ? "Asset" : "Liability"}
                         </Badge>
@@ -369,9 +388,9 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
                   </div>
 
                   <div>
-                    <Progress style={{ ['--progress-background' as any]: accent }}
+                    <StatusProgress indicatorColor={accent}
                       value={ownershipPct}
-                      className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+                      className="h-2 bg-muted/60"
                      />
                     <div className="flex justify-between text-[9px] font-medium text-muted-foreground mt-1">
                       <span>{formatCurrency(netOwnedValue / 100, asset.currency)} net owned</span>
@@ -416,7 +435,7 @@ export function AssetsListTab({ assets }: AssetsListTabProps) {
             </EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No items found</EmptyTitle>
-              <EmptyDescription>Adjust your filters or search to find what you're looking for.</EmptyDescription>
+              <EmptyDescription>Adjust your filters or search to find what you&apos;re looking for.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </Card>

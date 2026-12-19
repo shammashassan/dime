@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb"
+import { ObjectId, Filter } from "mongodb"
 import {
   loansCollection,
   recurringRulesCollection,
@@ -7,7 +7,7 @@ import {
   notificationsCollection,
   getCollection
 } from "@/lib/db/collections"
-import { Loan, RecurringRule, Budget, Transaction, BillInstance, Notification } from "@/types"
+import { Loan, Transaction, BillInstance, Notification } from "@/types"
 import { formatCurrency } from "@/lib/utils"
 import { differenceInCalendarDays, startOfMonth, endOfMonth } from "date-fns"
 import { revalidatePath, updateTag } from "next/cache"
@@ -36,10 +36,10 @@ async function createSyncNotification({
 
   if (dedupKey) {
     const cutoff = new Date(now.getTime() - dedupWindowMs)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const filter: any = {
+
+    const filter: Filter<Notification> = {
       userId,
-      type,
+      type: type as Notification["type"],
       createdAt: { $gte: cutoff },
     }
     if (link) {
@@ -309,8 +309,8 @@ export async function syncUserAlerts(userId: string) {
       const budgetEnd = budget.endDate ? new Date(budget.endDate) : currentMonthEnd
 
       // Query expenses within budget scope & time period
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const query: any = {
+  
+      const query: Filter<Transaction> = {
         userId,
         type: "expense",
         date: { $gte: budgetStart, $lte: budgetEnd },

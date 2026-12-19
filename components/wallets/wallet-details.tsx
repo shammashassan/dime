@@ -7,11 +7,12 @@ import { toggleArchiveWallet, deleteWallet } from "@/lib/actions/wallets"
 import { deleteTransaction } from "@/lib/actions/transactions"
 import { WalletForm } from "./wallet-form"
 import { WalletDetailChart } from "./wallet-detail-chart"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
     Item,
@@ -61,12 +62,11 @@ import {
     Activity,
     Info,
     Clock,
-    ExternalLink,
     Loader2,
     ShieldCheck,
     Tag,
 } from "lucide-react"
-import { formatCurrency, formatDate, cn } from "@/lib/utils"
+import { formatCurrency, formatDate, cn, getErrorMessage } from "@/lib/utils"
 import Link from "next/link"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
@@ -128,13 +128,13 @@ export function WalletDetails({
         const p = new Promise(async (resolve, reject) => {
             try {
                 const res = await deleteTransaction(txId)
-                if (res && !(res as any).success) throw new Error((res as any).error || "Failed to delete")
+                if (res && !res.success) throw new Error((res as { error?: string }).error || "Failed to delete")
                 setLocalTransactions((prev) => prev.filter((t) => t._id.toString() !== txId))
                 router.refresh()
                 resolve(true)
             } catch (err) { reject(err) }
         })
-        toast.promise(p, { loading: "Deleting...", success: "Transaction deleted", error: (err: any) => err.message || "Failed to delete" })
+        toast.promise(p, { loading: "Deleting...", success: "Transaction deleted", error: (err: unknown) => getErrorMessage(err, "Failed to delete") })
     }
 
     const handleToggleArchive = () => {
@@ -195,7 +195,7 @@ export function WalletDetails({
                             <Badge
                                 variant="outline"
                                 className="rounded-full px-2 py-0 h-5 capitalize"
-                                style={{ color: accent, borderColor: accent + "40", backgroundColor: accent + "10" }}
+                                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent, borderColor: accent + "40", backgroundColor: accent + "10" } /* eslint-enable shadcn/no-inline-styles */}
                             >
                                 {wallet.type.replace("_", " ")}
                             </Badge>
@@ -255,14 +255,14 @@ export function WalletDetails({
             {/* ── Metric Cards ── */}
             <div className="flex flex-wrap gap-4">
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={Icon}
                     color={accent}
                     label="Current Balance"
                     value={formatCurrency(wallet.balance, wallet.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={netFlow >= 0 ? ArrowDownRight : ArrowUpRight}
                     color={netFlow >= 0 ? "#10b981" : "#f43f5e"}
                     label="Net Flow"
@@ -270,14 +270,14 @@ export function WalletDetails({
                     valueClassName={netFlow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={ArrowDownRight}
                     color="#10b981"
                     label="Income"
                     value={formatCurrency(totalIncome, wallet.currency)}
                 />
                 <MetricCard
-                    style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+                    className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
                     icon={ArrowUpRight}
                     color="#f43f5e"
                     label="Expense"
@@ -294,9 +294,9 @@ export function WalletDetails({
                     </div>
                     <span className="text-xs font-bold tabular-nums text-primary">{incomeShare.toFixed(0)}% income</span>
                 </div>
-                <Progress style={{ ['--progress-background' as any]: "#10b981" }}
+                <StatusProgress indicatorColor={"#10b981"}
                     value={incomeShare}
-                    className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2.5 bg-rose-500/30"
+                    className="h-2.5 bg-rose-500/30"
                  />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                     <div className="flex flex-col gap-0.5 rounded-xl border border-border/30 bg-muted/20 px-3 py-2.5">
@@ -384,7 +384,7 @@ export function WalletDetails({
                                         return (
                                             <div key={catId} className="flex items-center justify-between gap-2 rounded-lg border border-border/30 bg-muted/20 px-3 py-2">
                                                 <span className="flex items-center gap-1.5 text-xs font-semibold truncate">
-                                                    <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: cat?.color || "#94a3b8" }} />
+                                                    <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: cat?.color || "#94a3b8" } /* eslint-enable shadcn/no-inline-styles */} />
                                                     {cat?.name || "Uncategorized"}
                                                 </span>
                                                 <span className="text-xs font-bold tabular-nums shrink-0">{formatCurrency(amount, wallet.currency)}</span>
@@ -436,8 +436,10 @@ export function WalletDetails({
                                         return (
                                             <Item key={tx._id.toString()} size="sm" className="group">
                                                 <Link href={`/transactions/${tx._id.toString()}`} className="flex flex-1 items-center gap-2.5 min-w-0">
-                                                    <ItemMedia className={cn("size-8 rounded-xl border", iconColor)}>
-                                                        <TxIcon className="size-3.5" />
+                                                    <ItemMedia>
+                                                        <div className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
+                                                            <TxIcon className="size-3.5" />
+                                                        </div>
                                                     </ItemMedia>
 
                                                     <ItemContent className="gap-0.5">
@@ -448,7 +450,7 @@ export function WalletDetails({
                                                         <ItemDescription className="text-[11px]">
                                                             {category ? (
                                                                 <span className="inline-flex items-center gap-1">
-                                                                    <span className="size-1.5 rounded-full" style={{ backgroundColor: catColor }} />
+                                                                    <span className="size-1.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: catColor } /* eslint-enable shadcn/no-inline-styles */} />
                                                                     {category.name}
                                                                 </span>
                                                             ) : (

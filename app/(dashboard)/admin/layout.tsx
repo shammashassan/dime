@@ -1,8 +1,8 @@
 import { Suspense } from "react"
-import { requireAdmin } from "@/lib/auth-guard"
+import { requirePageAdmin } from "@/lib/auth-guard"
 
 async function AdminGuard() {
-  await requireAdmin()
+  await requirePageAdmin()
   return null
 }
 

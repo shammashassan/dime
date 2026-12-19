@@ -3,6 +3,8 @@
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { db } from "@/lib/db/client"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { ObjectId } from "mongodb"
+import type { Transaction, Wallet, Budget, Category } from "@/types"
 
 export async function deleteUserAccount() {
   const session = await requireApprovedUser()
@@ -21,20 +23,25 @@ export async function deleteUserAccount() {
   await db.collection("passkey").deleteMany({ userId })
   await db.collection("session").deleteMany({ userId })
   await db.collection("account").deleteMany({ userId })
-  await db.collection("user").deleteMany({ $or: [{ id: userId }, { _id: userId as any }] })
+  await db.collection("user").deleteMany({
+    $or: [
+      { id: userId },
+      ...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []),
+    ],
+  })
 
   return { success: true }
 }
 
 export async function getUserExportData() {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const scope = await getFinancialScope()
   const filter = getScopeFilter(scope)
 
-  const transactions = await db.collection("transactions").find(filter).toArray()
-  const wallets = await db.collection("wallets").find(filter).toArray()
-  const budgets = await db.collection("budgets").find(filter).toArray()
-  const categories = await db.collection("categories").find({ $or: [filter, { userId: null }] }).toArray()
+  const transactions = await db.collection<Transaction>("transactions").find(filter).toArray()
+  const wallets = await db.collection<Wallet>("wallets").find(filter).toArray()
+  const budgets = await db.collection<Budget>("budgets").find(filter).toArray()
+  const categories = await db.collection<Category>("categories").find({ $or: [filter, { userId: null }] }).toArray()
 
   return {
     transactions: transactions.map(t => ({
@@ -43,7 +50,7 @@ export async function getUserExportData() {
       date: t.date instanceof Date ? t.date.toISOString() : (t.date ? new Date(t.date).toISOString() : new Date().toISOString()),
       walletId: t.walletId ? t.walletId.toString() : "",
       categoryId: t.categoryId ? t.categoryId.toString() : null,
-      transferWalletId: (t as any).transferWalletId ? (t as any).transferWalletId.toString() : null,
+      transferWalletId: "transferWalletId" in t && t.transferWalletId ? String(t.transferWalletId) : null,
     })),
     wallets: wallets.map(w => ({
       ...w,
@@ -52,8 +59,8 @@ export async function getUserExportData() {
     budgets: budgets.map(b => ({
       ...b,
       _id: b._id ? b._id.toString() : "",
-      categoryIds: (b as any).categoryIds
-        ? (b as any).categoryIds.map((cId: any) => (cId ? cId.toString() : ""))
+      categoryIds: "categoryIds" in b && Array.isArray(b.categoryIds)
+        ? (b.categoryIds as unknown[]).map((cId) => (cId ? String(cId) : ""))
         : b.categoryId
         ? [b.categoryId.toString()]
         : [],

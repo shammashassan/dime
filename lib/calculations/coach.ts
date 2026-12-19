@@ -54,7 +54,7 @@ export function analyzeEmergencyFund(inputs: {
     if (w.isArchived) continue
     const wType = (w.type || "").toLowerCase()
     // Treat standard bank, savings, and cash wallets as liquid funds if balance > 0
-    if (["bank", "cash", "savings"].includes(wType as any) || !wType) {
+    if (wType === "bank" || wType === "cash" || wType === "savings" || !wType) {
       const converted = convertAmount(w.balance || 0, w.currency || "USD", targetCurrency, exchangeRates)
       if (converted > 0) {
         liquidSavingsCents += converted

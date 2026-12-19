@@ -19,10 +19,8 @@ import {
   Item,
   ItemMedia,
   ItemContent,
-  ItemHeader,
   ItemTitle,
   ItemDescription,
-  ItemActions,
   ItemGroup,
 } from "@/components/ui/item"
 
@@ -134,8 +132,10 @@ export function RecentActivityCard({ viewModel }: RecentActivityCardProps) {
                       activity.href ? "cursor-pointer" : "cursor-default"
                     )}
                   >
-                        <ItemMedia className={cn("size-8 rounded-xl border shrink-0", iconColor)}>
-                          <DotIcon className="size-3.5" />
+                        <ItemMedia>
+                          <div className={cn("size-8 rounded-xl border shrink-0 flex items-center justify-center", iconColor)}>
+                            <DotIcon className="size-3.5" />
+                          </div>
                         </ItemMedia>
 
                         <ItemContent className="min-w-0 flex-1">

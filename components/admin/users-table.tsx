@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Input } from "@/components/ui/input"
 import { AdminUser } from "@/lib/queries/admin"
 import { UserActionsMenu } from "./user-actions-menu"
@@ -66,7 +66,7 @@ export function UsersTable({ users, currentUserRole, currentUserId }: UsersTable
               ) : (
                 filteredUsers.map((u) => {
                   return (
-                    <TableRow key={u.id || u._id} className="border-border/40 hover:bg-muted/40 transition-colors">
+                    <TableRow key={u.id || u._id?.toString()} className="border-border/40 hover:bg-muted/40 ">
                       <TableCell className="font-medium">
                         <button
                           type="button"

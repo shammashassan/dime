@@ -2,8 +2,8 @@
 
 import React, { useMemo } from "react"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { StatusProgress } from "@/components/shared/status-progress"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { formatCurrency, cn } from "@/lib/utils"
 import { Asset, AssetValuation } from "@/types"
@@ -117,7 +117,7 @@ export function AssetHealthDiagnosticsCard({
       {/* ── Card Header ── */}
       <div className="px-4 py-3.5 border-b border-border/30 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="size-3.5 text-primary" style={{ color: accent }} />
+          <ShieldCheck className="size-3.5 text-primary" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: accent } /* eslint-enable shadcn/no-inline-styles */} />
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Valuation Health &amp; Diagnostics
           </span>
@@ -172,13 +172,13 @@ export function AssetHealthDiagnosticsCard({
                   : `${daysRemaining}d remaining in cycle`}
               </span>
             </div>
-            <Progress style={{ ['--progress-background' as any]: isOverdue
+            <StatusProgress indicatorColor={isOverdue
                   ? "#f59e0b"
                   : daysSince <= 30
                   ? "#10b981"
-                  : "var(--primary)", }}
+                  : "var(--primary)"}
               value={freshnessPct}
-              className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-1.5 bg-muted/50"
+              className="h-1.5 bg-muted/50"
              />
           </div>
 
@@ -219,11 +219,11 @@ export function AssetHealthDiagnosticsCard({
                 {benchmarkDeltaPct}% spread
               </span>
             </div>
-            <Progress style={{ ['--progress-background' as any]: metrics.performance === "outperforming"
+            <StatusProgress indicatorColor={metrics.performance === "outperforming"
                     ? "#10b981"
                     : metrics.performance === "underperforming"
                     ? "#f43f5e"
-                    : "#3b82f6", }}
+                    : "#3b82f6"}
               value={
                 metrics.performance === "outperforming"
                   ? Math.min(100, 60 + Math.abs(metrics.benchmarkDelta) * 200)
@@ -231,7 +231,7 @@ export function AssetHealthDiagnosticsCard({
                   ? Math.max(15, 50 - Math.abs(metrics.benchmarkDelta) * 200)
                   : 50
               }
-              className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-1.5 bg-muted/50"
+              className="h-1.5 bg-muted/50"
              />
           </div>
         </div>

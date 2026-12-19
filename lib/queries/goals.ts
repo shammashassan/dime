@@ -3,12 +3,12 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
 import { Goal, Transaction } from "@/types"
-import { getFinancialScope } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
 
-async function fetchGoals(userId: string, orgId?: string | null): Promise<Goal[]> {
+export async function fetchGoals(userId: string, orgId?: string | null): Promise<Goal[]> {
   "use cache"
-  cacheTag("goals", `goals-${userId}`)
+  cacheTag(`goals-${userId}`)
   cacheLife("minutes")
 
   const filter = orgId
@@ -23,13 +23,13 @@ async function fetchGoals(userId: string, orgId?: string | null): Promise<Goal[]
 }
 
 export const getGoals = cache(async (userId: string): Promise<Goal[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchGoals(userId, scope.organizationId)
 })
 
 async function fetchGoalById(userId: string, id: string, orgId?: string | null): Promise<Goal | null> {
   "use cache"
-  cacheTag("goals", `goals-${userId}`)
+  cacheTag(`goals-${userId}`)
   cacheLife("minutes")
 
   try {
@@ -48,14 +48,14 @@ async function fetchGoalById(userId: string, id: string, orgId?: string | null):
 }
 
 export const getGoalById = cache(async (userId: string, id: string): Promise<Goal | null> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchGoalById(userId, id, scope.organizationId)
 })
 
 // Contributions are just transactions tagged with this goal's id (see contributeToGoal
 // in lib/actions/goals.ts, which logs an expense transaction with goalId set).
 export const getGoalContributions = cache(async (goalId: string): Promise<Transaction[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   const filter = scope.isOrganization
     ? { organizationId: scope.organizationId }
     : {

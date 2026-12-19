@@ -3,12 +3,13 @@
 import { useState, useEffect, useTransition } from "react"
 import { Category } from "@/types"
 import { getAffectedTransactionCount, mergeCategory } from "@/lib/actions/categories"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import { Loader2, AlertTriangle, ArrowRightLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/utils"
 
 interface MergeDialogProps {
   sourceCategory: Category
@@ -67,8 +68,8 @@ export function MergeDialog({ sourceCategory, categories, onSuccess }: MergeDial
     toast.promise(mergePromise, {
       loading: "Merging categories...",
       success: "Categories merged successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to merge categories."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to merge categories.")
         setError(errMsg)
         return errMsg
       },
@@ -91,9 +92,9 @@ export function MergeDialog({ sourceCategory, categories, onSuccess }: MergeDial
         <div className="space-y-1">
           <p className="font-bold">Merging is permanent!</p>
           <p>
-            You are merging <span className="font-bold text-foreground">"{sourceCategory.name}"</span>. 
+            You are merging <span className="font-bold text-foreground">&quot;{sourceCategory.name}&quot;</span>. 
             This action will reassign all its current transactions to another category and permanently delete 
-            "{sourceCategory.name}".
+            &quot;{sourceCategory.name}&quot;.
           </p>
         </div>
       </div>
@@ -120,7 +121,7 @@ export function MergeDialog({ sourceCategory, categories, onSuccess }: MergeDial
               {targetOptions.map((c) => (
                 <SelectItem key={c._id.toString()} value={c._id.toString()}>
                   <div className="flex items-center gap-2">
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+                    <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                     <span>{c.name}</span>
                     <span className="text-[10px] text-muted-foreground font-medium uppercase font-sans">
                       ({Array.isArray(c.type) ? c.type.join(" / ") : c.type})
@@ -137,12 +138,12 @@ export function MergeDialog({ sourceCategory, categories, onSuccess }: MergeDial
       {targetId && selectedTarget && (
         <div className="flex items-center justify-center gap-4 py-3 border border-dashed border-border rounded-xl bg-muted/20 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: sourceCategory.color }} />
+            <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: sourceCategory.color } /* eslint-enable shadcn/no-inline-styles */} />
             {sourceCategory.name}
           </div>
           <ArrowRightLeft className="size-4 text-muted-foreground" />
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: selectedTarget.color }} />
+            <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: selectedTarget.color } /* eslint-enable shadcn/no-inline-styles */} />
             {selectedTarget.name}
           </div>
         </div>

@@ -3,8 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import type { SpendingInsight, InsightCategory, InsightSeverity } from "@/types"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
@@ -146,8 +146,10 @@ export function HighImpactSignalsCard({
                     <HoverCardTrigger render={<Item className="p-2.5 hover:bg-muted/40 transition-colors rounded-xl border-transparent group overflow-hidden flex items-start gap-2.5 w-full min-w-0">
                         <Link href={href} className="flex items-start gap-2.5 flex-1 min-w-0">
                           {/* Media Icon */}
-                          <ItemMedia className={cn("size-7.5 rounded-lg border shrink-0 mt-0.5", iconColor)}>
-                            <Icon className="size-4" />
+                          <ItemMedia>
+                            <div className={cn("size-7.5 rounded-lg border shrink-0 mt-0.5 flex items-center justify-center", iconColor)}>
+                              <Icon className="size-4" />
+                            </div>
                           </ItemMedia>
 
                           {/* Content */}

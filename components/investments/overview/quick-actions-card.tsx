@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { TransactionDialog } from "../transaction-dialog"
 import { PriceUpdateDialog } from "../price-update-dialog"
 import { WalletForm } from "@/components/wallets/wallet-form"
@@ -112,7 +112,7 @@ export function QuickActionsCard({ accounts, holdings }: QuickActionsCardProps) 
             </DialogHeader>
             <div className="py-2">
               <WalletForm
-                initialWallet={{ type: "investment" } as any}
+                initialWallet={{ type: "investment" }}
                 onSuccess={() => setAddAccountOpen(false)}
               />
             </div>

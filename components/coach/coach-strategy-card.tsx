@@ -2,7 +2,7 @@
 
 import React from "react"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   ShieldAlert,
   ArrowUpRight,
@@ -20,32 +20,23 @@ interface CoachStrategyCardProps {
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
-  emergency_fund: "text-sky-500 bg-sky-500/10 border-sky-500/20",
+  emergency_fund: "text-blue-500 bg-blue-500/10 border-blue-500/20",
   debt_payoff: "text-amber-500 bg-amber-500/10 border-amber-500/20",
   goal_acceleration: "text-purple-500 bg-purple-500/10 border-purple-500/20",
   subscription_trim: "text-rose-500 bg-rose-500/10 border-rose-500/20",
   budget_tuning: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
 }
 
-export function CoachStrategyCard({ strategy }: CoachStrategyCardProps) {
-  const getCategoryIcon = () => {
-    switch (strategy.category) {
-      case "emergency_fund":
-        return ShieldAlert
-      case "debt_payoff":
-        return TrendingDown
-      case "goal_acceleration":
-        return Target
-      case "subscription_trim":
-        return Repeat
-      case "budget_tuning":
-        return PiggyBank
-      default:
-        return Sparkles
-    }
-  }
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  emergency_fund: ShieldAlert,
+  debt_payoff: TrendingDown,
+  goal_acceleration: Target,
+  subscription_trim: Repeat,
+  budget_tuning: PiggyBank,
+}
 
-  const Icon = getCategoryIcon()
+export function CoachStrategyCard({ strategy }: CoachStrategyCardProps) {
+  const Icon = CATEGORY_ICONS[strategy.category] ?? Sparkles
   const categoryStyle = CATEGORY_STYLES[strategy.category] || "text-primary bg-primary/10 border-primary/20"
 
   const getImpactBadgeVariant = () => {

@@ -1,17 +1,17 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
 import { ContactWithSummary } from "@/lib/queries/loans"
 import { Contact } from "@/types"
 import { deleteContact } from "@/lib/actions/loans"
 import { ContactDialog } from "./contact-dialog"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Select,
   SelectContent,
@@ -50,11 +50,10 @@ import {
   ArrowDownLeft,
   Clock,
   Edit,
-  ChevronRight,
   Loader2,
   LucideIcon
 } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, getErrorMessage } from "@/lib/utils"
 import Link from "next/link"
 import { toast } from "@/components/ui/toast"
 import { cn } from "cn"
@@ -73,7 +72,6 @@ interface StatCard {
 }
 
 export function ContactsView({ contacts }: ContactsViewProps) {
-  const router = useRouter()
   const [search, setSearch] = useState("")
   const [isPending, startTransition] = useTransition()
   const [deletingContactId, setDeletingContactId] = useState<string | null>(null)
@@ -130,7 +128,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
         try {
           const result = await deleteContact(deletingContactId)
           if (result && !result.success) {
-            reject(new Error((result as any).error || "Failed to delete contact"))
+            reject(new Error(result.error || "Failed to delete contact"))
           } else {
             setDeletingContactId(null)
             resolve(true)
@@ -143,7 +141,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
     toast.promise(p, {
       loading: "Deleting...",
       success: "Contact deleted",
-      error: (err: any) => err.message || "Failed to delete contact",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete contact"),
     })
   }
 
@@ -212,17 +210,16 @@ export function ContactsView({ contacts }: ContactsViewProps) {
           return (
             <Card
               key={idx}
-              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px]"
-              style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px] min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
             >
               <div
                 className="absolute inset-0 opacity-[0.06] pointer-events-none"
-                style={{ background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */}
               />
               <CardContent className="relative p-4 flex items-center gap-3">
                 <div
                   className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  style={{ backgroundColor: `${card.color}18`, color: card.color }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: `${card.color}18`, color: card.color } /* eslint-enable shadcn/no-inline-styles */}
                 >
                   <Icon className="size-[18px]" />
                 </div>
@@ -232,7 +229,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
                   </p>
                   <p
                     className="text-xl font-black tabular-nums leading-tight truncate"
-                    style={{ color: card.urgent ? card.color : undefined }}
+                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { color: card.urgent ? card.color : undefined } /* eslint-enable shadcn/no-inline-styles */}
                   >
                     {card.value}
                   </p>
@@ -247,7 +244,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         {/* Desktop Filter (visible on sm and larger screens) */}
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Tabs value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="all">
                 All ({tabCounts.all})
@@ -267,7 +264,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
 
         {/* Mobile Filter (visible on smaller screens) */}
         <div className="sm:hidden w-full">
-          <Select value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+          <Select value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
             <SelectTrigger className="w-full border-border/40 bg-card h-10">
               <SelectValue placeholder={tabNames[activeTab]} />
             </SelectTrigger>
@@ -332,22 +329,26 @@ export function ContactsView({ contacts }: ContactsViewProps) {
 
             return (
               <Card
-                key={contact._id}
-                className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full justify-between cursor-pointer"
-                onClick={() => router.push(`/contacts/${contact._id}`)}
+                key={contact._id.toString()}
+                className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col h-full cursor-pointer"
               >
+                <Link
+                  href={`/contacts/${contact._id.toString()}`}
+                  aria-label={`View ${contact.name}`}
+                  className="absolute inset-0 z-0"
+                />
                 {/* Top Accent Bar */}
-                <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: hasBorrowing ? "#10b981" : hasLending ? "#ef4444" : "#94a3b8" }} />
+                <div className="h-[3px] w-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: hasBorrowing ? "#10b981" : hasLending ? "#ef4444" : "#94a3b8" } /* eslint-enable shadcn/no-inline-styles */} />
 
                 {/* Header */}
-                <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
+                <CardHeader className="flex items-start justify-between gap-2 px-4 pt-4 pb-2 shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
                       className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                      style={{
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                         backgroundColor: hasBorrowing ? "#10b98118" : hasLending ? "#ef444418" : "#94a3b818",
                         color: hasBorrowing ? "#10b981" : hasLending ? "#ef4444" : "#94a3b8",
-                      }}
+                      } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       <Users className="size-4.5" />
                     </div>
@@ -415,25 +416,29 @@ export function ContactsView({ contacts }: ContactsViewProps) {
                 </CardHeader>
 
                 {/* Body */}
-                <CardContent className="px-4 pb-3 flex flex-col gap-3">
+                <CardContent className="px-4 pb-3 flex-1 flex flex-col justify-between gap-3 min-h-0">
                   {/* Info details */}
-                  <div className="space-y-1 text-xs text-muted-foreground mt-2">
-                    {contact.email && (
-                      <div className="flex items-center gap-2">
-                        <Mail className="size-3.5 text-muted-foreground/75" />
+                  <div className="space-y-1.5 text-xs text-muted-foreground mt-1 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Mail className={cn("size-3.5 shrink-0", contact.email?.trim() ? "text-muted-foreground/75" : "text-muted-foreground/40")} />
+                      {contact.email?.trim() ? (
                         <span className="truncate">{contact.email}</span>
-                      </div>
-                    )}
-                    {contact.phone && (
-                      <div className="flex items-center gap-2">
-                        <Phone className="size-3.5 text-muted-foreground/75" />
-                        <span>{contact.phone}</span>
-                      </div>
-                    )}
+                      ) : (
+                        <span className="text-muted-foreground/50 italic text-[11px] select-none">Not specified</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Phone className={cn("size-3.5 shrink-0", contact.phone?.trim() ? "text-muted-foreground/75" : "text-muted-foreground/40")} />
+                      {contact.phone?.trim() ? (
+                        <span className="truncate">{contact.phone}</span>
+                      ) : (
+                        <span className="text-muted-foreground/50 italic text-[11px] select-none">Not specified</span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Net Outstanding Balance */}
-                  <div className="flex justify-between items-end border-t border-border/30 pt-2.5 mt-1">
+                  <div className="flex justify-between items-end border-t border-border/30 pt-2.5 mt-auto">
                     <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Net Balance</span>
                     <span
                       className={cn(
@@ -450,8 +455,8 @@ export function ContactsView({ contacts }: ContactsViewProps) {
                 </CardContent>
 
                 {/* Footer Link bar */}
-                <Separator className="bg-border/30" />
-                <CardFooter className="px-3 py-2 flex items-center justify-between bg-muted/20 mt-auto" onClick={(e) => e.stopPropagation()}>
+                <Separator className="bg-border/30 shrink-0" />
+                <CardFooter className="px-3 py-2 flex items-center justify-between bg-muted/20 shrink-0" onClick={(e) => e.stopPropagation()}>
                   <span className="text-[10px] text-muted-foreground">
                     {contact.loanCount} total loan{contact.loanCount !== 1 && "s"} recorded
                   </span>
@@ -480,7 +485,7 @@ export function ContactsView({ contacts }: ContactsViewProps) {
             </EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No contacts found</EmptyTitle>
-              <EmptyDescription>Adjust your filters or search to find what you're looking for.</EmptyDescription>
+              <EmptyDescription>Adjust your filters or search to find what you&apos;re looking for.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </Card>

@@ -1,8 +1,7 @@
 "use client"
 
 import { authClient } from "@/lib/auth-client"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { ShieldAlert } from "lucide-react"
 
 export function ImpersonationBanner() {
@@ -11,7 +10,7 @@ export function ImpersonationBanner() {
   if (isPending || !session) return null
 
   // Check if impersonated
-  const impersonatedBy = (session.session as any)?.impersonatedBy
+  const impersonatedBy = (session.session as { impersonatedBy?: string })?.impersonatedBy
 
   if (!impersonatedBy) return null
 

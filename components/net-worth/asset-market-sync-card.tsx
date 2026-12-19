@@ -3,8 +3,8 @@
 import * as React from "react"
 import { Asset, AssetValuation } from "@/types"
 import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Globe, RefreshCw } from "lucide-react"
@@ -77,8 +77,8 @@ export function AssetMarketSyncCard({
         } else {
           toast.add({ title: res.error || "Failed to sync market quote", type: "error" })
         }
-      } catch (err: any) {
-        toast.add({ title: err.message || "An unexpected error occurred", type: "error" })
+      } catch (err: unknown) {
+        toast.add({ title: (err as { message?: string })?.message || "An unexpected error occurred", type: "error" })
       }
     })
   }

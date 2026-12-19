@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { ObjectId } from "mongodb"
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getFinancialScope } from "@/lib/scope"
 import { coachMessagesCollection } from "@/lib/db/collections"
@@ -40,12 +40,13 @@ export async function askCoachAction(rawInput: AskCoachInput): Promise<{
 
     // Save user's question first
     await coachMessagesCollection.insertOne({
+      _id: new ObjectId(),
       userId,
       organizationId,
       role: "user",
       content: question,
       createdAt: new Date(),
-    } as any)
+    })
 
     // Generate grounded response (Gemini if key exists, deterministic fallback otherwise)
     const reply = await generateCoachChatAnswer({
@@ -65,17 +66,17 @@ export async function askCoachAction(rawInput: AskCoachInput): Promise<{
 
     // Save coach's reply
     await coachMessagesCollection.insertOne({
+      _id: new ObjectId(),
       userId,
       organizationId,
       role: "coach",
       content: reply,
       createdAt: new Date(),
-    } as any)
+    })
 
-    revalidatePath("/coach")
     return { success: true, reply }
-  } catch (error: any) {
-    return { success: false, error: error?.message || "Failed to consult coach" }
+  } catch (error: unknown) {
+    return { success: false, error: (error as Error)?.message || "Failed to consult coach" }
   }
 }
 
@@ -91,10 +92,9 @@ export async function clearCoachChatAction(): Promise<{ success: boolean; error?
       ...(organizationId ? { organizationId } : {}),
     })
 
-    revalidatePath("/coach")
     return { success: true }
-  } catch (error: any) {
-    return { success: false, error: error?.message || "Failed to clear chat history" }
+  } catch (error: unknown) {
+    return { success: false, error: (error as Error)?.message || "Failed to clear chat history" }
   }
 }
 
@@ -115,7 +115,7 @@ export async function refreshAiBriefingAction(): Promise<{
     })
 
     return { success: true, brief }
-  } catch (error: any) {
-    return { success: false, error: error?.message || "Failed to generate AI review" }
+  } catch (error: unknown) {
+    return { success: false, error: (error as Error)?.message || "Failed to generate AI review" }
   }
 }

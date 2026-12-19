@@ -1,3 +1,6 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -5,33 +8,32 @@ export const metadata: Metadata = {
   description: "View outstanding balances, loan history, and shared expenses with this contact.",
 }
 import { notFound } from "next/navigation"
-import { requireApprovedUser } from "@/lib/auth-guard"
-import { getFinancialScope, getScopeFilter, buildScopedQuery } from "@/lib/scope"
+import { requirePageAuth } from "@/lib/auth-guard"
+import { getPrivateFinancialScope, getScopeFilter, buildScopedQuery } from "@/lib/scope"
 import { getCollection } from "@/lib/db/collections"
-import { SharedExpense, SharedSettlement } from "@/types"
+import { SharedExpense, SharedSettlement, LoanRepayment } from "@/types"
 import { getContactById, getLoansByContact, getActiveBaseCurrency, getContactBalanceDailyHistory, getLoanRepayments } from "@/lib/queries/loans"
 import { ContactDetails } from "@/components/contacts/contact-details"
 import { unstable_rethrow } from "next/navigation"
 import { serializeData } from "@/lib/utils"
 
-
 interface PageProps {
   params: Promise<{ id: string }>
 }
 
-export default async function ContactDetailPage({ params }: PageProps) {
+async function ContactDetailPageContent({ params }: PageProps) {
   const { id } = await params
-  await requireApprovedUser()
-  const scope = await getFinancialScope()
+  await requirePageAuth()
+  const scope = await getPrivateFinancialScope()
   const scopeFilter = getScopeFilter(scope)
 
   let contact
   let loans
   let baseCurrency
   let history
-  let repayments: any[] = []
-  let sharedExpenses: any[] = []
-  let sharedSettlements: any[] = []
+  let repayments: LoanRepayment[] = []
+  let sharedExpenses: SharedExpense[] = []
+  let sharedSettlements: SharedSettlement[] = []
 
   try {
     contact = await getContactById(id)
@@ -63,7 +65,7 @@ export default async function ContactDetailPage({ params }: PageProps) {
     // Fetch repayments for every loan tied to this contact, in parallel
     const repaymentLists = await Promise.all(loans.map((loan) => getLoanRepayments(loan._id.toString())))
     repayments = repaymentLists.flat()
-  } catch (error: any) {
+  } catch (error: unknown) {
     unstable_rethrow(error)
     notFound()
   }
@@ -78,5 +80,14 @@ export default async function ContactDetailPage({ params }: PageProps) {
       sharedExpenses={serializeData(sharedExpenses)}
       sharedSettlements={serializeData(sharedSettlements)}
     />
+  )
+}
+
+
+export default function ContactDetailPage(props: React.ComponentProps<typeof ContactDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <ContactDetailPageContent {...props} />
+    </Suspense>
   )
 }

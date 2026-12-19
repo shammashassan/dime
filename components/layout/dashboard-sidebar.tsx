@@ -1,34 +1,21 @@
 "use client"
 
 import * as React from "react"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import {
   LayoutDashboard,
-  ArrowLeftRight,
   Wallet,
-  PiggyBank,
-  Target,
-  Repeat,
-  BarChart3,
   Tags,
   Cog,
   Shield,
   LogOut,
   ChevronsUpDown,
-  HandCoins,
   Users,
-  TrendingUp,
-  LineChart,
-  Users2,
-  Calculator,
   CalendarDays,
-  Activity,
   Sparkles,
-  History,
-  Compass,
   ChevronRight,
   Bell,
 } from "lucide-react"
@@ -43,7 +30,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
@@ -158,8 +144,21 @@ function SidebarNav({
   onLinkClick: () => void
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const { state, setOpen } = useSidebar()
   const isCollapsed = state === "collapsed"
+  const prefetchedGroupsRef = React.useRef<Set<string>>(new Set())
+
+  const prefetchGroup = React.useCallback(
+    (title: string, items?: NavSubItem[]) => {
+      if (!items || prefetchedGroupsRef.current.has(title)) return
+      prefetchedGroupsRef.current.add(title)
+      for (const subItem of items) {
+        router.prefetch(subItem.href)
+      }
+    },
+    [router]
+  )
 
   const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
@@ -189,6 +188,7 @@ function SidebarNav({
         }
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [pathname])
 
   return (
@@ -231,6 +231,8 @@ function SidebarNav({
                       tooltip={item.title}
                       isActive={isGroupActive}
                       className="group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:[&>span]:hidden"
+                      onMouseEnter={() => prefetchGroup(item.title, item.items)}
+                      onFocus={() => prefetchGroup(item.title, item.items)}
                       onClick={() => {
                         if (isCollapsed) {
                           setOpen(true)
@@ -248,7 +250,7 @@ function SidebarNav({
                         )}
                       />
                     </SidebarMenuButton>} />
-                  <CollapsibleContent>
+                  <CollapsibleContent keepMounted>
                     <SidebarMenuSub>
                       {item.items?.map((subItem) => {
                         const isSubActive =
@@ -330,7 +332,7 @@ function SidebarNavFallback({
                         )}
                       />
                     </SidebarMenuButton>} />
-                  <CollapsibleContent>
+                  <CollapsibleContent keepMounted>
                     <SidebarMenuSub>
                       {item.items?.map((subItem) => (
                         <SidebarMenuSubItem key={subItem.title}>
@@ -364,7 +366,10 @@ function SidebarNavFallback({
   )
 }
 
-export function DashboardSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function DashboardSidebar({
+  initialUser,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { initialUser?: SidebarUser | null }) {
   const { isMobile, setOpenMobile } = useSidebar()
   const { data: session } = authClient.useSession()
   const mounted = React.useSyncExternalStore(
@@ -380,7 +385,7 @@ export function DashboardSidebar({ ...props }: React.ComponentProps<typeof Sideb
     }
   }, [isMobile, setOpenMobile])
 
-  const user = session?.user as SidebarUser | undefined
+  const user = (session?.user as SidebarUser | undefined) ?? initialUser ?? undefined
   const isAdmin = user?.role === "admin"
 
   const handleSignOut = async () => {
@@ -391,6 +396,7 @@ export function DashboardSidebar({ ...props }: React.ComponentProps<typeof Sideb
       const signOutPromise = authClient.signOut({
         fetchOptions: {
           onSuccess: () => {
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
             window.location.href = "/sign-in"
           },
         },
@@ -404,6 +410,7 @@ export function DashboardSidebar({ ...props }: React.ComponentProps<typeof Sideb
 
       const res = await signOutPromise
       if (res?.data) {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload to reset session/cache
         window.location.href = "/sign-in"
       }
     } catch {

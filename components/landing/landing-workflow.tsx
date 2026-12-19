@@ -116,8 +116,7 @@ export function LandingWorkflow() {
       {/* ── Heading ──────────────────────────────────────────────── */}
       <div className="workflow-heading-zone mb-20 text-center">
         <div
-          className="workflow-eyebrow inline-flex items-center gap-2 rounded-full border border-border/40 bg-muted/30 px-3.5 py-1 text-xs font-semibold backdrop-blur-sm mb-4"
-          style={{ opacity: 0 }}
+          className="workflow-eyebrow inline-flex items-center gap-2 rounded-full border border-border/40 bg-muted/30 px-3.5 py-1 text-xs font-semibold backdrop-blur-sm mb-4 opacity-0"
         >
           Core Operational Loop
         </div>
@@ -135,8 +134,7 @@ export function LandingWorkflow() {
         <svg
           ref={connectorRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden md:block w-full h-full overflow-visible"
-          style={{ top: 0, left: 0 }}
+          className="pointer-events-none absolute inset-0 hidden md:block w-full h-full overflow-visible top-0 left-0"
         >
           {/*
             Two lines connecting card centers.
@@ -147,7 +145,8 @@ export function LandingWorkflow() {
             className="connector-line"
             x1="33.5%" y1="50%"
             x2="34.5%" y2="50%"
-            stroke="rgba(var(--primary), 0.4)"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.4"
             strokeWidth="1"
             strokeLinecap="round"
             strokeDasharray="4 6"
@@ -156,7 +155,8 @@ export function LandingWorkflow() {
             className="connector-line"
             x1="66.5%" y1="50%"
             x2="67.5%" y2="50%"
-            stroke="rgba(var(--primary), 0.4)"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.4"
             strokeWidth="1"
             strokeLinecap="round"
             strokeDasharray="4 6"
@@ -180,8 +180,7 @@ export function LandingWorkflow() {
                     {item.icon}
                   </div>
                   <span
-                    className="step-num font-mono text-2xl font-black text-muted-foreground/25 tabular-nums"
-                    style={{ opacity: 0 }}
+                    className="step-num font-mono text-2xl font-black text-muted-foreground/25 tabular-nums opacity-0"
                   >
                     {item.step}
                   </span>

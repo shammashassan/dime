@@ -7,19 +7,18 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { createSharedExpenseAction } from "@/lib/actions/shared-expenses"
 import { calculateEqualExpenseSplits, calculatePercentageExpenseSplits } from "@/lib/calculations/shared-expenses"
 import { ParticipantType, SharedExpenseParticipant } from "@/types"
-import { Receipt, Users, Plus, Trash2, Scale } from "lucide-react"
+import { Receipt } from "lucide-react"
 import { cn, formatCurrency } from "@/lib/utils"
 
 interface ContactOption {
@@ -54,7 +53,7 @@ export function CreateExpenseDialog({
   const [currency, setCurrency] = useState("USD")
   const [splitMode, setSplitMode] = useState<"equal" | "percentage" | "custom">("equal")
   const [selectedWalletId, setSelectedWalletId] = useState(wallets[0]?.id || "")
-  const [logWalletTx, setLogWalletTx] = useState(wallets.length > 0)
+  const [logWalletTx] = useState(wallets.length > 0)
   const [notes, setNotes] = useState("")
 
   // Default payer is current user
@@ -84,6 +83,7 @@ export function CreateExpenseDialog({
       })
       setParticipantPercentages(pcts)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [selectedParticipants.length, splitMode])
 
   const totalAmountCents = Math.round((parseFloat(amountStr) || 0) * 100)
@@ -196,8 +196,8 @@ export function CreateExpenseDialog({
       setNotes("")
       onOpenChange(false)
       router.refresh()
-    } catch (err: any) {
-      setError(err.message || "Failed to create shared expense")
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message || "Failed to create shared expense")
     } finally {
       setLoading(false)
     }

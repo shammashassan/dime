@@ -1,30 +1,83 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
 import { RecurringRule } from "@/types"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
+import { serializeData } from "@/lib/utils"
 
-export const getRecurringRules = cache(async (userId: string): Promise<RecurringRule[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+function buildScopeFilter(userId: string, orgId?: string | null) {
+  return orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+}
+
+async function fetchRecurringRules(
+  userId: string,
+  orgId?: string | null
+): Promise<RecurringRule[]> {
+  "use cache"
+  cacheTag(`recurring-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
   const recurringColl = await getCollection<RecurringRule>("recurring_rules")
-  return recurringColl.find(filter).sort({ createdAt: -1 }).toArray()
-})
+  const docs = await recurringColl
+    .find(buildScopeFilter(userId, orgId))
+    .sort({ createdAt: -1 })
+    .toArray()
+  return serializeData(docs)
+}
 
-export const getActiveRecurringRules = cache(async (userId: string): Promise<RecurringRule[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+export async function fetchActiveRecurringRules(
+  userId: string,
+  orgId?: string | null
+): Promise<RecurringRule[]> {
+  "use cache"
+  cacheTag(`recurring-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
   const recurringColl = await getCollection<RecurringRule>("recurring_rules")
-  return recurringColl.find({ ...filter, isActive: true }).toArray()
-})
+  const docs = await recurringColl
+    .find({ ...buildScopeFilter(userId, orgId), isActive: true })
+    .toArray()
+  return serializeData(docs)
+}
 
-export const getRecurringRuleById = cache(async (userId: string, ruleId: string): Promise<RecurringRule | null> => {
+async function fetchRecurringRuleById(
+  userId: string,
+  ruleId: string,
+  orgId?: string | null
+): Promise<RecurringRule | null> {
+  "use cache"
+  cacheTag(`recurring-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
   try {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
     const recurringColl = await getCollection<RecurringRule>("recurring_rules")
-    return recurringColl.findOne({ _id: new ObjectId(ruleId), ...filter })
+    const doc = await recurringColl.findOne({
+      _id: new ObjectId(ruleId),
+      ...buildScopeFilter(userId, orgId),
+    })
+    return doc ? serializeData(doc) : null
   } catch {
     return null
   }
+}
+
+export const getRecurringRules = cache(async (userId: string): Promise<RecurringRule[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchRecurringRules(userId, scope.organizationId)
+})
+
+export const getActiveRecurringRules = cache(async (userId: string): Promise<RecurringRule[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchActiveRecurringRules(userId, scope.organizationId)
+})
+
+export const getRecurringRuleById = cache(async (userId: string, ruleId: string): Promise<RecurringRule | null> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchRecurringRuleById(userId, ruleId, scope.organizationId)
 })

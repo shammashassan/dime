@@ -4,7 +4,7 @@ import React, { useRef, useEffect } from "react"
 import type { TimelineDateGroup } from "@/types"
 import { TimelineEventCard } from "./timeline-event-card"
 import { ItemGroup } from "@/components/ui/item"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { formatCurrency, cn } from "@/lib/utils"
 import { CalendarDays, ChevronDown } from "lucide-react"
 

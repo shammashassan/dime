@@ -212,7 +212,7 @@ export function CalendarMonthGrid({ days, currency, onSelectDay }: CalendarMonth
                   )
                 })}
                 {day.events.length > 2 && (
-                  <span className="text-[7.5px] sm:text-[8px] font-medium text-muted-foreground bg-muted/60 px-1 py-0.2 rounded-md w-fit leading-none">
+                  <span className="text-[7.5px] sm:text-[8px] font-medium text-muted-foreground bg-muted/60 px-1 py-0.5 rounded-md w-fit leading-none">
                     +{day.events.length - 2} more
                   </span>
                 )}

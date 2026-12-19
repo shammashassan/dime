@@ -2,11 +2,11 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Bookmark, Plus, Trash2, Tag, Target, Loader2, Sparkles } from "lucide-react"
+import { Bookmark, Plus, Trash2, Loader2 } from "lucide-react"
 import { toast } from "@/components/ui/toast"
 import {
   createWatchlistAction,
@@ -33,6 +33,7 @@ import {
   removeWatchlistItemAction,
 } from "@/lib/actions/watchlists"
 import type { Watchlist, WatchlistItem } from "@/types"
+import type { AddWatchlistItemInput } from "@/lib/schemas/watchlist.schema"
 
 interface WatchlistViewProps {
   watchlists: Array<Watchlist & { items: WatchlistItem[] }>
@@ -48,7 +49,7 @@ export function WatchlistView({ watchlists }: WatchlistViewProps) {
   const [activeWatchlistId, setActiveWatchlistId] = React.useState<string | null>(null)
   const [itemSymbol, setItemSymbol] = React.useState("")
   const [itemName, setItemName] = React.useState("")
-  const [itemAssetType, setItemAssetType] = React.useState<string>("stock")
+  const [itemAssetType, setItemAssetType] = React.useState<AddWatchlistItemInput["assetType"]>("stock")
   const [itemTargetPrice, setItemTargetPrice] = React.useState("")
   const [itemNotes, setItemNotes] = React.useState("")
   const [isAddingItem, setIsAddingItem] = React.useState(false)
@@ -101,7 +102,7 @@ export function WatchlistView({ watchlists }: WatchlistViewProps) {
         watchlistId: activeWatchlistId,
         symbol: itemSymbol.trim().toUpperCase(),
         name: itemName.trim(),
-        assetType: itemAssetType as any,
+        assetType: itemAssetType,
         targetPrice: itemTargetPrice ? parseFloat(itemTargetPrice) : undefined,
         notes: itemNotes.trim() || undefined,
       })

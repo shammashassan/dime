@@ -2,7 +2,7 @@
 
 import { Transaction, Category, Wallet } from "@/types"
 import { formatCurrency, formatDate } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ArrowUpRight, ArrowDownRight, ArrowLeftRight, Calendar, Wallet as WalletIcon, Folder, Tag, AlignLeft, RefreshCw, Clock } from "lucide-react"
 import { CategoryIcon } from "../categories/category-icon"
 
@@ -12,6 +12,32 @@ interface TransactionDetailsProps {
   wallet: Wallet | null
   linkedWallet?: Wallet | null
   categories?: Category[]
+}
+
+function InfoRow({
+  icon: RowIcon,
+  iconElement,
+  label,
+  children,
+}: {
+  icon?: React.ElementType
+  iconElement?: React.ReactNode
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors">
+      <div className="size-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0">
+        {iconElement ?? (RowIcon ? <RowIcon className="size-4 text-muted-foreground" /> : null)}
+      </div>
+      <div className="flex flex-col min-w-0 flex-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
+          {label}
+        </span>
+        <div className="text-sm font-bold text-foreground truncate mt-0.5">{children}</div>
+      </div>
+    </div>
+  )
 }
 
 export function TransactionDetails({
@@ -49,31 +75,6 @@ export function TransactionDetails({
     prefix = transaction.transferType === "credit" ? "+" : "-"
     Icon = ArrowLeftRight
     typeLabel = transaction.transferType === "credit" ? "Transfer (Deposit)" : "Transfer (Withdrawal)"
-  }
-
-  // Small inline row used for the core-details grid — much tighter than the old card layout
-  function InfoRow({
-    icon: RowIcon,
-    label,
-    children,
-  }: {
-    icon: React.ElementType
-    label: string
-    children: React.ReactNode
-  }) {
-    return (
-      <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors">
-        <div className="size-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0">
-          <RowIcon className="size-4 text-muted-foreground" />
-        </div>
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
-            {label}
-          </span>
-          <div className="text-sm font-bold text-foreground truncate mt-0.5">{children}</div>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -118,7 +119,7 @@ export function TransactionDetails({
         <InfoRow icon={WalletIcon} label="Wallet">
           {wallet ? (
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: wallet.color }} />
+              <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: wallet.color } /* eslint-enable shadcn/no-inline-styles */} />
               {wallet.name}
             </span>
           ) : (
@@ -132,20 +133,20 @@ export function TransactionDetails({
             label={transaction.transferType === "debit" ? "Destination Wallet" : "Source Wallet"}
           >
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: linkedWallet.color }} />
+              <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: linkedWallet.color } /* eslint-enable shadcn/no-inline-styles */} />
               {linkedWallet.name}
             </span>
           </InfoRow>
         )}
 
         <InfoRow
-          icon={(props) => (
+          iconElement={
             <CategoryIcon
-              {...props}
+              className="size-4 text-muted-foreground"
               name={transaction.splits && transaction.splits.length > 0 ? "Folder" : (category?.icon ?? "")}
               fallback={Folder}
             />
-          )}
+          }
           label="Category"
         >
           {transaction.splits && transaction.splits.length > 0 ? (
@@ -155,7 +156,7 @@ export function TransactionDetails({
             </span>
           ) : category ? (
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: category.color }} />
+              <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: category.color } /* eslint-enable shadcn/no-inline-styles */} />
               {category.name}
             </span>
           ) : (
@@ -185,7 +186,7 @@ export function TransactionDetails({
                 <div key={split.id || i} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
                   <div className="flex flex-col text-left min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: splitCat?.color || "gray" }} />
+                      <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: splitCat?.color || "gray" } /* eslint-enable shadcn/no-inline-styles */} />
                       <span className="font-semibold text-foreground text-xs sm:text-sm truncate">
                         {splitCat?.name || "Uncategorized"}
                       </span>
@@ -199,7 +200,7 @@ export function TransactionDetails({
                     </div>
                     {split.notes && (
                       <span className="text-xs text-muted-foreground italic mt-0.5 pl-3.5 truncate">
-                        "{split.notes}"
+                        &quot;{split.notes}&quot;
                       </span>
                     )}
                   </div>

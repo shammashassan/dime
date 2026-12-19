@@ -1,3 +1,6 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -5,7 +8,7 @@ export const metadata: Metadata = {
   description: "View savings goal progress, contribution history, and projected completion.",
 }
 import { notFound } from "next/navigation"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getGoalById, getGoalContributions } from "@/lib/queries/goals"
 import { getWallets } from "@/lib/queries/wallets"
 import { GoalDetails } from "@/components/goals/goal-details"
@@ -16,9 +19,9 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-export default async function GoalDetailPage({ params }: PageProps) {
+async function GoalDetailPageContent({ params }: PageProps) {
   const { id } = await params
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   const [goal, contributions, wallets] = await Promise.all([
@@ -34,8 +37,17 @@ export default async function GoalDetailPage({ params }: PageProps) {
   return (
     <GoalDetails
       goal={serializeData(goal)}
-      contributions={serializeData(contributions) as any}
+      contributions={serializeData(contributions)}
       wallets={serializeData(wallets)}
     />
+  )
+}
+
+
+export default function GoalDetailPage(props: React.ComponentProps<typeof GoalDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <GoalDetailPageContent {...props} />
+    </Suspense>
   )
 }

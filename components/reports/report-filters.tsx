@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { CalendarIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { format, startOfMonth, endOfMonth, subMonths } from "date-fns"
+import { format } from "date-fns"
 import { DateRange } from "react-day-picker"
 import { cn } from "cn"
 
@@ -15,14 +15,12 @@ export function ReportFilters() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [isPending, startTransition] = useTransition()
+  const [_isPending, startTransition] = useTransition()
 
   // Retrieve current active values from URL search params
   const paramMonthsCount = searchParams.get("monthsCount")
   const paramCategoryFrom = searchParams.get("categoryFrom")
   const paramCategoryTo = searchParams.get("categoryTo")
-
-  const defaultMonthsCount = paramMonthsCount || "6"
 
   // Define date range state for the Popover Calendar
   const initialDateRange: DateRange | undefined = paramCategoryFrom && paramCategoryTo

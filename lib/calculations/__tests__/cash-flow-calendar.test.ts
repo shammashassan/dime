@@ -6,8 +6,6 @@ import type {
   Transaction,
   RecurringRule,
   BillInstance,
-  Loan,
-  LoanRepayment,
   CalendarPlanEvent,
   Category,
 } from "@/types"
@@ -190,7 +188,7 @@ describe("Cash Flow Calendar Calculation Engine", () => {
       currency: "USD",
       dueDate: new Date("2026-10-18T12:00:00Z"),
       isPaid: false,
-      status: "upcoming" as any,
+      status: "pending",
       version: 1,
       createdAt: new Date(),
       updatedAt: new Date(),

@@ -31,7 +31,7 @@ export function HealthSummaryRow({ data }: HealthSummaryRowProps) {
   return (
     <div className="flex flex-wrap gap-4 w-full">
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Activity}
         color={scoreColor}
         label={
@@ -55,21 +55,21 @@ export function HealthSummaryRow({ data }: HealthSummaryRowProps) {
         valueClassName="capitalize"
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Droplet}
         color="#0ea5e9"
         label="Emergency Runway"
         value={runway}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={PiggyBank}
         color="#10b981"
         label="Net Savings Rate"
         value={savingsRate}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
         icon={Scale}
         color="#f59e0b"
         label="Debt-to-Asset"

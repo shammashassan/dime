@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation"
 import { Goal, Wallet } from "@/types"
 import { GoalCard } from "./goal-card"
 import { GoalFormDialog } from "./goal-form"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Plus, Target, Sparkles, Loader2, Trash2, Search, Activity, Trophy } from "lucide-react"
 import { deleteGoal } from "@/lib/actions/goals"
 import { toast } from "@/components/ui/toast"
 import { Card, CardContent } from "@/components/ui/card"
-import { cn, formatCurrency } from "@/lib/utils"
+import { cn, formatCurrency, getErrorMessage } from "@/lib/utils"
 import {
   Select,
   SelectContent,
@@ -63,12 +63,22 @@ function convertToCurrency(
   return amount
 }
 
-function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: any) {
+interface MetricCardProps {
+  icon: React.ComponentType<{ className?: string }>
+  color: string
+  label: string
+  value: React.ReactNode
+  valueClassName?: string
+  className?: string
+  style?: React.CSSProperties
+}
+
+function MetricCard({ icon: Icon, color, label, value, valueClassName, className, style }: MetricCardProps) {
   return (
     <Card className={cn("group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-[200px]", className)} style={style}>
-      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` }} />
+      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */} />
       <CardContent className="relative p-4 flex items-center gap-3">
-        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: color + "18", color }}>
+        <div className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color + "18", color } /* eslint-enable shadcn/no-inline-styles */}>
           <Icon className="size-[18px]" />
         </div>
         <div className="min-w-0">
@@ -114,7 +124,7 @@ export function GoalList({ initialGoals, wallets, baseCurrency, exchangeRates }:
     toast.promise(deletePromise, {
       loading: "Deleting goal...",
       success: `Goal "${goalName}" deleted successfully`,
-      error: (err: any) => err.message || "Failed to delete goal",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete goal"),
     })
   }
 
@@ -185,16 +195,16 @@ export function GoalList({ initialGoals, wallets, baseCurrency, exchangeRates }:
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Target} color="#6366f1" label="Total Target" value={formatCurrency(metrics.totalTarget, resolvedBaseCurrency)} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Sparkles} color="#10b981" label="Total Saved" value={formatCurrency(metrics.totalSaved, resolvedBaseCurrency)} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Activity} color="#f59e0b" label="Active Goals" value={metrics.activeCount} />
-        <MetricCard style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }} icon={Trophy} color="#8b5cf6" label="Completed Goals" value={metrics.completedCount} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Target} color="#6366f1" label="Total Target" value={formatCurrency(metrics.totalTarget, resolvedBaseCurrency)} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Sparkles} color="#10b981" label="Total Saved" value={formatCurrency(metrics.totalSaved, resolvedBaseCurrency)} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Activity} color="#f59e0b" label="Active Goals" value={metrics.activeCount} />
+        <MetricCard className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]" icon={Trophy} color="#8b5cf6" label="Completed Goals" value={metrics.completedCount} />
       </div>
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         {/* Desktop Filter (visible on sm and larger screens) */}
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={filter} onValueChange={(v) => { if (v) setFilter(v as any) }}>
+          <Tabs value={filter} onValueChange={(v) => { if (v) setFilter(v as typeof filter) }}>
             <TabsList>
               <TabsTrigger value="all">
                 All Goals ({tabCounts.all})
@@ -211,7 +221,7 @@ export function GoalList({ initialGoals, wallets, baseCurrency, exchangeRates }:
 
         {/* Mobile Filter (visible on smaller screens) */}
         <div className="sm:hidden w-full">
-          <Select value={filter} onValueChange={(v) => setFilter(v as any)}>
+          <Select value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
             <SelectTrigger className="w-full border-border/40 bg-card h-10">
               <SelectValue placeholder={tabNames[filter]} />
             </SelectTrigger>
@@ -277,7 +287,7 @@ export function GoalList({ initialGoals, wallets, baseCurrency, exchangeRates }:
             </EmptyMedia>
             <EmptyHeader>
               <EmptyTitle>No goals found</EmptyTitle>
-              <EmptyDescription>Adjust your filters or search to find what you're looking for.</EmptyDescription>
+              <EmptyDescription>Adjust your filters or search to find what you&apos;re looking for.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </Card>

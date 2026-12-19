@@ -13,7 +13,7 @@ import {
 } from "@/lib/schemas/watchlist.schema"
 import type { Watchlist, WatchlistItem } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 
 export async function createWatchlistAction(
   rawInput: CreateWatchlistInput
@@ -38,11 +38,10 @@ export async function createWatchlistAction(
 
     const res = await watchlistsColl.insertOne(newWatchlist as Watchlist)
 
-    updateTag("watchlists")
-    revalidatePath("/investments")
+    updateTag(`watchlists-${session.user.id}`)
     return { success: true, id: res.insertedId.toString() }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to create watchlist" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to create watchlist" }
   }
 }
 
@@ -61,25 +60,21 @@ export async function deleteWatchlistAction(
     const itemsColl = await getCollection<WatchlistItem>("watchlist_items")
 
     const wOid = new ObjectId(watchlistId)
-    const existing = await watchlistsColl.findOne({
+    const deleted = await watchlistsColl.findOneAndDelete({
       _id: wOid,
       ...getScopeFilter(scope),
     })
 
-    if (!existing) {
+    if (!deleted) {
       return { success: false, error: "Watchlist not found or unauthorized" }
     }
 
-    await Promise.all([
-      watchlistsColl.deleteOne({ _id: wOid }),
-      itemsColl.deleteMany({ watchlistId }),
-    ])
+    await itemsColl.deleteMany({ watchlistId })
 
-    updateTag("watchlists")
-    revalidatePath("/investments")
+    updateTag(`watchlists-${scope.userId}`)
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to delete watchlist" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to delete watchlist" }
   }
 }
 
@@ -131,11 +126,10 @@ export async function addWatchlistItemAction(
 
     const res = await itemsColl.insertOne(newItem as WatchlistItem)
 
-    updateTag("watchlists")
-    revalidatePath("/investments")
+    updateTag(`watchlists-${scope.userId}`)
     return { success: true, id: res.insertedId.toString() }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to add watchlist item" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to add watchlist item" }
   }
 }
 
@@ -169,11 +163,10 @@ export async function removeWatchlistItemAction(
 
     await itemsColl.deleteOne({ _id: new ObjectId(itemId) })
 
-    updateTag("watchlists")
-    revalidatePath("/investments")
+    updateTag(`watchlists-${scope.userId}`)
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to remove watchlist item" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to remove watchlist item" }
   }
 }
 
@@ -215,10 +208,9 @@ export async function updateWatchlistItemAction(
 
     await itemsColl.updateOne({ _id: new ObjectId(itemId) }, { $set: updateFields })
 
-    updateTag("watchlists")
-    revalidatePath("/investments")
+    updateTag(`watchlists-${scope.userId}`)
     return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err.message || "Failed to update watchlist item" }
+  } catch (err: unknown) {
+    return { success: false, error: (err as { message?: string })?.message || "Failed to update watchlist item" }
   }
 }

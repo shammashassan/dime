@@ -1,10 +1,12 @@
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Budgets",
   description: "Set and track category budgets, monitor spending thresholds, and prevent overspending.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getBudgetsWithSpending, BudgetWithSpending } from "@/lib/queries/budgets"
 import { getCategories } from "@/lib/queries/categories"
 import { getWallets } from "@/lib/queries/wallets"
@@ -16,8 +18,8 @@ import { unstable_rethrow } from "next/navigation"
 import { serializeData } from "@/lib/utils"
 
 
-export default async function BudgetsPage() {
-  const session = await requireApprovedUser()
+async function BudgetsPageContent() {
+  const session = await requirePageAuth()
   const userId = session.user.id
 
   let budgets: BudgetWithSpending[] = []
@@ -60,5 +62,14 @@ export default async function BudgetsPage() {
       templates={serializeData(templates)}
       recommendation={serializeData(recommendation)}
     />
+  )
+}
+
+
+export default function BudgetsPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <BudgetsPageContent />
+    </Suspense>
   )
 }

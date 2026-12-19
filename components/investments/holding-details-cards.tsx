@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { buildHoldingReturn, calculateDividendSummary } from "@/lib/calculations/investments"
 import type { InvestmentHolding, InvestmentTransaction, Wallet, PriceHistoryPoint } from "@/types"
@@ -635,14 +635,14 @@ export function HoldingPriceRangeCard({
             {/* Filled portion up to current price */}
             <div
               className="absolute inset-y-0 left-0 rounded-full bg-primary/70"
-              style={{ width: `${stats.positionPct}%` }}
+              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { width: `${stats.positionPct}%` } /* eslint-enable shadcn/no-inline-styles */}
             />
             {/* Current price dot */}
             <div
               className="absolute top-1/2 -translate-y-1/2 size-3.5 rounded-full bg-primary border-2 border-background shadow-sm"
-              style={{
+              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                 left: `clamp(0%, calc(${stats.positionPct}% - 7px), calc(100% - 14px))`,
-              }}
+              } /* eslint-enable shadcn/no-inline-styles */}
             />
           </div>
 

@@ -29,7 +29,7 @@ export function ReviewOutflowsCard({
   return (
     <Card
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -40,7 +40,7 @@ export function ReviewOutflowsCard({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               outflows
               {topExpenses.length > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
                   {topExpenses.length}
                 </span>
               )}
@@ -124,7 +124,7 @@ export function ReviewInflowsCard({
   return (
     <Card
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
         className
       )}
     >
@@ -135,7 +135,7 @@ export function ReviewInflowsCard({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               inflows
               {topIncomes.length > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
                   {topIncomes.length}
                 </span>
               )}

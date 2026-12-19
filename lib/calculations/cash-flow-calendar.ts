@@ -367,11 +367,11 @@ export function calculateCashFlowCalendar(
     const repDateStr = format(new Date(rep.date), "yyyy-MM-dd")
     if (repDateStr < todayStr) continue
 
-    const repCurrency = (rep as any).currency || targetCurrency
+    const repCurrency = (rep as LoanRepayment & { currency?: string }).currency || targetCurrency
     const converted = convert(rep.amount, repCurrency)
     const loan = loans.find((l) => l._id.toString() === rep.loanId)
     const isLent = loan?.type === "lent"
-    const loanTitle = loan ? `${(loan as any).name || loan.personName} Repayment` : "Loan Repayment"
+    const loanTitle = loan ? `${loan.personName} Repayment` : "Loan Repayment"
 
     attachEvent({
       id: `loan_rep_${rep._id.toString()}`,

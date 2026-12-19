@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { AssetDialog } from "../asset-dialog"
 import { ValuationDialog } from "../valuation-dialog"
 import { Asset } from "@/types"

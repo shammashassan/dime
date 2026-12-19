@@ -1,10 +1,11 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Settings",
   description: "Manage your account, preferences, categories, budgets, and organization settings.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { unstable_rethrow } from "next/navigation"
 import { getPreferences } from "@/lib/queries/preferences"
 import { getWallets } from "@/lib/queries/wallets"
@@ -15,8 +16,8 @@ import { SettingsView } from "@/components/settings/settings-view"
 import { serializeData } from "@/lib/utils"
 import SettingsLoading from "./loading"
 
-export default async function SettingsPage() {
-  const session = await requireApprovedUser()
+async function SettingsPageContent() {
+  const session = await requirePageAuth()
   const userId = session.user.id
   const activeOrgId = session.session.activeOrganizationId || null
 
@@ -58,5 +59,14 @@ export default async function SettingsPage() {
       orgSettings={serializeData(orgSettings)}
       activeOrgId={activeOrgId}
     />
+  )
+}
+
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<SettingsLoading />}>
+      <SettingsPageContent />
+    </Suspense>
   )
 }

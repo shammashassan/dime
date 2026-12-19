@@ -1,12 +1,14 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId, Filter } from "mongodb"
 import { Budget, Transaction } from "@/types"
-import { getCategories } from "./categories"
-import { getWallets } from "./wallets"
+import { getCategories, fetchCategories } from "./categories"
+import { getWallets, fetchWallets } from "./wallets"
 import { getCurrencyConverter } from "@/lib/currency"
-import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
 import { expandTransactions } from "@/lib/calculations/split-utils"
+import { serializeData } from "@/lib/utils"
 
 export interface BudgetWithSpending extends Budget {
   spent: number
@@ -15,39 +17,83 @@ export interface BudgetWithSpending extends Budget {
   walletName?: string
 }
 
-export const getBudgets = cache(async (userId: string): Promise<Budget[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+function buildBudgetScopeFilter(userId: string, orgId?: string | null) {
+  return orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+}
+
+export async function fetchBudgets(userId: string, orgId?: string | null): Promise<Budget[]> {
+  "use cache"
+  cacheTag(`budgets-${userId}`)
+  cacheLife("minutes")
+
   const budgetsColl = await getCollection<Budget>("budgets")
-  return budgetsColl.find(filter).toArray()
+  const docs = await budgetsColl.find(buildBudgetScopeFilter(userId, orgId)).toArray()
+  return serializeData(docs)
+}
+
+export const getBudgets = cache(async (userId: string): Promise<Budget[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchBudgets(userId, scope.organizationId)
 })
 
-export const getActiveBudgets = cache(async (userId: string): Promise<Budget[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+export async function fetchActiveBudgets(userId: string, orgId?: string | null): Promise<Budget[]> {
+  "use cache"
+  cacheTag(`budgets-${userId}`)
+  cacheLife("minutes")
+
   const budgetsColl = await getCollection<Budget>("budgets")
-  return budgetsColl.find({ ...filter, isActive: true }).toArray()
+  const docs = await budgetsColl.find({ ...buildBudgetScopeFilter(userId, orgId), isActive: true }).toArray()
+  return serializeData(docs)
+}
+
+export const getActiveBudgets = cache(async (userId: string): Promise<Budget[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchActiveBudgets(userId, scope.organizationId)
 })
+
+async function fetchBudgetById(
+  userId: string,
+  budgetId: string,
+  orgId?: string | null
+): Promise<Budget | null> {
+  "use cache"
+  cacheTag(`budgets-${userId}`)
+  cacheLife("minutes")
+
+  if (!ObjectId.isValid(budgetId)) return null
+  const budgetsColl = await getCollection<Budget>("budgets")
+  const doc = await budgetsColl.findOne({ _id: new ObjectId(budgetId), ...buildBudgetScopeFilter(userId, orgId) })
+  return doc ? serializeData(doc) : null
+}
 
 export const getBudgetById = cache(async (userId: string, budgetId: string): Promise<Budget | null> => {
   try {
-    const scope = await getFinancialScope()
-    const filter = getScopeFilter(scope)
-    const budgetsColl = await getCollection<Budget>("budgets")
-    return budgetsColl.findOne({ _id: new ObjectId(budgetId), ...filter })
+    const scope = await getPrivateFinancialScope()
+    return await fetchBudgetById(userId, budgetId, scope.organizationId)
   } catch {
     return null
   }
 })
 
-export const getBudgetsWithSpending = cache(async (userId: string): Promise<BudgetWithSpending[]> => {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
-  const budgets = await getBudgets(userId)
+export async function fetchBudgetsWithSpending(
+  userId: string,
+  orgId?: string | null
+): Promise<BudgetWithSpending[]> {
+  "use cache"
+  cacheTag(`budgets-${userId}`, `transactions-${userId}`, `categories-${userId}`, `wallets-${userId}`)
+  cacheLife("minutes")
+
+  const filter = buildBudgetScopeFilter(userId, orgId)
+  const budgets = await fetchBudgets(userId, orgId)
   const transactionsColl = await getCollection<Transaction>("transactions")
   const [categories, wallets] = await Promise.all([
-    getCategories(userId),
-    getWallets(userId),
+    fetchCategories(userId, orgId),
+    fetchWallets(userId, orgId),
   ])
 
   const categoryMap = new Map(categories.map((c) => [c._id.toString(), c]))
@@ -58,21 +104,17 @@ export const getBudgetsWithSpending = cache(async (userId: string): Promise<Budg
       const cat = categoryMap.get(budget.categoryId)
       const wallet = budget.walletId ? walletMap.get(budget.walletId) : undefined
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const query: any = {
+      const query: Filter<Transaction> = {
         ...filter,
         $or: [
           { categoryId: budget.categoryId },
           { "splits.categoryId": budget.categoryId }
         ],
         type: { $in: ["expense", "transfer"] },
-        date: { $gte: budget.startDate },
-      }
-      if (budget.endDate) {
-        query.date.$lte = budget.endDate
-      }
-      if (budget.walletId) {
-        query.walletId = budget.walletId
+        date: budget.endDate
+          ? { $gte: new Date(budget.startDate), $lte: new Date(budget.endDate) }
+          : { $gte: new Date(budget.startDate) },
+        ...(budget.walletId ? { walletId: budget.walletId } : {}),
       }
 
       const txs = await transactionsColl.find(query).toArray()
@@ -99,7 +141,12 @@ export const getBudgetsWithSpending = cache(async (userId: string): Promise<Budg
     })
   )
 
-  return budgetsWithSpending
+  return serializeData(budgetsWithSpending)
+}
+
+export const getBudgetsWithSpending = cache(async (userId: string): Promise<BudgetWithSpending[]> => {
+  const scope = await getPrivateFinancialScope()
+  return fetchBudgetsWithSpending(userId, scope.organizationId)
 })
 
 // Builds the same category/wallet/date-range query used for spend calculation,
@@ -108,21 +155,17 @@ function buildBudgetTransactionQuery(
   budget: Budget,
   scopeFilter: Filter<Transaction>
 ): Filter<Transaction> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const query: any = {
+  const query: Filter<Transaction> = {
     ...scopeFilter,
     $or: [
       { categoryId: budget.categoryId },
       { "splits.categoryId": budget.categoryId }
     ],
     type: { $in: ["expense", "transfer"] },
-    date: { $gte: budget.startDate },
-  }
-  if (budget.endDate) {
-    query.date.$lte = budget.endDate
-  }
-  if (budget.walletId) {
-    query.walletId = budget.walletId
+    date: budget.endDate
+      ? { $gte: budget.startDate, $lte: budget.endDate }
+      : { $gte: budget.startDate },
+    ...(budget.walletId ? { walletId: budget.walletId } : {}),
   }
   return query
 }
@@ -132,7 +175,7 @@ export const getBudgetWithSpendingById = cache(
     const budget = await getBudgetById(userId, budgetId)
     if (!budget) return null
 
-    const scope = await getFinancialScope()
+    const scope = await getPrivateFinancialScope()
     const filter = getScopeFilter(scope)
     const transactionsColl = await getCollection<Transaction>("transactions")
     const [categories, wallets] = await Promise.all([
@@ -174,7 +217,7 @@ export const getBudgetTransactions = cache(
     const budget = await getBudgetById(userId, budgetId)
     if (!budget) return []
 
-    const scope = await getFinancialScope()
+    const scope = await getPrivateFinancialScope()
     const filter = getScopeFilter(scope)
     const transactionsColl = await getCollection<Transaction>("transactions")
 

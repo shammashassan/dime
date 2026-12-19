@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react"
 import { Category } from "@/types"
 import { deleteCategory } from "@/lib/actions/categories"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Separator } from "@/components/ui/separator"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/shared/responsive-dialog"
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -37,12 +37,12 @@ import {
   Lock,
   Folder,
   Loader2,
-  FolderOpen,
   Tag,
 } from "lucide-react"
 import { CategoryIcon } from "./category-icon"
 import { useRouter } from "next/navigation"
 import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/utils"
 
 interface CategoriesViewProps {
   categories: Category[]
@@ -75,7 +75,7 @@ export function CategoriesView({ categories }: CategoriesViewProps) {
     toast.promise(deletePromise, {
       loading: "Deleting...",
       success: "Category deleted",
-      error: (err: any) => err.message || "Failed to delete category",
+      error: (err: unknown) => getErrorMessage(err, "Failed to delete category"),
     })
   }
 
@@ -121,14 +121,14 @@ export function CategoriesView({ categories }: CategoriesViewProps) {
                 className="group relative py-0 gap-0 overflow-hidden rounded-xl border border-border/50 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 flex flex-col"
               >
                 {/* Left colour strip */}
-                <div className="absolute left-0 top-0 bottom-0 w-[3px] shrink-0" style={{ backgroundColor: c.color }} />
+                <div className="absolute left-0 top-0 bottom-0 w-[3px] shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
 
                 <CardContent className="p-0 flex flex-col justify-between h-full">
                   {/* Top row: icon + name + action buttons in their own fixed row */}
                   <div className="flex items-center pl-4 pr-2 pt-3 pb-1 gap-2.5">
                     <div
                       className="size-8 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110"
-                      style={{ backgroundColor: c.color + "18", color: c.color }}
+                      style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color + "18", color: c.color } /* eslint-enable shadcn/no-inline-styles */}
                     >
                       <CategoryIcon name={c.icon} className="size-3.5" />
                     </div>
@@ -231,13 +231,13 @@ export function CategoriesView({ categories }: CategoriesViewProps) {
               key={c._id.toString()}
               className="relative py-0 gap-0 overflow-hidden rounded-xl border border-border/30 bg-muted/20 flex flex-col cursor-not-allowed opacity-60"
             >
-              <div className="absolute left-0 top-0 bottom-0 w-[3px] opacity-40 shrink-0" style={{ backgroundColor: c.color }} />
+              <div className="absolute left-0 top-0 bottom-0 w-[3px] opacity-40 shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
 
               <CardContent className="p-0 flex flex-col justify-between h-full">
                 <div className="flex items-center pl-4 pr-3 pt-3 pb-1 gap-2.5">
                   <div
                     className="size-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: c.color + "0d", color: c.color + "80" }}
+                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color + "0d", color: c.color + "80" } /* eslint-enable shadcn/no-inline-styles */}
                   >
                     <CategoryIcon name={c.icon} className="size-3.5" />
                   </div>

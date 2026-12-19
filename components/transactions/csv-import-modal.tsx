@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/shared/responsive-dialog"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { 
   FieldGroup, 
   Field, 
@@ -25,7 +25,18 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { FileSpreadsheet, Upload, ArrowRight, ArrowLeft, Check, Sparkles, AlertCircle } from "lucide-react"
+import { FileSpreadsheet, Upload, ArrowRight, ArrowLeft, Sparkles } from "lucide-react"
+
+interface ParsedCSVTransaction {
+  index: number
+  selected: boolean
+  date: Date
+  amount: number
+  description: string
+  categoryName: string
+  type: "expense" | "income"
+  matchedCategoryId?: string
+}
 
 interface CSVImportModalProps {
   open: boolean
@@ -38,10 +49,10 @@ export function CSVImportModal({
   open,
   onOpenChange,
   wallets,
-  categories,
+  categories: _categories,
 }: CSVImportModalProps) {
   const [step, setStep] = useState(1)
-  const [file, setFile] = useState<File | null>(null)
+  const [_file, setFile] = useState<File | null>(null)
   const [csvHeaders, setCsvHeaders] = useState<string[]>([])
   const [csvRows, setCsvRows] = useState<string[][]>([])
   
@@ -54,7 +65,7 @@ export function CSVImportModal({
   const [defaultType, setDefaultType] = useState<"expense" | "income">("expense")
 
   // Preview transactions
-  const [parsedTransactions, setParsedTransactions] = useState<any[]>([])
+  const [parsedTransactions, setParsedTransactions] = useState<ParsedCSVTransaction[]>([])
   const [isImporting, setIsImporting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -144,7 +155,7 @@ export function CSVImportModal({
     const descIdx = csvHeaders.indexOf(descCol)
     const catIdx = categoryCol ? csvHeaders.indexOf(categoryCol) : -1
 
-    const transactions: any[] = []
+    const transactions: ParsedCSVTransaction[] = []
 
     csvRows.forEach((row, i) => {
       if (row.length <= Math.max(dateIdx, amountIdx, descIdx)) return
@@ -161,7 +172,7 @@ export function CSVImportModal({
       }
 
       // Clean amount (supports negative sign representing expenses, positive representing income)
-      let cleanedAmountStr = rawAmount.replace(/[^\d.-]/g, "")
+      const cleanedAmountStr = rawAmount.replace(/[^\d.-]/g, "")
       let amountVal = parseFloat(cleanedAmountStr)
       if (isNaN(amountVal)) amountVal = 0
 
@@ -208,9 +219,9 @@ export function CSVImportModal({
       } else {
         toast.add({ title: "Failed to import transactions", type: "error" })
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.add({ title: err.message || "An error occurred during import", type: "error" })
+      toast.add({ title: (err as { message?: string })?.message || "An error occurred during import", type: "error" })
     } finally {
       setIsImporting(false)
     }
@@ -274,7 +285,7 @@ export function CSVImportModal({
                     {activeWallets.map(w => (
                       <SelectItem key={w._id.toString()} value={w._id.toString()} className="cursor-pointer">
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{w.name} ({w.currency})</span>
                         </div>
                       </SelectItem>
@@ -346,7 +357,7 @@ export function CSVImportModal({
               {/* Default Transaction Type */}
               <Field>
                 <FieldLabel>Default Transaction Type</FieldLabel>
-                <Select value={defaultType} onValueChange={(val) => setDefaultType(val as any)}>
+                <Select value={defaultType} onValueChange={(val) => setDefaultType(val as typeof defaultType)}>
                   <SelectTrigger className="rounded-xl">
                     <SelectValue />
                   </SelectTrigger>

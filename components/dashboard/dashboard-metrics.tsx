@@ -67,35 +67,35 @@ export async function DashboardMetrics({ userId }: DashboardMetricsProps) {
   return (
     <div className="flex flex-wrap gap-4">
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
         icon={Landmark}
         color="#8b5cf6"
         label="Net Worth"
         value={formatCurrency(netWorth, targetCurrency)}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
         icon={ArrowUpRight}
         color="#10b981"
         label="Income This Month"
         value={formatCurrency(thisMonth.income * 100, targetCurrency)}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
         icon={ArrowDownRight}
         color="#f43f5e"
         label="Expenses This Month"
         value={formatCurrency(thisMonth.expense * 100, targetCurrency)}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
         icon={Wallet}
         color="#3b82f6"
         label="Monthly Savings"
         value={formatCurrency(savings * 100, targetCurrency)}
       />
       <MetricCard
-        style={{ minWidth: "clamp(200px, calc((1024px - 100%) * 9999), calc(33.33% - 1rem))" }}
+        className="min-w-[clamp(200px,calc((1024px-100%)*9999),calc(33.33%-1rem))]"
         icon={savingsDiff >= 0 ? TrendingUp : TrendingDown}
         color={savingsDiff >= 0 ? "#10b981" : "#f43f5e"}
         label="Savings Trend"

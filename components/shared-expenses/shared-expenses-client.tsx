@@ -1,11 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import {
   Empty,
   EmptyDescription,
@@ -23,7 +22,6 @@ import {
 import { CreateExpenseDialog } from "./create-expense-dialog"
 import { SettleUpDialog } from "./settle-up-dialog"
 import { ExpensesList } from "./expenses-list"
-import { SettlementsList } from "./settlements-list"
 import { BalancesOverviewCard } from "./balances-overview-card"
 import { SharedExpensesOverviewViewModel, ParticipantType } from "@/types"
 import {
@@ -36,7 +34,6 @@ import {
   Receipt,
   Scale,
   Sparkles,
-  TrendingUp,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 
@@ -191,17 +188,16 @@ export function SharedExpensesClient({
           return (
             <Card
               key={idx}
-              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-50"
-              style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(33.33% - 1rem))" }}
+              className="group relative py-0 gap-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex-1 min-w-50 min-w-[clamp(200px,calc((1064px-100%)*9999),calc(33.33%-1rem))]"
             >
               <div
                 className="absolute inset-0 opacity-[0.06] pointer-events-none"
-                style={{ background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { background: `radial-gradient(120% 100% at 0% 0%, ${card.color}, transparent 60%)` } /* eslint-enable shadcn/no-inline-styles */}
               />
               <CardContent className="relative p-4 flex items-center gap-3">
                 <div
                   className="size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  style={{ backgroundColor: `${card.color}18`, color: card.color }}
+                  style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: `${card.color}18`, color: card.color } /* eslint-enable shadcn/no-inline-styles */}
                 >
                   <Icon className="size-4.5" />
                 </div>
@@ -222,7 +218,7 @@ export function SharedExpensesClient({
       {/* ── Control & Filter Bar matching reference ── */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap md:flex-nowrap gap-3 items-stretch sm:items-center justify-between w-full">
         <div className="hidden sm:flex shrink-0">
-          <Tabs value={activeTab === "pairwise" ? "simplified" : activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Tabs value={activeTab === "pairwise" ? "simplified" : activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <TabsList>
               <TabsTrigger value="expenses">
                 Expenses ({viewModel.recentExpenses.length})
@@ -236,7 +232,7 @@ export function SharedExpensesClient({
 
         {/* Mobile Filter (visible on smaller screens) */}
         <div className="sm:hidden w-full">
-          <Select value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as any) }}>
+          <Select value={activeTab} onValueChange={(v) => { if (v) setActiveTab(v as typeof activeTab) }}>
             <SelectTrigger className="w-full border-border/40 bg-card h-10">
               <SelectValue />
             </SelectTrigger>

@@ -28,7 +28,7 @@ export function matchCondition(
     return false
   }
 
-  let transactionValue: any = undefined
+  let transactionValue: unknown = undefined
   if (field === "description") {
     const isTextOperator = ["contains", "equals", "starts_with", "ends_with", "regex"].includes(operator)
     if (isTextOperator && transaction.splits && transaction.splits.length > 0) {
@@ -110,7 +110,7 @@ export function executeAutomationRules(
     .sort((a, b) => b.priority - a.priority)
 
   // Track modified fields to resolve conflicts (idempotency and priority win)
-  const appliedFields: Record<string, { ruleId: string; ruleName: string; value: any }> = {}
+  const appliedFields: Record<string, { ruleId: string; ruleName: string; value: unknown }> = {}
 
   for (const rule of sortedRules) {
     const ruleIdStr = rule._id.toString()
@@ -157,7 +157,7 @@ export function executeAutomationRules(
     // 4. Apply actions with conflict resolution
     for (const action of rule.actions) {
       let fieldToModify = ""
-      let valueToApply: any = undefined
+      let valueToApply: unknown = undefined
 
       switch (action.type) {
         case "assign_category":
@@ -209,7 +209,8 @@ export function executeAutomationRules(
       // Tags are appended/unionized rather than overwritten, which is naturally idempotent
       if (fieldToModify === "tags") {
         const currentTags = modifiedTransaction.tags || []
-        const newTags = Array.from(new Set([...currentTags, ...valueToApply]))
+        const addedTags = Array.isArray(valueToApply) ? (valueToApply as string[]) : []
+        const newTags = Array.from(new Set([...currentTags, ...addedTags]))
         modifiedTransaction.tags = newTags
         actionsApplied.push(action)
         continue
@@ -235,20 +236,21 @@ export function executeAutomationRules(
         }
 
         if (fieldToModify === "categoryId") {
-          modifiedTransaction.categoryId = valueToApply
+          modifiedTransaction.categoryId = typeof valueToApply === "string" ? valueToApply : undefined
         } else if (fieldToModify === "budgetId") {
-          modifiedTransaction.budgetId = valueToApply
+          modifiedTransaction.budgetId = typeof valueToApply === "string" ? valueToApply : undefined
         } else if (fieldToModify === "notes") {
-          modifiedTransaction.notes = valueToApply
+          modifiedTransaction.notes = typeof valueToApply === "string" ? valueToApply : undefined
         } else if (fieldToModify === "isRecurring") {
-          modifiedTransaction.isRecurring = valueToApply
-        } else if (fieldToModify === "flag_status") {
-          modifiedTransaction.isFlagged = valueToApply.isFlagged
-          modifiedTransaction.needsReview = valueToApply.needsReview
+          modifiedTransaction.isRecurring = Boolean(valueToApply)
+        } else if (fieldToModify === "flag_status" && typeof valueToApply === "object" && valueToApply !== null) {
+          const flags = valueToApply as { isFlagged?: boolean; needsReview?: boolean }
+          modifiedTransaction.isFlagged = flags.isFlagged
+          modifiedTransaction.needsReview = flags.needsReview
         } else if (fieldToModify === "splits") {
-          modifiedTransaction.splits = valueToApply
+          modifiedTransaction.splits = valueToApply as Transaction["splits"]
         } else if (fieldToModify === "walletId") {
-          modifiedTransaction.walletId = valueToApply
+          modifiedTransaction.walletId = typeof valueToApply === "string" ? valueToApply : modifiedTransaction.walletId
         }
 
         actionsApplied.push(action)

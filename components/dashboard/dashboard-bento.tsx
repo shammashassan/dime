@@ -1,6 +1,5 @@
 import React from "react"
 import { BentoEntrance } from "./bento-entrance"
-import { DashboardHeader } from "./dashboard-header"
 import { FinancialFocusStrip } from "./financial-focus-strip"
 import { CommandCenterCard } from "./command-center-card"
 import { QuickLogCard } from "./quick-log-card"
@@ -21,9 +20,6 @@ import { HeatmapDaySummary, HeatmapHabitStats } from "@/lib/calculations/heatmap
 import { Wallet, Category, Contact, Goal, DashboardFocusCounts, OwedSummaries, HealthTier, PillarId, PillarScore, LatestCompletedMonthSummary } from "@/types"
 
 export interface DashboardBentoProps {
-  userName: string
-  scopeName?: string
-  isOrganization?: boolean
   latestMonthSummary?: LatestCompletedMonthSummary
   wallets: Wallet[]
   categories: Category[]
@@ -52,9 +48,6 @@ export interface DashboardBentoProps {
 }
 
 export function DashboardBento({
-  userName,
-  scopeName,
-  isOrganization,
   latestMonthSummary,
   wallets,
   categories,
@@ -78,10 +71,7 @@ export function DashboardBento({
   defaultWalletId,
 }: DashboardBentoProps) {
   return (
-    <BentoEntrance className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
-      {/* Header */}
-      <DashboardHeader userName={userName} scopeName={scopeName} isOrganization={isOrganization} />
-
+    <BentoEntrance className="flex flex-col gap-6 w-full">
       {/* Proactive Monthly Review Announcement Banner (1st–14th of month) */}
       <MonthlyReviewBanner summary={latestMonthSummary} />
 

@@ -6,10 +6,9 @@ import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Calendar } from "@/components/ui/calendar"
 import { Separator } from "@/components/ui/separator"
-import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible"
 import { Category, Wallet } from "@/types"
 import {
@@ -17,7 +16,6 @@ import {
   Calendar as CalendarIcon,
   SlidersHorizontal,
   X,
-  ChevronDown,
   CircleDashed,
   Loader2,
   Layers,
@@ -292,7 +290,7 @@ export function TransactionFilters({
                 </SelectItem>
                 <SelectItem value="transfer">
                   <div className="flex items-center gap-2">
-                    <ArrowLeftRight className="size-3.5 text-sky-500 shrink-0" />
+                    <ArrowLeftRight className="size-3.5 text-blue-500 shrink-0" />
                     <span>Transfer</span>
                   </div>
                 </SelectItem>
@@ -319,7 +317,7 @@ export function TransactionFilters({
                 {categories.map((c) => (
                   <SelectItem key={c._id.toString()} value={c._id.toString()}>
                     <div className="flex items-center gap-2">
-                      <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                      <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: c.color } /* eslint-enable shadcn/no-inline-styles */} />
                       <span className="truncate">{c.name}</span>
                     </div>
                   </SelectItem>
@@ -386,7 +384,7 @@ export function TransactionFilters({
                   {wallets.map((w) => (
                     <SelectItem key={w._id.toString()} value={w._id.toString()}>
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: w.color }} />
+                        <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                         <span className="truncate">{w.name}</span>
                       </div>
                     </SelectItem>

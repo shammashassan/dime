@@ -1,7 +1,9 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { searchEntities } from "@/lib/queries/search"
-import { getSavedSearchesAction } from "@/lib/actions/search"
+import { getSavedSearches } from "@/lib/queries/saved-searches"
 import { SearchResultsView } from "@/components/search/search-results-view"
 import SearchLoading from "./loading"
 import { serializeData } from "@/lib/utils"
@@ -18,19 +20,18 @@ interface SearchPageProps {
   }>
 }
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; entity?: string }>
-}) {
-  const session = await requireApprovedUser()
+async function SearchPageContent({ searchParams }: SearchPageProps) {
+  const [session, scope, params] = await Promise.all([
+    requirePageAuth(),
+    getPrivateFinancialScope(),
+    searchParams,
+  ])
   const userId = session.user.id
-  const params = await searchParams
   const rawQuery = params.q || ""
 
   const [results, savedSearches] = await Promise.all([
     searchEntities(userId, rawQuery, { limitPerEntity: 20 }),
-    getSavedSearchesAction(),
+    getSavedSearches(userId, scope.organizationId),
   ])
 
   return (
@@ -39,5 +40,13 @@ export default async function SearchPage({
       initialResults={serializeData(results)}
       initialSavedSearches={serializeData(savedSearches)}
     />
+  )
+}
+
+export default function SearchPage({ searchParams }: SearchPageProps) {
+  return (
+    <Suspense fallback={<SearchLoading />}>
+      <SearchPageContent searchParams={searchParams} />
+    </Suspense>
   )
 }

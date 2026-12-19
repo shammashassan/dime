@@ -1,10 +1,10 @@
 import * as React from "react"
 import Link from "next/link"
 import { getFinancialHealthData } from "@/lib/queries/financial-health"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
 import { HealthTier } from "@/types"
 import { cn } from "cn"
 import { Activity, ArrowRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react"
@@ -35,30 +35,22 @@ export async function FinancialHealthWidget({ userId, className }: FinancialHeal
   const topRec = recommendations[0]
 
   return (
-    <Card className={cn("rounded-2xl border-border/40 flex flex-col justify-between", className)}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/10 text-primary rounded-xl shrink-0">
-              <Activity className="size-4" />
-            </div>
-            <div>
-              <CardTitle className="text-base font-bold text-foreground">
-                Financial Health
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                Composite wellness score
-              </CardDescription>
-            </div>
-          </div>
-
+    <Card size="sm" className={cn("border-border/40 flex flex-col justify-between", className)}>
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Activity className="size-4 text-primary" />
+            <span className="text-muted-foreground">Financial Health</span>
+          </span>
+        </CardTitle>
+        <CardAction>
           <Badge variant={tierInfo.variant} className="text-xs font-semibold px-2.5 py-0.5 rounded-lg">
             {tierInfo.label}
           </Badge>
-        </div>
+        </CardAction>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4 pt-1 pb-4">
+      <CardContent className="flex flex-col gap-4">
         {/* Score & Progress */}
         <div className="flex flex-col gap-2">
           <div className="flex justify-between items-baseline">

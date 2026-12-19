@@ -3,12 +3,12 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
 import { Category } from "@/types"
-import { getFinancialScope } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
 
-async function fetchCategories(userId: string, orgId?: string | null): Promise<Category[]> {
+export async function fetchCategories(userId: string, orgId?: string | null): Promise<Category[]> {
   "use cache"
-  cacheTag("categories", `categories-${userId}`)
+  cacheTag(`categories-${userId}`)
   cacheLife("hours")
 
   const categoriesColl = await getCollection<Category>("categories")
@@ -31,7 +31,7 @@ async function fetchCategories(userId: string, orgId?: string | null): Promise<C
 }
 
 export const getCategories = cache(async (userId: string): Promise<Category[]> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchCategories(userId, scope.organizationId)
 })
 
@@ -41,7 +41,7 @@ async function fetchCategoryById(
   orgId?: string | null
 ): Promise<Category | null> {
   "use cache"
-  cacheTag("categories", `categories-${userId}`)
+  cacheTag(`categories-${userId}`)
   cacheLife("hours")
 
   try {
@@ -69,6 +69,6 @@ async function fetchCategoryById(
 }
 
 export const getCategoryById = cache(async (userId: string, categoryId: string): Promise<Category | null> => {
-  const scope = await getFinancialScope()
+  const scope = await getPrivateFinancialScope()
   return fetchCategoryById(userId, categoryId, scope.organizationId)
 })

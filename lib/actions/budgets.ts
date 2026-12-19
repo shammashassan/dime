@@ -5,13 +5,13 @@ import { getCollection } from "@/lib/db/collections"
 import { budgetSchema, BudgetInput } from "@/lib/schemas/budget.schema"
 import { Budget } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { db } from "@/lib/db/client"
 import { canManageBudgets, Role } from "@/lib/permissions"
 
 export async function createBudget(input: BudgetInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = budgetSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -51,14 +51,13 @@ export async function createBudget(input: BudgetInput) {
 
   const result = await budgetsColl.insertOne(budget as Budget)
 
-  updateTag("budgets")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
 export async function updateBudget(id: string, input: BudgetInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = budgetSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -76,10 +75,7 @@ export async function updateBudget(id: string, input: BudgetInput) {
   const budgetsColl = await getCollection<Budget>("budgets")
   const budgetOid = new ObjectId(id)
 
-  const existing = await budgetsColl.findOne({ _id: budgetOid, ...getScopeFilter(scope) })
-  if (!existing) throw new Error("Budget not found")
-
-  await budgetsColl.updateOne(
+  const res = await budgetsColl.updateOne(
     { _id: budgetOid, ...getScopeFilter(scope) },
     {
       $set: {
@@ -96,18 +92,19 @@ export async function updateBudget(id: string, input: BudgetInput) {
         updatedAt: new Date(),
         updatedBy: scope.userId,
       },
-      $inc: { version: 1 }
+      $inc: { version: 1 },
     }
   )
 
-  updateTag("budgets")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  if (res.matchedCount === 0) throw new Error("Budget not found")
+
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
 export async function deleteBudget(id: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
 
   const scope = await getFinancialScope()
   if (scope.isOrganization) {
@@ -124,13 +121,13 @@ export async function deleteBudget(id: string) {
   const budgetsColl = await getCollection<Budget>("budgets")
   const budgetOid = new ObjectId(id)
 
-  const existing = await budgetsColl.findOne({ _id: budgetOid, ...getScopeFilter(scope) })
-  if (!existing) throw new Error("Budget not found")
+  const deleted = await budgetsColl.findOneAndDelete({
+    _id: budgetOid,
+    ...getScopeFilter(scope),
+  })
+  if (!deleted) throw new Error("Budget not found")
 
-  await budgetsColl.deleteOne({ _id: budgetOid, ...getScopeFilter(scope) })
-
-  updateTag("budgets")
-  revalidatePath("/budgets")
-  updateTag("dashboard")
+  updateTag(`budgets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }

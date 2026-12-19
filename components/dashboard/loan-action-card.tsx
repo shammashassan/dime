@@ -14,8 +14,9 @@ import {
 import { toast } from "@/components/ui/toast"
 import { format } from "date-fns"
 
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { AppButton as Button } from "@/components/shared/app-button"
 import {
   Select,
   SelectContent,
@@ -104,26 +105,31 @@ export function LoanActionCard({ contacts, owedSummary, className }: LoanActionC
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col justify-between border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
-      {/* Header with micro-label and deep link */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0 flex-1">
-          lending & debts
-        </span>
-        <Link
-          href="/loans"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View all loans</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+      {/* Header with icon and deep link */}
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <HandCoins className="size-4 text-violet-500" />
+            <span className="text-muted-foreground">Lending &amp; Debts</span>
+          </span>
+        </CardTitle>
+        <CardAction>
+          <Link
+            href="/loans"
+            className="text-xs text-primary/70 hover:text-primary hover:underline"
+          >
+            View all →
+          </Link>
+        </CardAction>
+      </CardHeader>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+      <CardContent className="flex-1 flex flex-col justify-between gap-3">
         {/* Live aggregate debt position badges */}
         <div className="grid grid-cols-2 gap-2">
           <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-2.5">
@@ -159,34 +165,18 @@ export function LoanActionCard({ contacts, owedSummary, className }: LoanActionC
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 border-t border-border/40 pt-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Quick Record</span>
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/50 border border-border/40">
-              <button
-                type="button"
-                onClick={() => setType("lent")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 px-3 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer min-w-[95px]",
-                  type === "lent"
-                    ? "bg-background text-emerald-600 dark:text-emerald-400 shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ArrowUpRight className="size-3.5 shrink-0" />
-                <span>I Lent</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setType("borrowed")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 px-3 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer min-w-[95px]",
-                  type === "borrowed"
-                    ? "bg-background text-amber-600 dark:text-amber-400 shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ArrowDownLeft className="size-3.5 shrink-0" />
-                <span>I Borrowed</span>
-              </button>
-            </div>
+            <Tabs value={type} onValueChange={(val) => { if (val) setType(val as "lent" | "borrowed") }}>
+              <TabsList>
+                <TabsTrigger value="lent">
+                  <ArrowUpRight className="size-3.5" />
+                  <span>I Lent</span>
+                </TabsTrigger>
+                <TabsTrigger value="borrowed">
+                  <ArrowDownLeft className="size-3.5" />
+                  <span>I Borrowed</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -324,7 +314,7 @@ export function LoanActionCard({ contacts, owedSummary, className }: LoanActionC
             </Button>
           </div>
         </form>
-      </div>
+      </CardContent>
     </Card>
   )
 }

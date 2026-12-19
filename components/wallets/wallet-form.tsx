@@ -7,7 +7,7 @@ import { z } from "zod"
 import { useRouter } from "next/navigation"
 import { Wallet } from "@/types"
 import { createWallet, updateWallet } from "@/lib/actions/wallets"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -24,6 +24,7 @@ import {
   Loader2,
 } from "lucide-react"
 import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/utils"
 
 const clientWalletSchema = z.object({
   name: z.string().min(1, "Name is required").max(50, "Name must be 50 characters or less"),
@@ -36,6 +37,7 @@ const clientWalletSchema = z.object({
 })
 
 type ClientWalletInput = z.infer<typeof clientWalletSchema>
+type ClientWalletFormInput = z.input<typeof clientWalletSchema>
 
 const PRESETS = {
   currencies: ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "JPY", "SGD"],
@@ -113,15 +115,14 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
     watch,
     setValue,
     formState: { errors, isDirty },
-  } = useForm<any>({
+  } = useForm<ClientWalletFormInput, unknown, ClientWalletInput>({
     resolver: zodResolver(clientWalletSchema),
-    defaultValues,
+    defaultValues: defaultValues as ClientWalletFormInput,
   })
 
   const selectedColor = watch("color")
-  const selectedCurrency = watch("currency")
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: ClientWalletInput) => {
     setLoading(true)
     setError(null)
 
@@ -161,8 +162,8 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
     toast.promise(savePromise, {
       loading: isEditing ? "Saving changes..." : "Creating wallet...",
       success: isEditing ? "Wallet updated successfully" : "Wallet created successfully",
-      error: (err: any) => {
-        const errMsg = err.message || "Failed to save wallet. Please try again."
+      error: (err: unknown) => {
+        const errMsg = getErrorMessage(err, "Failed to save wallet. Please try again.")
         setError(errMsg)
         return errMsg
       },
@@ -196,7 +197,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
               {...register("name")}
             />
           </InputGroup>
-          {errors.name && <FieldError>{(errors.name as any).message}</FieldError>}
+          {errors.name && <FieldError>{errors.name?.message}</FieldError>}
         </Field>
 
         {/* Wallet Type */}
@@ -220,7 +221,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
               </Select>
             )}
           />
-          {errors.type && <FieldError>{(errors.type as any).message}</FieldError>}
+          {errors.type && <FieldError>{errors.type?.message}</FieldError>}
         </Field>
 
         {/* Currency and Balance */}
@@ -245,7 +246,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
                 </Select>
               )}
             />
-            {errors.currency && <FieldError>{(errors.currency as any).message}</FieldError>}
+            {errors.currency && <FieldError>{errors.currency?.message}</FieldError>}
           </Field>
 
           <Field data-invalid={!!errors.balance}>
@@ -259,7 +260,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
                 {...register("balance")}
               />
             </InputGroup>
-            {errors.balance && <FieldError>{(errors.balance as any).message}</FieldError>}
+            {errors.balance && <FieldError>{errors.balance?.message}</FieldError>}
           </Field>
         </div>
 
@@ -270,7 +271,6 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
             control={control}
             name="icon"
             render={({ field }) => {
-              const SelectedIcon = ICON_COMPONENTS[field.value] || WalletIcon
               return (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger aria-invalid={!!errors.icon} className="h-10 rounded-xl">
@@ -295,7 +295,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
               )
             }}
           />
-          {errors.icon && <FieldError>{(errors.icon as any).message}</FieldError>}
+          {errors.icon && <FieldError>{errors.icon?.message}</FieldError>}
         </Field>
 
         {/* Custom Theme Color */}
@@ -328,8 +328,11 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
                 name="color"
                 render={({ field }) => (
                   <ToggleGroup
-                    value={field.value}
-                    onValueChange={(val) => val && field.onChange(val)}
+                    value={field.value ? [field.value] : []}
+                    onValueChange={(val) => {
+                      const v = val?.[0]
+                      if (v) field.onChange(v)
+                    }}
                     variant="outline"
                     spacing={2}
                     className="flex-wrap gap-2 w-full justify-start"
@@ -339,10 +342,10 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
                         key={c}
                         value={c}
                         className="size-7 rounded-full p-0 border border-border/60 hover:scale-105 transition-transform"
-                        style={{
+                        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                           backgroundColor: c,
                           boxShadow: selectedColor === c ? `0 0 0 2px var(--background), 0 0 0 4px ${c}` : "none",
-                        }}
+                        } /* eslint-enable shadcn/no-inline-styles */}
                       >
                         <span className="sr-only">{c}</span>
                       </ToggleGroupItem>
@@ -370,7 +373,7 @@ export function WalletForm({ initialWallet, onSuccess }: WalletFormProps) {
               </div>
             )}
           </div>
-          {errors.color && <FieldError>{(errors.color as any).message}</FieldError>}
+          {errors.color && <FieldError>{errors.color?.message}</FieldError>}
         </Field>
       </FieldGroup>
 

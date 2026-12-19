@@ -5,8 +5,7 @@ import { getCollection } from "@/lib/db/collections"
 import { investmentTransactionSchema, InvestmentTransactionInput } from "@/lib/schemas/investment.schema"
 import { InvestmentTransaction, InvestmentPrice } from "@/types"
 import { getFinancialScope } from "@/lib/scope"
-import { revalidatePath, updateTag } from "next/cache"
-import { ObjectId } from "mongodb"
+import { updateTag } from "next/cache"
 
 export async function recordTransaction(input: InvestmentTransactionInput) {
   await requireApprovedUser()
@@ -63,8 +62,7 @@ export async function recordTransaction(input: InvestmentTransactionInput) {
 
   const result = await transactionsColl.insertOne(tx as InvestmentTransaction)
 
-  updateTag("investments")
-  revalidatePath("/investments")
+  updateTag(`investments-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
@@ -85,7 +83,6 @@ export async function recordPriceSnapshot(holdingId: string, price: number, date
 
   const result = await pricesColl.insertOne(snapshot as InvestmentPrice)
 
-  updateTag("investments")
-  revalidatePath("/investments")
+  updateTag(`investments-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }

@@ -44,8 +44,10 @@ export function InsightsCard({ viewModel }: { viewModel: NetWorthOverviewViewMod
                 const iconColor = colorMap[insight.type]
                 return (
                   <Item key={insight.id} className="items-start px-2.5 py-2 hover:bg-muted/60 transition-colors rounded-xl cursor-pointer" render={<Link href={insight.href || "#"} className="w-full flex items-start gap-2.5" />}>
-                      <ItemMedia className={cn("size-7 rounded-lg border shrink-0 mt-0.5", iconColor)}>
-                        <Icon className="size-3.5" />
+                      <ItemMedia>
+                        <div className={cn("size-7 rounded-lg border shrink-0 mt-0.5 flex items-center justify-center", iconColor)}>
+                          <Icon className="size-3.5" />
+                        </div>
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <p className="text-[11px] font-medium leading-relaxed text-foreground">{insight.text}</p>

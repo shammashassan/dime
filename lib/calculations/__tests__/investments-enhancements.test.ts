@@ -63,7 +63,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
           date: new Date("2025-01-01"),
           createdAt: new Date(),
           updatedAt: new Date(),
-        } as any,
+        } as unknown as InvestmentTransaction,
       ]
 
       // Current value: 10 shares * $180 = $1,800 (180,000 cents)
@@ -93,7 +93,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
           date: new Date("2025-03-15"),
           createdAt: new Date(),
           updatedAt: new Date(),
-        } as any,
+        } as unknown as InvestmentTransaction,
         {
           _id: new ObjectId(),
           userId: "u1",
@@ -108,7 +108,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
           date: new Date("2025-09-15"),
           createdAt: new Date(),
           updatedAt: new Date(),
-        } as any,
+        } as unknown as InvestmentTransaction,
       ]
 
       const costBasisCents = 200000 // $2,000
@@ -136,7 +136,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
         currentPrice: 200, // $10,000
         totalCostBasis: 800000,
         status: "active",
-      } as any,
+      } as unknown as InvestmentHolding,
       {
         _id: new ObjectId(),
         userId: "u1",
@@ -148,7 +148,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
         currentPrice: 450, // $9,000
         totalCostBasis: 850000,
         status: "active",
-      } as any,
+      } as unknown as InvestmentHolding,
       {
         _id: new ObjectId(),
         userId: "u1",
@@ -160,7 +160,7 @@ describe("Investment Portfolio Enhancements Calculation Engine", () => {
         currentPrice: 60000, // $6,000
         totalCostBasis: 500000,
         status: "active",
-      } as any,
+      } as unknown as InvestmentHolding,
     ]
 
     it("evaluates sector allocations", () => {

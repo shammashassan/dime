@@ -1,3 +1,6 @@
+import type * as React from "react"
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -5,7 +8,7 @@ export const metadata: Metadata = {
   description: "View valuation history and asset information.",
 }
 import { notFound } from "next/navigation"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getAssetById, getAssetValuations } from "@/lib/queries/assets"
 import { AssetDetails } from "@/components/net-worth/asset-details"
 import { serializeData } from "@/lib/utils"
@@ -15,13 +18,13 @@ import {
   generateAssetValuationBriefing,
 } from "@/lib/calculations/asset-valuation"
 
-export default async function AssetDetailPage({
+async function AssetDetailPageContent({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  await requireApprovedUser()
+  await requirePageAuth()
 
   const asset = await getAssetById(id)
   if (!asset) {
@@ -44,5 +47,14 @@ export default async function AssetDetailPage({
       valuationMetrics={serializeData(metrics)}
       valuationBriefing={serializeData(briefing)}
     />
+  )
+}
+
+
+export default function AssetDetailPage(props: React.ComponentProps<typeof AssetDetailPageContent>) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <AssetDetailPageContent {...props} />
+    </Suspense>
   )
 }

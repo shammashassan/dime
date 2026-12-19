@@ -4,6 +4,7 @@
  * Connects to MONGODB_URI and ensures all compound, unique, and TTL indexes exist.
  */
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { MongoClient } = require("mongodb")
 const fs = require("fs")
 const path = require("path")
@@ -198,6 +199,11 @@ async function run() {
       { createdAt: 1 },
       { expireAfterSeconds: 30 * 24 * 60 * 60 }
     ).catch(() => {})
+
+    // 12b. Better Auth rate limit
+    console.log("Creating indexes for rateLimit...")
+    const rateLimit = db.collection("rateLimit")
+    await rateLimit.createIndex({ key: 1 }, { unique: true }).catch(() => {})
 
     // 13. System default categories seeding
     const categoryCount = await categories.countDocuments({ userId: null })

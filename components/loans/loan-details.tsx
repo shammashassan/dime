@@ -8,14 +8,13 @@ import { LoanDialog } from "./loan-dialog"
 import { RepaymentDialog } from "./repayment-dialog"
 import { ContactDialog } from "@/components/contacts/contact-dialog"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Card } from "@/components/ui/card"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
+import { StatusProgress } from "@/components/shared/status-progress"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Textarea } from "@/components/ui/textarea"
 import {
   Item,
   ItemMedia,
@@ -61,7 +60,6 @@ import {
   TrendingUp,
   ArrowUpRight,
   ArrowDownLeft,
-  ExternalLink,
   Send,
   CalendarClock,
 } from "lucide-react"
@@ -106,11 +104,7 @@ export function LoanDetails({
     c => c._id.toString() === loan.contactId || c.name === loan.personName
   )
 
-  const daysUntilDue = loan.dueDate ? differenceInDays(new Date(loan.dueDate), new Date()) : null
   const isOverdue = loan.status === "overdue"
-  const daysActive = Math.max(0, differenceInDays(new Date(), new Date(loan.date)))
-  const sentRemindersCount = (loan.sentReminders || []).length
-  const totalRemindersCount = (loan.reminderSchedule || []).length
 
   // Accrued Interest Estimation
   const calculateAccruedInterest = () => {
@@ -225,6 +219,7 @@ export function LoanDetails({
 
   useEffect(() => {
     setCustomMessage(generateMessage(msgChannel) || "")
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [msgChannel, loan.remainingAmount, session?.user?.name])
 
   const handleCopy = (text: string, label: string) => {
@@ -296,7 +291,8 @@ export function LoanDetails({
     try {
       const result = await deleteLoan(loan._id.toString())
       if (result && !result.success) {
-        toast.add({ title: (result as any).error || "Failed to delete loan", type: "error" })
+        const errRes = result as { error?: string }
+        toast.add({ title: errRes.error || "Failed to delete loan", type: "error" })
         return
       }
       toast.add({ title: "Loan deleted successfully", type: "success" })
@@ -315,7 +311,8 @@ export function LoanDetails({
     try {
       const result = await deleteLoan(loan._id.toString())
       if (result && !result.success) {
-        toast.add({ title: (result as any).error || "Failed to delete loan", type: "error" })
+        const errRes = result as { error?: string }
+        toast.add({ title: errRes.error || "Failed to delete loan", type: "error" })
         return
       }
       toast.add({ title: "Loan deleted successfully", type: "success" })
@@ -444,14 +441,14 @@ export function LoanDetails({
       {/* ── Metric Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={isLent ? ArrowUpRight : ArrowDownLeft}
           color={accent}
           label="Outstanding Balance"
           value={formatCurrency(loan.remainingAmount, loan.currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={CheckCircle2}
           color="#10b981"
           label="Repaid"
@@ -459,14 +456,14 @@ export function LoanDetails({
           valueClassName="text-emerald-600 dark:text-emerald-400"
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={WalletIcon}
           color="#3b82f6"
           label="Principal"
           value={formatCurrency(loan.amount, loan.currency)}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Calendar}
           color={isOverdue ? "#f43f5e" : "#f59e0b"}
           label="Due Date"
@@ -487,9 +484,9 @@ export function LoanDetails({
           </span>
         </div>
 
-        <Progress style={{ ['--progress-background' as any]: progress >= 100 ? "#10b981" : "var(--primary)" }}
+        <StatusProgress indicatorColor={progress >= 100 ? "#10b981" : "var(--primary)"}
           value={progress}
-          className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2.5 bg-muted/60"
+          className="h-2.5 bg-muted/60"
          />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -733,8 +730,10 @@ export function LoanDetails({
                     <Item key={event.id} size="sm" className="group">
                       {hasLink ? (
                         <Link href={`/transactions/${event.transactionId}`} className="flex flex-1 items-center gap-2.5 min-w-0">
-                          <ItemMedia className={cn("size-8 rounded-xl border", iconColor)}>
-                            <DotIcon className="size-3.5" />
+                          <ItemMedia>
+                            <div className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
+                              <DotIcon className="size-3.5" />
+                            </div>
                           </ItemMedia>
 
                           <ItemContent className="gap-0.5">
@@ -749,8 +748,10 @@ export function LoanDetails({
                         </Link>
                       ) : (
                         <div className="flex flex-1 items-center gap-2.5 min-w-0">
-                          <ItemMedia className={cn("size-8 rounded-xl border", iconColor)}>
-                            <DotIcon className="size-3.5" />
+                          <ItemMedia>
+                            <div className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
+                              <DotIcon className="size-3.5" />
+                            </div>
                           </ItemMedia>
 
                           <ItemContent className="gap-0.5">
@@ -823,7 +824,7 @@ export function LoanDetails({
                                   </AlertDialogMedia>
                                   <AlertDialogTitle>Delete this loan record?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    This will permanently delete this loan, all repayments, and revert the wallet balances of all associated transactions. You'll be taken back to the loans list.
+                                    This will permanently delete this loan, all repayments, and revert the wallet balances of all associated transactions. You&apos;ll be taken back to the loans list.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -858,7 +859,7 @@ export function LoanDetails({
               </div>
               <div className="p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <Tabs value={msgChannel} onValueChange={(v) => setMsgChannel(v as any)} className="flex-1 min-w-[240px]">
+                  <Tabs value={msgChannel} onValueChange={(v) => setMsgChannel(v as typeof msgChannel)} className="flex-1 min-w-[240px]">
                     <TabsList className="w-full grid grid-cols-3">
                       <TabsTrigger value="whatsapp">
                         <MessageCircle className="size-3.5" /> WhatsApp

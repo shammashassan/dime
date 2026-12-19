@@ -1,23 +1,26 @@
+import RouteLoading from "./loading"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Categories",
   description: "Customize income and expense categories, subcategories, and color codes.",
 }
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getCategories } from "@/lib/queries/categories"
 import { CategoriesView } from "@/components/categories/categories-view"
 import { unstable_rethrow } from "next/navigation"
 
+import { Category } from "@/types"
 import { serializeData } from "@/lib/utils"
 
 
 
-export default async function CategoriesPage() {
-  const session = await requireApprovedUser()
+async function CategoriesPageContent() {
+  const session = await requirePageAuth()
   const userId = session.user.id
 
-  let categories: any[] = []
+  let categories: Category[] = []
 
   try {
     categories = await getCategories(userId)
@@ -27,4 +30,13 @@ export default async function CategoriesPage() {
   }
 
   return <CategoriesView categories={serializeData(categories)} />
+}
+
+
+export default function CategoriesPage() {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <CategoriesPageContent />
+    </Suspense>
+  )
 }

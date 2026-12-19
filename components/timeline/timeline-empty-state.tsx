@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { History, RotateCcw } from "lucide-react"
 
 interface TimelineEmptyStateProps {

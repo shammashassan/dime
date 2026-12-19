@@ -57,7 +57,6 @@ export function generateFinancialForecast(
     transactions,
     recurringRules,
     loans,
-    repayments,
     assets,
     investmentHoldings,
     goals,
@@ -73,7 +72,6 @@ export function generateFinancialForecast(
   const extraLoanPayment = Math.max(scenario.extraLoanRepayment ?? 0, 0)
   const extraGoalContrib = Math.max(scenario.extraGoalContribution ?? 0, 0)
   const pausedIds = new Set(scenario.pausedRecurringIds || [])
-  const investmentRoi = (scenario.investmentReturnRate ?? 7) / 100 // annual rate
 
   // 1. Initial Net Worth & Liquid Cash
   const initialNetWorthBreakdown = calculateCurrentNetWorth({
@@ -164,12 +162,12 @@ export function generateFinancialForecast(
   const simulatedMonthlyExpense = Math.max(0, baselineMonthlyExpense - pausedExpenseReduction + expenseAdj)
 
   // 3. Investment & Asset Initial Pool
-  let initialInvestments = initialNetWorthBreakdown.assetsBreakdown.investments
-  let initialFixedAssets = initialNetWorthBreakdown.assetsBreakdown.manualAssets
+  const initialInvestments = initialNetWorthBreakdown.assetsBreakdown.investments
+  const initialFixedAssets = initialNetWorthBreakdown.assetsBreakdown.manualAssets
 
   // 4. Initial Loan Debts & Active Goals
-  let baselineTotalDebt = initialNetWorthBreakdown.totalLiabilities
-  let simulatedTotalDebt = initialNetWorthBreakdown.totalLiabilities
+  const baselineTotalDebt = initialNetWorthBreakdown.totalLiabilities
+  const simulatedTotalDebt = initialNetWorthBreakdown.totalLiabilities
 
   // Clone active goals for milestone simulation
   const baselineGoalsState = goals.map((g) => ({

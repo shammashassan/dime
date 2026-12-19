@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import type { SpendingInsight } from "@/types"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card"
 import {

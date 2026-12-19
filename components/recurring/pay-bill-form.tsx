@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { BillInstance, Wallet, RecurringRule } from "@/types"
 import { markBillAsPaid } from "@/lib/actions/bills"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { InputGroup, InputGroupAddon, InputGroupText, InputGroupInput } from "@/components/ui/input-group"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -15,13 +15,15 @@ import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, Loader2 } from "lucide-react"
 import { format } from "date-fns"
 import { toast } from "@/components/ui/toast"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, getErrorMessage } from "@/lib/utils"
 
 const payBillSchema = z.object({
   walletId: z.string().min(1, "Wallet is required"),
-  actualAmount: z.coerce.number().positive("Amount must be positive"),
-  paidDate: z.coerce.date(),
+  actualAmount: z.number().positive("Amount must be positive"),
+  paidDate: z.date(),
 })
+
+type PayBillFormValues = z.infer<typeof payBillSchema>
 
 interface PayBillFormProps {
   bill: BillInstance
@@ -42,7 +44,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
     control,
     watch,
     formState: { errors },
-  } = useForm({
+  } = useForm<PayBillFormValues>({
     resolver: zodResolver(payBillSchema),
     defaultValues: {
       walletId: defaultWalletId,
@@ -55,7 +57,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
   const selectedWallet = wallets.find((w) => w._id.toString() === selectedWalletId)
   const currency = selectedWallet?.currency || bill.currency || "USD"
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: PayBillFormValues) => {
     setLoading(true)
     const p = new Promise(async (resolve, reject) => {
       try {
@@ -73,7 +75,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
     toast.promise(p, {
       loading: "Processing payment...",
       success: "Bill marked as paid",
-      error: (err: any) => err.message || "An error occurred",
+      error: (err: unknown) => getErrorMessage(err, "An error occurred"),
     })
     
     try {
@@ -102,10 +104,10 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
               step="0.01"
               placeholder="0.00"
               aria-invalid={!!errors.actualAmount}
-              {...register("actualAmount")}
+              {...register("actualAmount", { valueAsNumber: true })}
             />
           </InputGroup>
-          {errors.actualAmount && <FieldError>{(errors.actualAmount as any).message}</FieldError>}
+          {errors.actualAmount && <FieldError>{errors.actualAmount?.message}</FieldError>}
         </Field>
 
         <Field data-invalid={!!errors.walletId}>
@@ -129,7 +131,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
                     {wallets.map((w) => (
                       <SelectItem key={w._id.toString()} value={w._id.toString()}>
                         <div className="flex items-center gap-2">
-                          <span className="size-2.5 rounded-full" style={{ backgroundColor: w.color }} />
+                          <span className="size-2.5 rounded-full" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: w.color } /* eslint-enable shadcn/no-inline-styles */} />
                           <span>{w.name} ({w.currency})</span>
                         </div>
                       </SelectItem>
@@ -139,7 +141,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
               </Select>
             )}
           />
-          {errors.walletId && <FieldError id="pay-bill-wallet-error">{(errors.walletId as any).message}</FieldError>}
+          {errors.walletId && <FieldError id="pay-bill-wallet-error">{errors.walletId?.message}</FieldError>}
         </Field>
 
         <Field data-invalid={!!errors.paidDate}>
@@ -170,7 +172,7 @@ export function PayBillForm({ bill, rule, wallets, onSuccess }: PayBillFormProps
               </Popover>
             )}
           />
-          {errors.paidDate && <FieldError>{(errors.paidDate as any).message}</FieldError>}
+          {errors.paidDate && <FieldError>{errors.paidDate?.message}</FieldError>}
         </Field>
       </FieldGroup>
 

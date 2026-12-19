@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts"
 import { Card } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Target } from "lucide-react"
 import {
@@ -60,7 +60,7 @@ export function CapitalAllocationChart({
   return (
     <Card
       className={cn(
-        "@container/card bento-tile flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
         className
       )}
     >
@@ -71,7 +71,7 @@ export function CapitalAllocationChart({
             capital allocation
           </span>
           {data.items.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
               {data.items.length}
             </span>
           )}
@@ -89,7 +89,7 @@ export function CapitalAllocationChart({
           <div className="flex flex-col justify-between h-full gap-2">
             <ScrollArea className="h-36.25 pr-2 w-full">
               <div
-                style={{ height: `${Math.max(140, data.items.length * 36)}px` }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { height: `${Math.max(140, data.items.length * 36)}px` } /* eslint-enable shadcn/no-inline-styles */}
                 className="w-full"
               >
                 <ChartContainer config={chartConfig} className="w-full h-full">
@@ -125,7 +125,7 @@ export function CapitalAllocationChart({
                                 <div className="flex items-center gap-1.5">
                                   <div
                                     className="size-2.5 shrink-0 rounded-xs"
-                                    style={{ backgroundColor: dotColor }}
+                                    style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: dotColor } /* eslint-enable shadcn/no-inline-styles */}
                                   />
                                   <span className="text-muted-foreground font-medium">
                                     {payload.name} ({typeLabel})

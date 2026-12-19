@@ -5,14 +5,15 @@ import { getCollection } from "@/lib/db/collections"
 import { goalSchema, GoalInput } from "@/lib/schemas/goal.schema"
 import { Goal, Wallet, Transaction, Category } from "@/types"
 import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { updateTag } from "next/cache"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
+import type { FinancialScope } from "@/types/scope"
 import { db } from "@/lib/db/client"
 import { canManageBudgets, Role } from "@/lib/permissions"
 import { createNotification } from "@/lib/actions/notifications"
 import { convertCurrency } from "@/lib/currency"
 
-async function updateWalletBalance(scope: any, walletId: string, amountChange: number) {
+async function updateWalletBalance(scope: FinancialScope, walletId: string, amountChange: number) {
   const walletsColl = await getCollection<Wallet>("wallets")
   await walletsColl.updateOne(
     { _id: new ObjectId(walletId), ...getScopeFilter(scope) },
@@ -24,7 +25,7 @@ async function updateWalletBalance(scope: any, walletId: string, amountChange: n
 }
 
 export async function createGoal(input: GoalInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = goalSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -61,14 +62,12 @@ export async function createGoal(input: GoalInput) {
 
   const result = await goalsColl.insertOne(newGoal as Goal)
 
-  updateTag("goals")
-  revalidatePath("/goals")
-  revalidatePath("/dashboard")
+  updateTag(`goals-${scope.userId}`)
   return { success: true, id: result.insertedId.toString() }
 }
 
 export async function updateGoal(id: string, input: GoalInput) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
   const validated = goalSchema.parse(input)
 
   const scope = await getFinancialScope()
@@ -108,14 +107,12 @@ export async function updateGoal(id: string, input: GoalInput) {
     }
   )
 
-  updateTag("goals")
-  revalidatePath("/goals")
-  revalidatePath("/dashboard")
+  updateTag(`goals-${scope.userId}`)
   return { success: true }
 }
 
 export async function deleteGoal(id: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
 
   const scope = await getFinancialScope()
   if (scope.isOrganization) {
@@ -132,19 +129,15 @@ export async function deleteGoal(id: string) {
   const goalsColl = await getCollection<Goal>("goals")
   const goalOid = new ObjectId(id)
 
-  const existing = await goalsColl.findOne({ _id: goalOid, ...getScopeFilter(scope) })
-  if (!existing) throw new Error("Goal not found")
+  const deleted = await goalsColl.findOneAndDelete({ _id: goalOid, ...getScopeFilter(scope) })
+  if (!deleted) throw new Error("Goal not found")
 
-  await goalsColl.deleteOne({ _id: goalOid, ...getScopeFilter(scope) })
-
-  updateTag("goals")
-  revalidatePath("/goals")
-  revalidatePath("/dashboard")
+  updateTag(`goals-${scope.userId}`)
   return { success: true }
 }
 
 export async function contributeToGoal(id: string, amount: number, walletId: string) {
-  const session = await requireApprovedUser()
+  await requireApprovedUser()
 
   const scope = await getFinancialScope()
   if (scope.isOrganization) {
@@ -277,13 +270,9 @@ export async function contributeToGoal(id: string, amount: number, walletId: str
     }).catch((err) => console.error("Failed to trigger goal milestone notification:", err))
   }
 
-  updateTag("goals")
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/goals")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${walletId}`)
-  revalidatePath("/dashboard")
+  updateTag(`goals-${scope.userId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
 
   return { success: true, transactionId: txResult.insertedId.toString() }
 }

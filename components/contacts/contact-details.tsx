@@ -6,11 +6,12 @@ import { Contact, Loan, LoanRepayment, SharedExpense, SharedSettlement } from "@
 import { deleteContact, deleteLoan, deleteRepayment } from "@/lib/actions/loans"
 import { ContactDialog } from "./contact-dialog"
 import { Card } from "@/components/ui/card"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { MetricCard } from "@/components/ui/metric-card"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Progress } from "@/components/ui/progress"
+import { StatusProgress } from "@/components/shared/status-progress"
 import {
   Item,
   ItemMedia,
@@ -434,7 +435,7 @@ export function ContactDetails({
       {/* ── Metric Cards ── */}
       <div className="flex flex-wrap gap-4">
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={HandCoins}
           color={accent}
           label="Net Outstanding Balance"
@@ -442,21 +443,21 @@ export function ContactDetails({
           valueClassName={netOwed > 0 ? "text-emerald-600 dark:text-emerald-400" : netOwed < 0 ? "text-rose-600 dark:text-rose-400" : ""}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={Clock}
           color="#f59e0b"
           label="Active Loans"
           value={activeLoans.length}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={ShieldCheck}
           color="#10b981"
           label="Settled Loans"
           value={settledLoansCount}
         />
         <MetricCard
-          style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+          className="min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           icon={HandCoins}
           color="#3b82f6"
           label="Total Loans"
@@ -644,8 +645,10 @@ export function ContactDetails({
                       <Item key={event.id} size="sm" className="group flex items-center justify-between gap-3 overflow-hidden">
                         {eventHref !== "#" ? (
                           <Link href={eventHref} className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <ItemMedia className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
-                              <DotIcon className="size-3.5" />
+                            <ItemMedia>
+                              <div className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
+                                <DotIcon className="size-3.5" />
+                              </div>
                             </ItemMedia>
 
                             <ItemContent className="gap-0.5 min-w-0 flex-1">
@@ -660,8 +663,10 @@ export function ContactDetails({
                           </Link>
                         ) : (
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <ItemMedia className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
-                              <DotIcon className="size-3.5" />
+                            <ItemMedia>
+                              <div className={cn("size-8 rounded-xl border flex items-center justify-center shrink-0", iconColor)}>
+                                <DotIcon className="size-3.5" />
+                              </div>
                             </ItemMedia>
 
                             <ItemContent className="gap-0.5 min-w-0 flex-1">
@@ -800,9 +805,9 @@ export function ContactDetails({
                           {formatCurrency(totalLentRepaid, baseCurrency)} / {formatCurrency(totalLentAmount, baseCurrency)}
                         </span>
                       </div>
-                      <Progress style={{ ['--progress-background' as any]: lentProgress >= 100 ? "#10b981" : "var(--primary)" }}
+                      <StatusProgress indicatorColor={lentProgress >= 100 ? "#10b981" : "var(--primary)"}
                         value={lentProgress}
-                        className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+                        className="h-2 bg-muted/60"
                        />
                     </div>
                   )}
@@ -817,9 +822,9 @@ export function ContactDetails({
                           {formatCurrency(totalBorrowedRepaid, baseCurrency)} / {formatCurrency(totalBorrowedAmount, baseCurrency)}
                         </span>
                       </div>
-                      <Progress style={{ ['--progress-background' as any]: borrowedProgress >= 100 ? "#10b981" : "var(--primary)" }}
+                      <StatusProgress indicatorColor={borrowedProgress >= 100 ? "#10b981" : "var(--primary)"}
                         value={borrowedProgress}
-                        className="[&_[data-slot=progress-indicator]]:bg-(--progress-background) h-2 bg-muted/60"
+                        className="h-2 bg-muted/60"
                        />
                     </div>
                   )}

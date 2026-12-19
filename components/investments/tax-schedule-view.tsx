@@ -1,8 +1,8 @@
 "use client"
 
 import React, { useState, useMemo } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { AppButton as Button } from "@/components/shared/app-button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Select,
   SelectContent,
@@ -42,7 +42,6 @@ import {
   Sparkles,
   Layers,
   Coins,
-  ShieldCheck,
 } from "lucide-react"
 
 interface TaxScheduleViewProps {
@@ -150,9 +149,9 @@ export function TaxScheduleView({
   method: controlledMethod,
   onMethodChange,
 }: TaxScheduleViewProps) {
-  const [internalMethod, setInternalMethod] = useState<CostBasisMethod>("fifo")
+  const [internalMethod, _setInternalMethod] = useState<CostBasisMethod>("fifo")
   const method = controlledMethod ?? internalMethod
-  const setMethod = onMethodChange ?? setInternalMethod
+  const _setMethod = onMethodChange ?? _setInternalMethod
 
   const [selectedYear, setSelectedYear] = useState<number>(0)
   const [search, setSearch] = useState("")
@@ -162,7 +161,7 @@ export function TaxScheduleView({
   }, [transactions, selectedYear, method])
 
   // Multi-method comparison for the active year
-  const methodComparisons = useMemo(() => {
+  const _methodComparisons = useMemo(() => {
     const fifo = calculateCapitalGainsSchedule(transactions, selectedYear, "fifo")
     const lifo = calculateCapitalGainsSchedule(transactions, selectedYear, "lifo")
     const hifo = calculateCapitalGainsSchedule(transactions, selectedYear, "hifo")
@@ -358,7 +357,7 @@ export function TaxScheduleView({
                 {taxLossHarvestingCandidates.map((lot) => (
                   <TableRow
                     key={lot.id}
-                    className="hover:bg-muted/40 transition-colors border-border/40"
+                    className="hover:bg-muted/40 border-border/40"
                   >
                     <TableCell className="py-2.5">
                       <div className="flex flex-col">
@@ -467,7 +466,7 @@ export function TaxScheduleView({
                 {filteredEvents.map((evt) => {
                   const isGain = evt.realizedGainCents >= 0
                   return (
-                    <TableRow key={evt.id} className="hover:bg-muted/40 transition-colors border-border/40">
+                    <TableRow key={evt.id} className="hover:bg-muted/40 border-border/40">
                       <TableCell className="font-bold font-mono text-foreground text-xs py-2.5">
                         {evt.symbol}
                       </TableCell>

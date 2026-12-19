@@ -3,10 +3,11 @@
 import React from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import type { SpendingInsight, InsightCategory, InsightSeverity } from "@/types"
+import type { SpendingInsight, InsightCategory } from "@/types"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { buttonVariants } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn, formatCurrency, formatDate } from "@/lib/utils"
@@ -47,13 +48,6 @@ const CATEGORY_COLORS: Record<InsightCategory, string> = {
   income: "#6366f1",
 }
 
-const SEVERITY_COLORS: Record<InsightSeverity, string> = {
-  critical: "#f43f5e",
-  warning: "#f59e0b",
-  opportunity: "#a855f7",
-  info: "#3b82f6",
-}
-
 export function InsightCard({
   insight,
   currency = "USD",
@@ -83,7 +77,7 @@ export function InsightCard({
       {/* Top Accent Strip */}
       <div
         className="h-0.75 w-full shrink-0 transition-all duration-300"
-        style={{ backgroundColor: accentColor }}
+        style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accentColor } /* eslint-enable shadcn/no-inline-styles */}
       />
 
       {/* ── Card Header ── */}
@@ -91,10 +85,10 @@ export function InsightCard({
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div
             className="size-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
-            style={{
+            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
               backgroundColor: accentColor + "18",
               color: accentColor,
-            }}
+            } /* eslint-enable shadcn/no-inline-styles */}
           >
             <Icon className="size-4" />
           </div>
@@ -106,10 +100,10 @@ export function InsightCard({
               <Badge
                 variant="outline"
                 className="rounded-full px-2 py-0 text-[9px] font-bold uppercase tracking-wider h-4 border-transparent capitalize"
-                style={{
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                   backgroundColor: accentColor + "18",
                   color: accentColor,
-                }}
+                } /* eslint-enable shadcn/no-inline-styles */}
               >
                 {insight.severity}
               </Badge>
@@ -218,7 +212,7 @@ export function InsightCard({
             <p className="text-[11px] font-bold text-foreground/90 mt-0.5 flex items-center gap-1.5">
               <span
                 className="size-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: accentColor }}
+                style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: accentColor } /* eslint-enable shadcn/no-inline-styles */}
               />
               {insight.score} / 100
             </p>

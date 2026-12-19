@@ -15,7 +15,7 @@ interface LandingLenisProps {
 }
 
 function GSAPSync() {
-  const lenis = useLenis(({ scroll }) => {
+  const lenis = useLenis(() => {
     // Notify ScrollTrigger whenever Lenis scrolls so pinning and
     // scrub values stay in sync with the smoothed position.
     ScrollTrigger.update()

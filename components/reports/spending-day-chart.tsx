@@ -34,7 +34,7 @@ export function SpendingDayChart({
   return (
     <Card
       className={cn(
-        "@container/card bento-tile flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
+        "@container/card flex h-full flex-col justify-between border-border/50 p-5 shadow-xs",
         className
       )}
     >
@@ -44,7 +44,7 @@ export function SpendingDayChart({
           <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
             spending rhythm
           </span>
-          <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground whitespace-nowrap shrink-0">
             7 days
           </span>
         </div>
@@ -73,9 +73,9 @@ export function SpendingDayChart({
                         <div className="flex items-center gap-1.5">
                           <div
                             className="size-2.5 shrink-0 rounded-xs"
-                            style={{
+                            style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ {
                               backgroundColor: "var(--chart-1)",
-                            }}
+                            } /* eslint-enable shadcn/no-inline-styles */}
                           />
                           <span className="text-muted-foreground font-medium">Spending</span>
                         </div>

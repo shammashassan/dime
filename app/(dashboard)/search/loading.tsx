@@ -24,8 +24,7 @@ export default function SearchLoading() {
         {[...Array(4)].map((_, i) => (
           <Skeleton
             key={i}
-            className="h-[74px] rounded-2xl flex-1 min-w-[200px]"
-            style={{ minWidth: "clamp(200px, calc((848px - 100%) * 9999), calc(50% - 1rem))" }}
+            className="h-[74px] rounded-2xl flex-1 min-w-[200px] min-w-[clamp(200px,calc((848px-100%)*9999),calc(50%-1rem))]"
           />
         ))}
       </div>

@@ -1,5 +1,7 @@
+import type * as React from "react"
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getCashFlowCalendarData } from "@/lib/queries/cash-flow-calendar"
 import { CalendarClient } from "@/components/calendar/calendar-client"
 import { serializeData } from "@/lib/utils"
@@ -17,8 +19,8 @@ interface CalendarPageProps {
   }>
 }
 
-export default async function CalendarPage({ searchParams }: CalendarPageProps) {
-  const session = await requireApprovedUser()
+async function CalendarPageContent({ searchParams }: CalendarPageProps) {
+  const session = await requirePageAuth()
   const { month, mode } = await searchParams
 
   const data = await getCashFlowCalendarData(session.user.id, {
@@ -28,4 +30,13 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
   const serialized = serializeData(data)
   return <CalendarClient data={serialized} initialMode={mode} />
+}
+
+
+export default function CalendarPage(props: React.ComponentProps<typeof CalendarPageContent>) {
+  return (
+    <Suspense fallback={<CalendarLoading />}>
+      <CalendarPageContent {...props} />
+    </Suspense>
+  )
 }

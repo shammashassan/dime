@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -22,29 +22,33 @@ export async function BudgetProgressList({ userId, className }: BudgetProgressLi
   const targetCurrency = prefs.defaultCurrency || "USD"
 
   return (
-    <Card className={cn("flex h-full flex-col border-border/50 bg-card shadow-xs rounded-2xl overflow-hidden p-0 py-0 gap-0", className)}>
-      {/* Top compact micro-label header matching top dashboard cards */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border/40 gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 truncate min-w-0">
-            active budgets
+    <Card size="sm" className={cn("flex h-full flex-col border-border/50 shadow-xs", className)}>
+      {/* Top header */}
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <PiggyBank className="size-4 text-emerald-500" />
+            <span className="text-muted-foreground">Active Budgets</span>
           </span>
-          {budgets.length > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-[9px] font-mono font-bold rounded-full bg-muted text-muted-foreground shrink-0">
-              {budgets.length}
-            </span>
-          )}
-        </div>
-        <Link
-          href="/budgets"
-          className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline shrink-0 whitespace-nowrap ml-auto"
-        >
-          <span>View all</span>
-          <ArrowUpRight className="size-3" />
-        </Link>
-      </div>
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-2">
+            {budgets.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground/60 tabular-nums">
+                {budgets.length}
+              </span>
+            )}
+            <Link
+              href="/budgets"
+              className="text-xs text-primary/70 hover:text-primary hover:underline"
+            >
+              View all →
+            </Link>
+          </div>
+        </CardAction>
+      </CardHeader>
 
-      <div className="p-3.5 sm:p-4 flex-1">
+      <CardContent className="flex-1 min-h-0">
         {budgets.length > 0 ? (
           <ScrollArea className="h-48 sm:h-[216px] pr-2">
             <ItemGroup className="gap-2">
@@ -124,7 +128,7 @@ export async function BudgetProgressList({ userId, className }: BudgetProgressLi
             </Link>
           </div>
         )}
-      </div>
+      </CardContent>
     </Card>
   )
 }

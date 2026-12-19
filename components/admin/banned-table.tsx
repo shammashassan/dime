@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { AdminUser } from "@/lib/queries/admin"
 import { authClient } from "@/lib/auth-client"
@@ -97,7 +97,7 @@ export function BannedTable({ users }: BannedTableProps) {
                 filteredUsers.map((u) => {
                   const isUnbanning = unbanningUserId === u.id
                   return (
-                    <TableRow key={u.id || u._id} className="border-border/40 hover:bg-muted/40 transition-colors">
+                    <TableRow key={u.id || u._id?.toString()} className="border-border/40 hover:bg-muted/40 ">
                       <TableCell className="font-medium">
                         <button
                           type="button"
@@ -122,7 +122,7 @@ export function BannedTable({ users }: BannedTableProps) {
                         {u.banReason || "No reason provided"}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {u.banExpires ? formatDate(u.banExpires) : "Permanent"}
+                        {u.banExpires ? formatDate(new Date(u.banExpires)) : "Permanent"}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button

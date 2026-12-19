@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation"
 import { PlusCircle, Loader2, ArrowRight } from "lucide-react"
 import { toast } from "@/components/ui/toast"
 
-import { Card } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { Input } from "@/components/ui/input"
 import {
@@ -120,49 +120,53 @@ export function QuickLogCard({
 
   return (
     <Card
+      size="sm"
       className={cn(
-        "bento-tile flex h-full flex-col gap-3 border-border/50 p-5 shadow-xs",
+        "flex h-full flex-col justify-between border-border/50 shadow-xs",
         className
       )}
     >
       {/* Top row: Title, Manual Tab Selector for Expense/Income, and Transactions Redirect Button */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">
-          quick log
-        </span>
-        <div className="flex items-center gap-1.5">
-          <Tabs value={type} onValueChange={(v) => { if (v) setType(v as "expense" | "income") }}>
-            <TabsList className="h-6 p-0.5 rounded-lg gap-0.5">
-              <TabsTrigger value="expense" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
-                Expense
-              </TabsTrigger>
-              <TabsTrigger value="income" className="px-2 py-0.5 text-[10px] font-bold rounded-md">
-                Income
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <PlusCircle className="size-4 text-emerald-500" />
+            <span className="text-muted-foreground">Quick Log</span>
+          </span>
+        </CardTitle>
+        <CardAction>
+          <div className="flex items-center gap-1.5">
+            <Tabs value={type} onValueChange={(v) => { if (v) setType(v as "expense" | "income") }}>
+              <TabsList>
+                <TabsTrigger value="expense">
+                  Expense
+                </TabsTrigger>
+                <TabsTrigger value="income">
+                  Income
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-          <Tooltip>
-            <TooltipTrigger render={
-              <Link
-                href="/transactions"
-                aria-label="View all transactions"
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "icon-xs" }),
-                  "size-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer"
-                )}
-              >
-                <ArrowRight className="size-3.5" />
-              </Link>
-            } />
-            <TooltipContent side="top">
-              <span>View all transactions</span>
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
+            <Tooltip>
+              <TooltipTrigger render={
+                <Link
+                  href="/transactions"
+                  aria-label="View all transactions"
+                  className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                >
+                  <ArrowRight className="size-4" />
+                </Link>
+              } />
+              <TooltipContent side="top">
+                <span>View all transactions</span>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </CardAction>
+      </CardHeader>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
+      <CardContent className="flex flex-1 flex-col justify-between gap-3">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
         <div className="grid grid-cols-2 gap-2 min-w-0">
           {/* Amount with dynamic currency prefix */}
           <InputGroup className="h-9 min-w-0">
@@ -238,6 +242,7 @@ export function QuickLogCard({
           </Button>
         </ButtonGroup>
       </form>
+      </CardContent>
     </Card>
   )
 }

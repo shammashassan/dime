@@ -2,11 +2,8 @@ import {
   parseISO,
   getDay,
   getMonth,
-  getYear,
   formatISO,
   eachDayOfInterval,
-  differenceInCalendarDays,
-  subDays,
 } from "date-fns"
 
 export type HeatmapMetric = "expense" | "income" | "net" | "count"

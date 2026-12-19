@@ -8,7 +8,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet"
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Separator } from "@/components/ui/separator"
 import {
   AlertDialog,
@@ -80,7 +80,7 @@ export function CoachChatSheet({
     if (!query || isPending) return
 
     const userMessage: SerializedCoachMessage = {
-      _id: `temp_user_${Date.now()}`,
+      _id: `temp_user_${messages.length + 1}`,
       userId: "me",
       role: "user",
       content: query,

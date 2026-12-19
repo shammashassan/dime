@@ -123,11 +123,7 @@ export function AllocationChart({
                     <Cell
                       key={entry.category}
                       fill={entry.color}
-                      style={{
-                        opacity: activeIndex === undefined || activeIndex === index ? 1 : 0.35,
-                        transition: "opacity 0.2s ease-in-out",
-                        outline: "none",
-                      }}
+                      fillOpacity={activeIndex === undefined || activeIndex === index ? 1 : 0.35} className="transition-opacity duration-200 ease-in-out outline-none"
                     />
                   ))}
                 </Pie>
@@ -159,7 +155,7 @@ export function AllocationChart({
                           <>
                             <div
                               className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                              style={{ backgroundColor: color }}
+                              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: color } /* eslint-enable shadcn/no-inline-styles */}
                             />
                             <div className="flex flex-1 justify-between items-center leading-none gap-2">
                               <span className="text-muted-foreground font-medium">{categoryName}:</span>
@@ -196,7 +192,7 @@ export function AllocationChart({
                     onMouseLeave={() => setActiveIndex(undefined)}
                   >
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                      <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+                      <span className="size-2 rounded-full shrink-0" style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: entry.color } /* eslint-enable shadcn/no-inline-styles */} />
                       <span className="font-bold text-foreground truncate text-[11px]">{entry.category}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 ml-auto text-right">

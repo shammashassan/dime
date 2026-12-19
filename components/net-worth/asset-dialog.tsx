@@ -5,9 +5,10 @@ import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useRouter } from "next/navigation"
-import { Asset, AssetCategory } from "@/types"
+import { Asset } from "@/types"
 import { createAsset, updateAsset } from "@/lib/actions/assets"
-import { Button } from "@/components/ui/button"
+import { AssetInput } from "@/lib/schemas/asset.schema"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field"
 import {
@@ -55,11 +56,12 @@ const formSchema = z.object({
     .min(0, "Cannot be less than 0")
     .max(100, "Cannot exceed 100")
     .default(100),
-  acquiredAt: z.coerce.date().optional().nullable(),
+  acquiredAt: z.date().optional().nullable(),
   notes: z.string().optional(),
 })
 
 type FormInput = z.infer<typeof formSchema>
+type FormInputRaw = z.input<typeof formSchema>
 
 const CURRENCIES = ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "JPY", "SGD"]
 
@@ -127,9 +129,9 @@ export function AssetDialog({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<any>({
+  } = useForm<FormInputRaw, unknown, FormInput>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: defaultValues as FormInputRaw,
   })
 
   const kind = watch("kind")
@@ -158,21 +160,22 @@ export function AssetDialog({
       reset(defaultValues)
       setError(null)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional to avoid re-run/reset loops
   }, [open, initialAsset, reset])
 
   const onSubmit = async (data: FormInput) => {
     setLoading(true)
     setError(null)
 
-    const submissionData = {
+    const submissionData: AssetInput = {
       ...data,
       symbol: data.symbol?.trim() ? data.symbol.trim().toUpperCase() : undefined,
-      category: data.category as AssetCategory,
+      category: data.category as AssetInput["category"],
       currentValue: Math.round(data.currentValue * 100), // convert to cents/paise
       acquiredAt: data.acquiredAt || undefined,
       isArchived: initialAsset?.isArchived || false,
       status: initialAsset?.status || "active",
-    } as any
+    }
 
     try {
       if (isEditing && initialAsset) {
@@ -289,7 +292,7 @@ export function AssetDialog({
                   </div>
                 )}
               />
-              {errors.kind && <FieldError>{(errors.kind as any).message}</FieldError>}
+              {errors.kind && <FieldError>{errors.kind?.message}</FieldError>}
             </Field>
 
             {/* Asset Name */}
@@ -306,7 +309,7 @@ export function AssetDialog({
                 className="rounded-xl"
                 {...register("name")}
               />
-              {errors.name && <FieldError>{(errors.name as any).message}</FieldError>}
+              {errors.name && <FieldError>{errors.name?.message}</FieldError>}
             </Field>
 
             {/* Category Selector */}
@@ -337,7 +340,7 @@ export function AssetDialog({
                   </Select>
                 )}
               />
-              {errors.category && <FieldError>{(errors.category as any).message}</FieldError>}
+              {errors.category && <FieldError>{errors.category?.message}</FieldError>}
             </Field>
 
             {/* Conditional Ticker / Symbol for Crypto / Investment / Market */}
@@ -373,7 +376,7 @@ export function AssetDialog({
                     />
                   )}
                 />
-                {errors.symbol && <FieldError>{(errors.symbol as any).message}</FieldError>}
+                {errors.symbol && <FieldError>{errors.symbol?.message}</FieldError>}
               </Field>
             )}
 
@@ -394,7 +397,7 @@ export function AssetDialog({
                   className="rounded-xl"
                   {...register("currentValue")}
                 />
-                {errors.currentValue && <FieldError>{(errors.currentValue as any).message}</FieldError>}
+                {errors.currentValue && <FieldError>{errors.currentValue?.message}</FieldError>}
               </Field>
 
               <Field data-invalid={!!errors.currency}>
@@ -424,7 +427,7 @@ export function AssetDialog({
                     </Select>
                   )}
                 />
-                {errors.currency && <FieldError>{(errors.currency as any).message}</FieldError>}
+                {errors.currency && <FieldError>{errors.currency?.message}</FieldError>}
               </Field>
             </div>
 
@@ -459,7 +462,7 @@ export function AssetDialog({
                   )}
                 />
                 {errors.valuationMethod && (
-                  <FieldError>{(errors.valuationMethod as any).message}</FieldError>
+                  <FieldError>{errors.valuationMethod?.message}</FieldError>
                 )}
               </Field>
 
@@ -484,7 +487,7 @@ export function AssetDialog({
                   </div>
                 </div>
                 {errors.ownershipPercentage && (
-                  <FieldError>{(errors.ownershipPercentage as any).message}</FieldError>
+                  <FieldError>{errors.ownershipPercentage?.message}</FieldError>
                 )}
               </Field>
             </div>
@@ -520,7 +523,7 @@ export function AssetDialog({
                   </Popover>
                 )}
               />
-              {errors.acquiredAt && <FieldError>{(errors.acquiredAt as any).message}</FieldError>}
+              {errors.acquiredAt && <FieldError>{errors.acquiredAt?.message}</FieldError>}
             </Field>
 
             {/* Notes (Optional) */}
@@ -537,7 +540,7 @@ export function AssetDialog({
                 className="flex min-h-[70px] w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 {...register("notes")}
               />
-              {errors.notes && <FieldError>{(errors.notes as any).message}</FieldError>}
+              {errors.notes && <FieldError>{errors.notes?.message}</FieldError>}
             </Field>
           </FieldGroup>
 

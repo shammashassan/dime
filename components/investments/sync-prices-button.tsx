@@ -25,7 +25,7 @@ export function SyncPricesButton({
         const res = await syncMarketPricesAction()
         if (res.success) {
           if (res.updatedCount > 0) {
-            const syms = (res as any).symbols
+            const syms = res.symbols
             const label = syms && syms.length > 0 ? syms.join(", ") : `${res.updatedCount} holdings`
             toast.add({ title: `Updated market prices for ${label}`, type: "success" })
           } else {

@@ -5,7 +5,7 @@ import { format } from "date-fns"
 import { CalendarIcon, X } from "lucide-react"
 import { type DateRange } from "react-day-picker"
 
-import { Button } from "@/components/ui/button"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { Calendar } from "@/components/ui/calendar"
 import { Field } from "@/components/ui/field"
 import {

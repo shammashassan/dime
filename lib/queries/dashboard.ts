@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import type { BillInstance, RecurringRule, Loan, DashboardFocusCounts } from "@/types"
 import { addDays, isBefore, endOfDay, startOfDay } from "date-fns"
 
@@ -70,16 +71,32 @@ export function calculateFocusCounts({
   }
 }
 
-export const getDashboardFocusCounts = cache(async (userId: string): Promise<DashboardFocusCounts> => {
-  const [{ getCollection, notificationsCollection }, { getFinancialScope, getScopeFilter }, { getPreferences }] =
-    await Promise.all([
-      import("@/lib/db/collections"),
-      import("@/lib/scope"),
-      import("@/lib/queries/preferences"),
-    ])
+async function fetchDashboardFocusCounts(
+  userId: string,
+  orgId?: string | null
+): Promise<DashboardFocusCounts> {
+  "use cache"
+  cacheTag(
+    `dashboard-${userId}`,
+    `recurring-${userId}`,
+    `loans-${userId}`,
+    `notifications-${userId}`,
+    `preferences-${userId}`
+  )
+  cacheLife("minutes")
 
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+  const [{ getCollection, notificationsCollection }, { getPreferences }] = await Promise.all([
+    import("@/lib/db/collections"),
+    import("@/lib/queries/preferences"),
+  ])
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+
   const prefs = await getPreferences(userId)
   const baseCurrency = prefs.defaultCurrency || "USD"
 
@@ -113,4 +130,10 @@ export const getDashboardFocusCounts = cache(async (userId: string): Promise<Das
     baseCurrency,
     convert,
   })
+}
+
+export const getDashboardFocusCounts = cache(async (userId: string): Promise<DashboardFocusCounts> => {
+  const { getPrivateFinancialScope } = await import("@/lib/scope")
+  const scope = await getPrivateFinancialScope()
+  return fetchDashboardFocusCounts(userId, scope.organizationId)
 })

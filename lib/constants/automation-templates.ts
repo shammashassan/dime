@@ -1,4 +1,4 @@
-import { RuleTrigger, RuleCondition, RuleAction } from "@/types"
+import { RuleTrigger, RuleCondition } from "@/types"
 
 export interface RuleTemplateAction {
   type: 

@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   description: "Manage system users, active accounts, update roles, and review account permissions.",
 }
 
-import { requireAdmin } from "@/lib/auth-guard"
-import { getAdminUsers } from "@/lib/queries/admin"
+import { requirePageAdmin } from "@/lib/auth-guard"
+import { getAdminUsers, AdminUser } from "@/lib/queries/admin"
 import { AdminStats } from "@/components/admin/admin-stats"
 import { UsersTable } from "@/components/admin/users-table"
 import { BannedTable } from "@/components/admin/banned-table"
@@ -17,25 +17,71 @@ import { serializeData } from "@/lib/utils"
 
 import { StatsSkeleton, TableSkeleton } from "./loading"
 
-export default async function AdminUsersPage({
+async function AdminUsersTabsContent({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>
 }) {
-  const { tab } = await searchParams
-  const session = await requireAdmin()
-  const rawUsers = await getAdminUsers()
+  const [{ tab }, session, rawUsers] = await Promise.all([
+    searchParams,
+    requirePageAdmin(),
+    getAdminUsers(),
+  ])
 
   const currentUserId = session.user.id
   const currentUserRole = session.user.role || "user"
 
   const users = serializeData(rawUsers)
-  const activeUsers = users.filter((u: any) => !u.banned)
-  const adminUsers = users.filter((u: any) => u.role === "admin")
+  const activeUsers = users.filter((u: AdminUser) => !u.banned)
+  const adminUsers = users.filter((u: AdminUser) => u.role === "admin")
 
   return (
+    <AdminUsersTabs
+      defaultTab={tab || "active"}
+      activeTab={
+        <Suspense fallback={<TableSkeleton />}>
+          <UsersTable
+            users={activeUsers}
+            currentUserRole={currentUserRole}
+            currentUserId={currentUserId}
+          />
+        </Suspense>
+      }
+      bannedTab={
+        <Suspense fallback={<TableSkeleton />}>
+          <BannedTable users={users} />
+        </Suspense>
+      }
+      adminsTab={
+        <Suspense fallback={<TableSkeleton />}>
+          <UsersTable
+            users={adminUsers}
+            currentUserRole={currentUserRole}
+            currentUserId={currentUserId}
+          />
+        </Suspense>
+      }
+      allTab={
+        <Suspense fallback={<TableSkeleton />}>
+          <UsersTable
+            users={users}
+            currentUserRole={currentUserRole}
+            currentUserId={currentUserId}
+          />
+        </Suspense>
+      }
+    />
+  )
+}
+
+export default function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>
+}) {
+  return (
     <div className="flex flex-col gap-6 w-full">
-      {/* Title */}
+      {/* Static Title Shell */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="p-3 bg-primary/10 text-primary rounded-2xl shrink-0 mt-0.5">
@@ -56,41 +102,9 @@ export default async function AdminUsersPage({
       </Suspense>
 
       {/* Tabs list */}
-      <AdminUsersTabs
-        defaultTab={tab || "active"}
-        activeTab={
-          <Suspense fallback={<TableSkeleton />}>
-            <UsersTable
-              users={activeUsers}
-              currentUserRole={currentUserRole}
-              currentUserId={currentUserId}
-            />
-          </Suspense>
-        }
-        bannedTab={
-          <Suspense fallback={<TableSkeleton />}>
-            <BannedTable users={users} />
-          </Suspense>
-        }
-        adminsTab={
-          <Suspense fallback={<TableSkeleton />}>
-            <UsersTable
-              users={adminUsers}
-              currentUserRole={currentUserRole}
-              currentUserId={currentUserId}
-            />
-          </Suspense>
-        }
-        allTab={
-          <Suspense fallback={<TableSkeleton />}>
-            <UsersTable
-              users={users}
-              currentUserRole={currentUserRole}
-              currentUserId={currentUserId}
-            />
-          </Suspense>
-        }
-      />
+      <Suspense fallback={<TableSkeleton />}>
+        <AdminUsersTabsContent searchParams={searchParams} />
+      </Suspense>
     </div>
   )
 }

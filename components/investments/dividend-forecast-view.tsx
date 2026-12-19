@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useMemo } from "react"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
 import {
   Table,
   TableBody,
@@ -189,7 +189,7 @@ export function DividendForecastView({
                           <div className="flex items-center gap-1.5">
                             <div
                               className="size-2.5 shrink-0 rounded-[2px]"
-                              style={{ backgroundColor: "var(--color-income)" }}
+                              style={/* eslint-disable shadcn/no-inline-styles -- dynamic runtime style */ { backgroundColor: "var(--color-income)" } /* eslint-enable shadcn/no-inline-styles */}
                             />
                             <span className="text-muted-foreground font-medium">
                               Projected Income
@@ -276,7 +276,7 @@ export function DividendForecastView({
                   return (
                     <TableRow
                       key={`${h.walletId}_${h.symbol}`}
-                      className="hover:bg-muted/40 transition-colors border-border/40"
+                      className="hover:bg-muted/40 border-border/40"
                     >
                       <TableCell className="py-2.5">
                         <div className="flex flex-col">

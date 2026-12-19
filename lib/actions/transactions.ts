@@ -3,10 +3,10 @@
 import { requireApprovedUser } from "@/lib/auth-guard"
 import { getCollection } from "@/lib/db/collections"
 import { transactionSchema, TransactionInput } from "@/lib/schemas/transaction.schema"
-import { Wallet, Transaction, Category, AutomationRule, BillInstance } from "@/types"
+import { Wallet, Transaction, Category, AutomationRule, BillInstance, Goal } from "@/types"
 import { executeAutomationRules } from "@/lib/services/automation-engine"
-import { ObjectId } from "mongodb"
-import { revalidatePath, updateTag } from "next/cache"
+import { ObjectId, AnyBulkWriteOperation } from "mongodb"
+import { updateTag } from "next/cache"
 import { convertCurrency } from "@/lib/currency"
 import { getFinancialScope, getScopeFilter } from "@/lib/scope"
 import { FinancialScope } from "@/types/scope"
@@ -165,12 +165,10 @@ export async function createTransaction(input: TransactionInput) {
     const balanceChange = tx.type === "income" ? tx.amount : -tx.amount
     await updateWalletBalance(scope, finalWalletId, balanceChange)
 
-    updateTag("transactions")
-    updateTag("wallets")
-    updateTag("automation-rules")
-    revalidatePath("/transactions")
-    revalidatePath(`/wallets/${finalWalletId}`)
-    updateTag("dashboard")
+    updateTag(`transactions-${scope.userId}`)
+    updateTag(`wallets-${scope.userId}`)
+    updateTag(`automation-rules-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
 
     if (tx.type === "expense") {
       await syncUserAlerts(scope.userId).catch((err) => console.error("Failed to run budget alert check:", err))
@@ -249,16 +247,13 @@ export async function createTransaction(input: TransactionInput) {
     await updateWalletBalance(scope, validated.walletId, -validated.amount)
     await updateWalletBalance(scope, validated.targetWalletId, targetAmount)
 
-    updateTag("transactions")
-    updateTag("wallets")
-    revalidatePath("/transactions")
-    revalidatePath(`/wallets/${validated.walletId}`)
-    revalidatePath(`/wallets/${validated.targetWalletId}`)
-    updateTag("dashboard")
+    updateTag(`transactions-${scope.userId}`)
+    updateTag(`wallets-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
     return { success: true, id: debitOid.toString() }
   }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to create transaction." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to create transaction." }
   }
 }
 
@@ -301,7 +296,7 @@ export async function deleteTransaction(id: string) {
     // Revert goal balance if linked to a goal
     if (tx.goalId) {
       try {
-        const goalsColl = await getCollection<any>("goals")
+        const goalsColl = await getCollection<Goal>("goals")
         await goalsColl.updateOne(
           { _id: new ObjectId(tx.goalId), ...getScopeFilter(scope) },
           {
@@ -309,8 +304,7 @@ export async function deleteTransaction(id: string) {
             $set: { updatedAt: new Date(), updatedBy: scope.userId }
           }
         )
-        updateTag("goals")
-        revalidatePath("/goals")
+        updateTag(`goals-${scope.userId}`)
       } catch (err) {
         console.error("Failed to revert goal balance:", err)
       }
@@ -357,11 +351,9 @@ export async function deleteTransaction(id: string) {
     console.error("Failed to run loan delete hook:", err)
   }
 
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${tx.walletId}`)
-  updateTag("dashboard")
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
   return { success: true }
 }
 
@@ -557,22 +549,19 @@ export async function updateTransaction(id: string, input: TransactionInput) {
     console.error("Failed to run loan update hook:", err)
   }
 
-  updateTag("transactions")
-  updateTag("wallets")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${tx.walletId}`)
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
   if (validated.walletId !== tx.walletId) {
-    revalidatePath(`/wallets/${validated.walletId}`)
   }
-  updateTag("dashboard")
+  updateTag(`dashboard-${scope.userId}`)
 
   if (validated.type === "expense" || tx.type === "expense") {
     await syncUserAlerts(scope.userId).catch((err) => console.error("Failed to run budget alert check:", err))
   }
 
   return { success: true }
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to update transaction." }
+  } catch (error: unknown) {
+    return { success: false, error: (error as { message?: string })?.message || "Failed to update transaction." }
   }
 }
 
@@ -715,7 +704,7 @@ export async function scanReceiptAction(base64Image: string) {
     const finalData = await applyRulesToScannedData(rawData, scope)
     return { success: true, data: finalData }
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to process receipt with Gemini"
+    const message = err instanceof Error ? (err as { message?: string })?.message : "Failed to process receipt with Gemini"
     console.error("AI Receipt Scan error:", err)
     return { success: false, error: message }
   }
@@ -906,12 +895,10 @@ export async function importTransactionsAction(walletId: string, transactionsLis
     }
   }
 
-  updateTag("transactions")
-  updateTag("wallets")
-  updateTag("automation-rules")
-  revalidatePath("/transactions")
-  revalidatePath(`/wallets/${walletId}`)
-  updateTag("dashboard")
+  updateTag(`transactions-${scope.userId}`)
+  updateTag(`wallets-${scope.userId}`)
+  updateTag(`automation-rules-${scope.userId}`)
+  updateTag(`dashboard-${scope.userId}`)
 
   return { success: true, count: documentsToInsert.length }
 }
@@ -964,7 +951,7 @@ export async function bulkDeleteTransactions(ids: string[]) {
     }
     if (Object.keys(goalReversions).length > 0) {
       try {
-        const goalsColl = await getCollection<any>("goals")
+        const goalsColl = await getCollection<Goal>("goals")
         for (const [gId, amount] of Object.entries(goalReversions)) {
           await goalsColl.updateOne(
             { _id: new ObjectId(gId), ...getScopeFilter(scope) },
@@ -974,8 +961,7 @@ export async function bulkDeleteTransactions(ids: string[]) {
             }
           )
         }
-        updateTag("goals")
-        revalidatePath("/goals")
+        updateTag(`goals-${scope.userId}`)
       } catch (err) {
         console.error("Failed to revert goal balances in bulk delete:", err)
       }
@@ -1051,16 +1037,14 @@ export async function bulkDeleteTransactions(ids: string[]) {
       await walletsColl.bulkWrite(walletBulkOps)
     }
 
-    updateTag("transactions")
-    updateTag("wallets")
-    revalidatePath("/transactions")
-    revalidatePath("/dashboard")
-    updateTag("dashboard")
+    updateTag(`transactions-${scope.userId}`)
+    updateTag(`wallets-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
 
     return { success: true, count: txs.length }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("bulkDeleteTransactions error:", error)
-    return { success: false, error: error.message || "Failed to delete transactions in bulk" }
+    return { success: false, error: (error as { message?: string })?.message || "Failed to delete transactions in bulk" }
   }
 }
 
@@ -1110,14 +1094,12 @@ export async function bulkUpdateTransactionCategory(ids: string[], categoryId: s
       }
     )
 
-    updateTag("transactions")
-    revalidatePath("/transactions")
-    revalidatePath("/dashboard")
+    updateTag(`transactions-${scope.userId}`)
 
     return { success: true, count: res.modifiedCount }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("bulkUpdateTransactionCategory error:", error)
-    return { success: false, error: error.message || "Failed to update categories in bulk" }
+    return { success: false, error: (error as { message?: string })?.message || "Failed to update categories in bulk" }
   }
 }
 
@@ -1168,7 +1150,7 @@ export async function bulkUpdateTransactionWallet(ids: string[], targetWalletId:
 
     const walletAdjustments: Record<string, number> = {}
     let targetWalletDelta = 0
-    const txUpdateOps: any[] = []
+    const txUpdateOps: AnyBulkWriteOperation<Transaction>[] = []
 
     for (const tx of txs) {
       // Revert from old wallet
@@ -1234,16 +1216,14 @@ export async function bulkUpdateTransactionWallet(ids: string[], targetWalletId:
       await walletsColl.bulkWrite(walletBulkOps)
     }
 
-    updateTag("transactions")
-    updateTag("wallets")
-    revalidatePath("/transactions")
-    revalidatePath("/dashboard")
-    updateTag("dashboard")
+    updateTag(`transactions-${scope.userId}`)
+    updateTag(`wallets-${scope.userId}`)
+    updateTag(`dashboard-${scope.userId}`)
 
     return { success: true, count: txs.length }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("bulkUpdateTransactionWallet error:", error)
-    return { success: false, error: error.message || "Failed to move transactions to wallet" }
+    return { success: false, error: (error as { message?: string })?.message || "Failed to move transactions to wallet" }
   }
 }
 
@@ -1284,13 +1264,12 @@ export async function bulkAddTransactionTags(ids: string[], tags: string[]) {
       }
     )
 
-    updateTag("transactions")
-    revalidatePath("/transactions")
+    updateTag(`transactions-${scope.userId}`)
 
     return { success: true, count: res.modifiedCount }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("bulkAddTransactionTags error:", error)
-    return { success: false, error: error.message || "Failed to add tags in bulk" }
+    return { success: false, error: (error as { message?: string })?.message || "Failed to add tags in bulk" }
   }
 }
 

@@ -1,5 +1,7 @@
+import type * as React from "react"
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { requireApprovedUser } from "@/lib/auth-guard"
+import { requirePageAuth } from "@/lib/auth-guard"
 import { getTimelineData } from "@/lib/queries/timeline"
 import { TimelineClient } from "@/components/timeline/timeline-client"
 import { serializeData } from "@/lib/utils"
@@ -11,16 +13,7 @@ export const metadata: Metadata = {
   description: "Chronological narrative of your financial journey, transactions, debt milestones, and goals.",
 }
 
-interface TimelinePageProps {
-  searchParams: Promise<{
-    category?: string
-    search?: string
-    from?: string
-    to?: string
-  }>
-}
-
-export default async function TimelinePage({
+async function TimelinePageContent({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -30,7 +23,7 @@ export default async function TimelinePage({
     to?: string
   }>
 }) {
-  const session = await requireApprovedUser()
+  const session = await requirePageAuth()
   const resolvedParams = await searchParams
 
   const data = await getTimelineData(session.user.id, {
@@ -41,4 +34,13 @@ export default async function TimelinePage({
   })
 
   return <TimelineClient initialData={serializeData(data)} />
+}
+
+
+export default function TimelinePage(props: React.ComponentProps<typeof TimelinePageContent>) {
+  return (
+    <Suspense fallback={<TimelineLoading />}>
+      <TimelinePageContent {...props} />
+    </Suspense>
+  )
 }

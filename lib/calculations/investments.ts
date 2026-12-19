@@ -1,3 +1,4 @@
+import type { ObjectId } from "mongodb"
 import { InvestmentTransaction, InvestmentHolding, Wallet } from "@/types"
 
 export function calculateUnrealizedGain(currentValue: number, costBasis: number): number {
@@ -57,7 +58,7 @@ export function deriveHoldingState(
     if (!holdingMap.has(holdingId)) {
       const holdingCurrency = walletCurrencyMap?.get(tx.walletId) || tx.currency || "USD"
       holdingMap.set(holdingId, {
-        _id: holdingId as any,
+        _id: holdingId as unknown as ObjectId,
         userId: tx.userId,
         organizationId: tx.organizationId,
         walletId: tx.walletId,

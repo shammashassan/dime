@@ -3,8 +3,8 @@
 import { useState } from "react"
 import { AdminUser } from "@/lib/queries/admin"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/shared/responsive-dialog"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { StatusBadge as Badge } from "@/components/shared/status-badge"
+import { AppButton as Button } from "@/components/shared/app-button"
 import { formatDate } from "@/lib/utils"
 import {
   User,
@@ -13,12 +13,10 @@ import {
   Shield,
   ShieldAlert,
   CheckCircle2,
-  Clock,
   Calendar,
   Copy,
   Check,
   Ban,
-  AlertCircle,
 } from "lucide-react"
 import { toast } from "@/components/ui/toast"
 
@@ -36,12 +34,38 @@ interface UserDetailsModalProps {
   isPending?: boolean
 }
 
+function InfoRow({
+  icon: RowIcon,
+  label,
+  children,
+}: {
+  icon: React.ElementType
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors min-w-0">
+      <div className="size-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0">
+        <RowIcon className="size-4 text-muted-foreground" />
+      </div>
+      <div className="flex flex-col min-w-0 flex-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
+          {label}
+        </span>
+        <div className="text-xs sm:text-sm font-bold text-foreground truncate mt-0.5">
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function UserDetailsModal({
   user,
   open,
   onOpenChange,
   currentUserId,
-  currentUserRole = "admin",
+  currentUserRole: _currentUserRole = "admin",
   onSetRole,
   onBanClick,
   onUnban,
@@ -61,32 +85,6 @@ export function UserDetailsModal({
     setCopiedId(true)
     toast.add({ title: "User ID copied to clipboard", type: "success" })
     setTimeout(() => setCopiedId(false), 2000)
-  }
-
-  function InfoRow({
-    icon: RowIcon,
-    label,
-    children,
-  }: {
-    icon: React.ElementType
-    label: string
-    children: React.ReactNode
-  }) {
-    return (
-      <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl hover:bg-muted/40 transition-colors min-w-0">
-        <div className="size-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0">
-          <RowIcon className="size-4 text-muted-foreground" />
-        </div>
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
-            {label}
-          </span>
-          <div className="text-xs sm:text-sm font-bold text-foreground truncate mt-0.5">
-            {children}
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -218,7 +216,7 @@ export function UserDetailsModal({
               </p>
               {user.banExpires && (
                 <span className="text-[10px] opacity-80">
-                  Expires: {formatDate(user.banExpires)}
+                  Expires: {formatDate(new Date(user.banExpires))}
                 </span>
               )}
             </div>

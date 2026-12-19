@@ -29,8 +29,7 @@ export default function TimelineLoading() {
         {Array.from({ length: 5 }).map((_, i) => (
           <div
             key={i}
-            className="flex-1 p-4 rounded-2xl border border-border/40 bg-card/40 flex flex-col justify-between gap-3 h-28"
-            style={{ minWidth: "clamp(200px, calc((1064px - 100%) * 9999), calc(33.33% - 1rem))" }}
+            className="flex-1 p-4 rounded-2xl border border-border/40 bg-card/40 flex flex-col justify-between gap-3 h-28 min-w-[clamp(200px,calc((1064px-100%)*9999),calc(33.33%-1rem))]"
           >
             <div className="flex items-center justify-between">
               <Skeleton className="h-3.5 w-24 rounded-md" />

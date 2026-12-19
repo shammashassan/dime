@@ -65,7 +65,7 @@ export function MonthlyReviewBanner({
   return (
     <Banner
       inset
-      className="mb-2 bg-gradient-to-r from-primary/95 via-primary to-primary/90 text-primary-foreground shadow-xs border border-primary/20"
+      className="mb-2 bg-linear-to-r from-primary/95 via-primary to-primary/90 text-primary-foreground shadow-xs border border-primary/20"
       onClose={handleDismiss}
     >
       <BannerIcon icon={Sparkles} className="bg-primary-foreground/15 border-primary-foreground/20 text-primary-foreground" />
@@ -81,6 +81,7 @@ export function MonthlyReviewBanner({
       </BannerTitle>
       <div className="flex items-center gap-1.5 shrink-0">
         <BannerAction
+          nativeButton={false}
           render={
             <Link href={`/reports?tab=review&month=${summary.monthKey}`} onClick={handleDismiss}>
               <span>View Review</span>
