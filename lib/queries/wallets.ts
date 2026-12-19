@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId } from "mongodb"
 import { Wallet, Transaction } from "@/types"
-import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
 import { endOfMonth, subMonths, startOfMonth, format, endOfDay, subDays, startOfDay } from "date-fns"
 
@@ -87,9 +87,22 @@ export const getWalletById = cache(async (userId: string, walletId: string): Pro
   return fetchWalletById(userId, walletId, scope.organizationId)
 })
 
-export const getSingleWalletBalanceHistory = cache(async (userId: string, walletId: string, monthsCount: number = 6) => {
-  const scope = await getPrivateFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchSingleWalletBalanceHistory(
+  userId: string,
+  walletId: string,
+  monthsCount: number,
+  orgId?: string | null
+) {
+  "use cache"
+  cacheTag(`wallets-${userId}`, `transactions-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
   const walletsColl = await getCollection<Wallet>("wallets")
   const wallet = await walletsColl.findOne({ _id: new ObjectId(walletId), ...filter })
   if (!wallet) return []
@@ -138,11 +151,29 @@ export const getSingleWalletBalanceHistory = cache(async (userId: string, wallet
     month: format(monthEnd, "MMM yy"),
     balance: (recordedBalances[monthEnd.getTime().toString()] || 0) / 100,
   }))
+}
+
+export const getSingleWalletBalanceHistory = cache(async (userId: string, walletId: string, monthsCount: number = 6) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchSingleWalletBalanceHistory(userId, walletId, monthsCount, scope.organizationId)
 })
 
-export const getSingleWalletBalanceDailyHistory = cache(async (userId: string, walletId: string, daysCount: number = 90) => {
-  const scope = await getPrivateFinancialScope()
-  const filter = getScopeFilter(scope)
+async function fetchSingleWalletBalanceDailyHistory(
+  userId: string,
+  walletId: string,
+  daysCount: number,
+  orgId?: string | null
+) {
+  "use cache"
+  cacheTag(`wallets-${userId}`, `transactions-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
   const walletsColl = await getCollection<Wallet>("wallets")
   const wallet = await walletsColl.findOne({ _id: new ObjectId(walletId), ...filter })
   if (!wallet) return []
@@ -191,4 +222,9 @@ export const getSingleWalletBalanceDailyHistory = cache(async (userId: string, w
     date: format(dayEnd, "yyyy-MM-dd"),
     balance: (recordedBalances[dayEnd.getTime().toString()] || 0) / 100,
   }))
+}
+
+export const getSingleWalletBalanceDailyHistory = cache(async (userId: string, walletId: string, daysCount: number = 90) => {
+  const scope = await getPrivateFinancialScope()
+  return fetchSingleWalletBalanceDailyHistory(userId, walletId, daysCount, scope.organizationId)
 })

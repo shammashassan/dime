@@ -1,7 +1,7 @@
 import { cache } from "react"
 import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
-import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { getExchangeRates } from "@/lib/currency"
 import { getPreferences } from "./preferences"
 import { getAllWalletsIncludingArchived } from "./wallets"
@@ -17,12 +17,50 @@ import {
   SerializedPlannerScenario,
 } from "@/types"
 import { BaselineFinancialState } from "@/lib/calculations/forecasting"
+import { serializeData } from "@/lib/utils"
 import { ObjectId } from "mongodb"
+
+async function fetchPlannerExtraSources(
+  userId: string,
+  orgId?: string | null
+): Promise<{
+  transactions: Transaction[]
+  repayments: LoanRepayment[]
+  investmentHoldings: InvestmentHolding[]
+}> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `loans-${userId}`, `investments-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+  const [transactionsColl, repaymentsColl, holdingsColl] = await Promise.all([
+    getCollection<Transaction>("transactions"),
+    getCollection<LoanRepayment>("loan_repayments"),
+    getCollection<InvestmentHolding>("investment_holdings"),
+  ])
+
+  const [transactions, repayments, investmentHoldings] = await Promise.all([
+    transactionsColl
+      .find({ ...filter, date: { $gte: ninetyDaysAgo } })
+      .sort({ date: -1 })
+      .toArray(),
+    repaymentsColl.find(filter).toArray(),
+    holdingsColl.find({ ...filter, status: "active" }).toArray(),
+  ])
+
+  return serializeData({ transactions, repayments, investmentHoldings })
+}
 
 export const getPlannerBaselineData = cache(
   async (userId: string): Promise<BaselineFinancialState> => {
     const scope = await getPrivateFinancialScope()
-    const filter = getScopeFilter(scope)
     const prefs = await getPreferences(userId)
     const targetCurrency = prefs.defaultCurrency || "USD"
 
@@ -33,6 +71,7 @@ export const getPlannerBaselineData = cache(
       goals,
       { assets },
       exchangeRates,
+      { transactions, repayments, investmentHoldings },
     ] = await Promise.all([
       getAllWalletsIncludingArchived(userId),
       getActiveRecurringRules(userId),
@@ -40,26 +79,8 @@ export const getPlannerBaselineData = cache(
       getGoals(userId),
       getAssetsAndValuationsForScope(),
       getExchangeRates(targetCurrency),
+      fetchPlannerExtraSources(userId, scope.organizationId),
     ])
-
-    // Fetch 90-day transactions for historical non-recurring average
-    const transactionsColl = await getCollection<Transaction>("transactions")
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
-    const transactions = await transactionsColl
-      .find({
-        ...filter,
-        date: { $gte: ninetyDaysAgo },
-      })
-      .sort({ date: -1 })
-      .toArray()
-
-    // Fetch loan repayments
-    const repaymentsColl = await getCollection<LoanRepayment>("loan_repayments")
-    const repayments = await repaymentsColl.find(filter).toArray()
-
-    // Fetch investment holdings
-    const holdingsColl = await getCollection<InvestmentHolding>("investment_holdings")
-    const investmentHoldings = await holdingsColl.find({ ...filter, status: "active" }).toArray()
 
     return {
       wallets,

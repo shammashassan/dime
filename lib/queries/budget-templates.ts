@@ -30,14 +30,18 @@ export const getBudgetTemplates = cache(async (userId: string): Promise<BudgetTe
   return fetchBudgetTemplates(userId, scope.organizationId)
 })
 
-async function fetchTemplateRecommendation(userId: string): Promise<TemplateRecommendation> {
+async function fetchTemplateRecommendation(
+  userId: string,
+  orgId?: string | null
+): Promise<TemplateRecommendation> {
   "use cache"
   cacheTag(`budgets-${userId}`, `transactions-${userId}`)
   cacheLife("minutes")
 
-  return computeTemplateRecommendation(userId)
+  return computeTemplateRecommendation(userId, orgId)
 }
 
 export const getTemplateRecommendation = cache(async (userId: string): Promise<TemplateRecommendation> => {
-  return fetchTemplateRecommendation(userId)
+  const scope = await getPrivateFinancialScope()
+  return fetchTemplateRecommendation(userId, scope.organizationId)
 })

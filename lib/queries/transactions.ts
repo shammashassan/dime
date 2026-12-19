@@ -3,10 +3,9 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId, Filter } from "mongodb"
 import { Transaction, InvestmentTransaction, Wallet } from "@/types"
-import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
 import { parseSearchQuery } from "./search-parser"
-import { getWallets } from "./wallets"
 
 export interface TransactionFilters {
   startDate?: Date
@@ -179,6 +178,99 @@ function buildQuery(
   return query
 }
 
+type SerializableTransactionFilters = Omit<TransactionFilters, "startDate" | "endDate"> & {
+  startDateIso?: string
+  endDateIso?: string
+}
+
+function toSerializableFilters(filters: TransactionFilters): SerializableTransactionFilters {
+  const { startDate, endDate, ...rest } = filters
+  return {
+    ...rest,
+    startDateIso: startDate ? startDate.toISOString() : undefined,
+    endDateIso: endDate ? endDate.toISOString() : undefined,
+  }
+}
+
+function fromSerializableFilters(filters: SerializableTransactionFilters): TransactionFilters {
+  const { startDateIso, endDateIso, ...rest } = filters
+  return {
+    ...rest,
+    startDate: startDateIso ? new Date(startDateIso) : undefined,
+    endDate: endDateIso ? new Date(endDateIso) : undefined,
+  }
+}
+
+function buildWalletScopeFilter(userId: string, orgId: string | null | undefined): Filter<Wallet> {
+  return orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+}
+
+async function runFilteredTransactionsQuery(
+  userId: string,
+  orgId: string | null | undefined,
+  filters: TransactionFilters,
+  pagination?: { limit?: number; skip?: number },
+  sort?: { sortBy?: "date" | "amount" | "description"; sortOrder?: "asc" | "desc" }
+): Promise<Transaction[]> {
+  const scopeFilter: Filter<Transaction> = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const [transactionsColl, walletsColl] = await Promise.all([
+    getCollection<Transaction>("transactions"),
+    getCollection<Wallet>("wallets"),
+  ])
+
+  const wallets = await walletsColl
+    .find({ ...buildWalletScopeFilter(userId, orgId), isArchived: false })
+    .project<{ _id: ObjectId }>({ _id: 1 })
+    .toArray()
+  const allowedWalletIds = wallets.map((w) => w._id.toString())
+
+  const query = buildQuery(filters, allowedWalletIds, scopeFilter)
+
+  const sortBy = sort?.sortBy || "date"
+  const sortOrder = sort?.sortOrder === "asc" ? 1 : -1
+  const sortObj: Record<string, 1 | -1> = {}
+  sortObj[sortBy] = sortOrder
+  if (sortBy !== "date") sortObj.date = -1
+  sortObj.createdAt = -1
+
+  let cursor = transactionsColl.find(query).sort(sortObj)
+
+  if (pagination) {
+    if (pagination.skip !== undefined) {
+      cursor = cursor.skip(pagination.skip)
+    }
+    if (pagination.limit !== undefined) {
+      cursor = cursor.limit(pagination.limit)
+    }
+  }
+
+  return serializeData(await cursor.toArray())
+}
+
+async function fetchFilteredTransactionsCached(
+  userId: string,
+  orgId: string | null | undefined,
+  filters: SerializableTransactionFilters,
+  pagination?: { limit?: number; skip?: number },
+  sort?: { sortBy?: "date" | "amount" | "description"; sortOrder?: "asc" | "desc" }
+): Promise<Transaction[]> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `wallets-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  return runFilteredTransactionsQuery(userId, orgId, fromSerializableFilters(filters), pagination, sort)
+}
+
 export const getFilteredTransactions = cache(
   async (
     userId: string,
@@ -187,71 +279,114 @@ export const getFilteredTransactions = cache(
     sort?: { sortBy?: "date" | "amount" | "description"; sortOrder?: "asc" | "desc" }
   ): Promise<Transaction[]> => {
     const scope = await getPrivateFinancialScope()
-    const scopeFilter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
-    
-    // Resolve allowed wallet IDs (owned and shared)
-    const wallets = await getWallets(userId)
-    const allowedWalletIds = wallets.map(w => w._id.toString())
-    
-    const query = buildQuery(filters, allowedWalletIds, scopeFilter)
-
-    // Build sort object: default to date desc
-    const sortBy = sort?.sortBy || "date"
-    const sortOrder = sort?.sortOrder === "asc" ? 1 : -1
-    const sortObj: Record<string, 1 | -1> = {}
-    sortObj[sortBy] = sortOrder
-    // Always add secondary sort for stable pagination
-    if (sortBy !== "date") sortObj.date = -1
-    sortObj.createdAt = -1
-
-    let cursor = transactionsColl.find(query).sort(sortObj)
-
-    if (pagination) {
-      if (pagination.skip !== undefined) {
-        cursor = cursor.skip(pagination.skip)
-      }
-      if (pagination.limit !== undefined) {
-        cursor = cursor.limit(pagination.limit)
-      }
+    // Decouple free-text search from "use cache" to prevent cache memory bloat
+    if (filters.search) {
+      return runFilteredTransactionsQuery(userId, scope.organizationId, filters, pagination, sort)
     }
-
-    return cursor.toArray()
+    return fetchFilteredTransactionsCached(
+      userId,
+      scope.organizationId,
+      toSerializableFilters(filters),
+      pagination,
+      sort
+    )
   }
 )
+
+async function runFilteredTransactionsCountQuery(
+  userId: string,
+  orgId: string | null | undefined,
+  filters: TransactionFilters
+): Promise<number> {
+  const scopeFilter: Filter<Transaction> = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const [transactionsColl, walletsColl] = await Promise.all([
+    getCollection<Transaction>("transactions"),
+    getCollection<Wallet>("wallets"),
+  ])
+
+  const wallets = await walletsColl
+    .find({ ...buildWalletScopeFilter(userId, orgId), isArchived: false })
+    .project<{ _id: ObjectId }>({ _id: 1 })
+    .toArray()
+  const allowedWalletIds = wallets.map((w) => w._id.toString())
+
+  const query = buildQuery(filters, allowedWalletIds, scopeFilter)
+  return transactionsColl.countDocuments(query)
+}
+
+async function fetchFilteredTransactionsCountCached(
+  userId: string,
+  orgId: string | null | undefined,
+  filters: SerializableTransactionFilters
+): Promise<number> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `wallets-${userId}`, `dashboard-${userId}`)
+  cacheLife("minutes")
+
+  return runFilteredTransactionsCountQuery(userId, orgId, fromSerializableFilters(filters))
+}
 
 export const getFilteredTransactionsCount = cache(
   async (userId: string, filters: TransactionFilters): Promise<number> => {
     const scope = await getPrivateFinancialScope()
-    const scopeFilter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
-    
-    // Resolve allowed wallet IDs (owned and shared)
-    const wallets = await getWallets(userId)
-    const allowedWalletIds = wallets.map(w => w._id.toString())
-    
-    const query = buildQuery(filters, allowedWalletIds, scopeFilter)
-    return transactionsColl.countDocuments(query)
+    // Decouple free-text search from "use cache" to prevent cache memory bloat
+    if (filters.search) {
+      return runFilteredTransactionsCountQuery(userId, scope.organizationId, filters)
+    }
+    return fetchFilteredTransactionsCountCached(
+      userId,
+      scope.organizationId,
+      toSerializableFilters(filters)
+    )
   }
 )
 
+async function fetchTransactionByIdCached(
+  userId: string,
+  transactionId: string,
+  orgId: string | null | undefined
+): Promise<Transaction | null> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `wallets-${userId}`)
+  cacheLife("minutes")
+
+  try {
+    const scopeFilter: Filter<Transaction> = orgId
+      ? { organizationId: orgId }
+      : {
+          userId,
+          $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+        }
+    const [transactionsColl, walletsColl] = await Promise.all([
+      getCollection<Transaction>("transactions"),
+      getCollection<Wallet>("wallets"),
+    ])
+    const wallets = await walletsColl
+      .find({ ...buildWalletScopeFilter(userId, orgId), isArchived: false })
+      .project<{ _id: ObjectId }>({ _id: 1 })
+      .toArray()
+    const allowedWalletIds = wallets.map((w) => w._id.toString())
+
+    const doc = await transactionsColl.findOne({
+      _id: new ObjectId(transactionId),
+      walletId: { $in: allowedWalletIds },
+      ...scopeFilter,
+    })
+    return doc ? serializeData(doc) : null
+  } catch {
+    return null
+  }
+}
+
 export const getTransactionById = cache(
   async (userId: string, transactionId: string): Promise<Transaction | null> => {
-    try {
-      const scope = await getPrivateFinancialScope()
-      const scopeFilter = getScopeFilter(scope)
-      const transactionsColl = await getCollection<Transaction>("transactions")
-      const wallets = await getWallets(userId)
-      const allowedWalletIds = wallets.map(w => w._id.toString())
-      
-      return transactionsColl.findOne({ 
-        _id: new ObjectId(transactionId),
-        walletId: { $in: allowedWalletIds },
-        ...scopeFilter
-      })
-    } catch {
-      return null
-    }
+    const scope = await getPrivateFinancialScope()
+    return fetchTransactionByIdCached(userId, transactionId, scope.organizationId)
   }
 )
 

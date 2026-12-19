@@ -13,9 +13,7 @@ import {
   getDividendTransactions,
   getWatchlists,
 } from "@/lib/queries/investments"
-import { getCollection } from "@/lib/db/collections"
-import { Wallet } from "@/types"
-import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getWallets } from "@/lib/queries/wallets"
 import { getActiveBaseCurrency } from "@/lib/queries/loans"
 import { getCurrencyConverter } from "@/lib/currency"
 import { buildPortfolioViewModel, buildAccountViewModel } from "@/lib/calculations/investments"
@@ -25,7 +23,6 @@ import { serializeData } from "@/lib/utils"
 
 async function InvestmentsPageContent() {
   const session = await requirePageAuth()
-  const scope = await getPrivateFinancialScope()
 
   const [
     holdings,
@@ -36,9 +33,7 @@ async function InvestmentsPageContent() {
     watchlists,
   ] = await Promise.all([
     getPortfolioHoldings(),
-    getCollection<Wallet>("wallets").then((c) =>
-      c.find({ type: "investment", ...getScopeFilter(scope) }).toArray()
-    ),
+    getWallets(session.user.id).then((ws) => ws.filter((w) => w.type === "investment")),
     getActiveBaseCurrency(),
     getAllInvestmentTransactions(),
     getDividendTransactions(session.user.id),

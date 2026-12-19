@@ -74,28 +74,37 @@ export const getTransactionsByHolding = cache(async (holdingId: string) => {
   return fetchTransactionsByHolding(scope.userId, holdingId, scope.organizationId)
 })
 
-export const getLatestPrices = cache(async (holdingIds: string[]) => {
+async function fetchLatestPricesRecord(holdingIds: string[]): Promise<Record<string, number>> {
+  "use cache"
+  cacheTag("investment-prices")
+  cacheLife("minutes")
+
+  if (holdingIds.length === 0) return {}
+
   const pricesColl = await getCollection<InvestmentPrice>("investment_prices")
-  
   const pipeline = [
     { $match: { holdingId: { $in: holdingIds } } },
     { $sort: { date: -1, createdAt: -1 } },
-    { 
-      $group: { 
-        _id: "$holdingId", 
-        latestPrice: { $first: "$price" } 
-      } 
-    }
+    {
+      $group: {
+        _id: "$holdingId",
+        latestPrice: { $first: "$price" },
+      },
+    },
   ]
-  
+
   const results = await pricesColl.aggregate(pipeline).toArray()
-  
-  const priceMap = new Map<string, number>()
+  const record: Record<string, number> = {}
   for (const row of results) {
-    priceMap.set(row._id, row.latestPrice)
+    record[String(row._id)] = Number(row.latestPrice)
   }
-  
-  return priceMap
+  return record
+}
+
+export const getLatestPrices = cache(async (holdingIds: string[]) => {
+  const sortedIds = [...holdingIds].sort()
+  const record = await fetchLatestPricesRecord(sortedIds)
+  return new Map<string, number>(Object.entries(record))
 })
 
 async function fetchPortfolioHoldings(

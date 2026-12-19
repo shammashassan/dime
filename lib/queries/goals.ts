@@ -52,19 +52,33 @@ export const getGoalById = cache(async (userId: string, id: string): Promise<Goa
   return fetchGoalById(userId, id, scope.organizationId)
 })
 
+async function fetchGoalContributions(
+  userId: string,
+  goalId: string,
+  orgId?: string | null
+): Promise<Transaction[]> {
+  "use cache"
+  cacheTag(`goals-${userId}`, `transactions-${userId}`)
+  cacheLife("minutes")
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const transactionsColl = await getCollection<Transaction>("transactions")
+  return serializeData(
+    await transactionsColl
+      .find({ ...filter, goalId })
+      .sort({ date: -1 })
+      .toArray()
+  )
+}
+
 // Contributions are just transactions tagged with this goal's id (see contributeToGoal
 // in lib/actions/goals.ts, which logs an expense transaction with goalId set).
 export const getGoalContributions = cache(async (goalId: string): Promise<Transaction[]> => {
   const scope = await getPrivateFinancialScope()
-  const filter = scope.isOrganization
-    ? { organizationId: scope.organizationId }
-    : {
-        userId: scope.userId,
-        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
-      }
-  const transactionsColl = await getCollection<Transaction>("transactions")
-  return transactionsColl
-    .find({ ...filter, goalId })
-    .sort({ date: -1 })
-    .toArray()
+  return fetchGoalContributions(scope.userId, goalId, scope.organizationId)
 })

@@ -1,14 +1,21 @@
 import { getCollection } from "@/lib/db/collections"
-import { getScopeFilter, getFinancialScope } from "@/lib/scope"
+import { getScopeFilter } from "@/lib/scope"
 import { Transaction, Loan, Wallet, TemplateRecommendation } from "@/types"
 import { SYSTEM_BUDGET_TEMPLATES } from "@/lib/data"
 
 export type { TemplateRecommendation }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function computeTemplateRecommendation(userId: string): Promise<TemplateRecommendation> {
-  const scope = await getFinancialScope()
-  const filter = getScopeFilter(scope)
+export async function computeTemplateRecommendation(
+  userId: string,
+  orgId?: string | null
+): Promise<TemplateRecommendation> {
+  const filter = getScopeFilter({
+    type: orgId ? "organization" : "personal",
+    userId,
+    organizationId: orgId ?? null,
+    isPersonal: !orgId,
+    isOrganization: !!orgId,
+  })
 
   const [txColl, loansColl, walletsColl] = await Promise.all([
     getCollection<Transaction>("transactions"),

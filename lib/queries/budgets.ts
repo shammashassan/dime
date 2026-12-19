@@ -3,10 +3,10 @@ import { cacheLife, cacheTag } from "next/cache"
 import { getCollection } from "@/lib/db/collections"
 import { ObjectId, Filter } from "mongodb"
 import { Budget, Transaction } from "@/types"
-import { getCategories, fetchCategories } from "./categories"
-import { getWallets, fetchWallets } from "./wallets"
+import { fetchCategories } from "./categories"
+import { fetchWallets } from "./wallets"
 import { getCurrencyConverter } from "@/lib/currency"
-import { getPrivateFinancialScope, getScopeFilter } from "@/lib/scope"
+import { getPrivateFinancialScope, buildScopedQuery } from "@/lib/scope"
 import { expandTransactions } from "@/lib/calculations/split-utils"
 import { serializeData } from "@/lib/utils"
 
@@ -104,18 +104,17 @@ export async function fetchBudgetsWithSpending(
       const cat = categoryMap.get(budget.categoryId)
       const wallet = budget.walletId ? walletMap.get(budget.walletId) : undefined
 
-      const query: Filter<Transaction> = {
-        ...filter,
+      const query = buildScopedQuery(filter as Record<string, unknown>, {
         $or: [
           { categoryId: budget.categoryId },
-          { "splits.categoryId": budget.categoryId }
+          { "splits.categoryId": budget.categoryId },
         ],
         type: { $in: ["expense", "transfer"] },
         date: budget.endDate
           ? { $gte: new Date(budget.startDate), $lte: new Date(budget.endDate) }
           : { $gte: new Date(budget.startDate) },
         ...(budget.walletId ? { walletId: budget.walletId } : {}),
-      }
+      }) as Filter<Transaction>
 
       const txs = await transactionsColl.find(query).toArray()
       const expandedTxs = expandTransactions(txs)
@@ -155,73 +154,105 @@ function buildBudgetTransactionQuery(
   budget: Budget,
   scopeFilter: Filter<Transaction>
 ): Filter<Transaction> {
-  const query: Filter<Transaction> = {
-    ...scopeFilter,
+  return buildScopedQuery(scopeFilter as Record<string, unknown>, {
     $or: [
       { categoryId: budget.categoryId },
-      { "splits.categoryId": budget.categoryId }
+      { "splits.categoryId": budget.categoryId },
     ],
     type: { $in: ["expense", "transfer"] },
     date: budget.endDate
-      ? { $gte: budget.startDate, $lte: budget.endDate }
-      : { $gte: budget.startDate },
+      ? { $gte: new Date(budget.startDate), $lte: new Date(budget.endDate) }
+      : { $gte: new Date(budget.startDate) },
     ...(budget.walletId ? { walletId: budget.walletId } : {}),
-  }
-  return query
+  }) as Filter<Transaction>
+}
+
+async function fetchBudgetWithSpendingById(
+  userId: string,
+  budgetId: string,
+  orgId?: string | null
+): Promise<BudgetWithSpending | null> {
+  "use cache"
+  cacheTag(`budgets-${userId}`, `transactions-${userId}`, `categories-${userId}`, `wallets-${userId}`)
+  cacheLife("minutes")
+
+  const budget = await fetchBudgetById(userId, budgetId, orgId)
+  if (!budget) return null
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const transactionsColl = await getCollection<Transaction>("transactions")
+  const [categories, wallets] = await Promise.all([
+    fetchCategories(userId, orgId),
+    fetchWallets(userId, orgId),
+  ])
+
+  const cat = categories.find((c) => c._id.toString() === budget.categoryId)
+  const wallet = budget.walletId ? wallets.find((w) => w._id.toString() === budget.walletId) : undefined
+
+  const query = buildBudgetTransactionQuery(budget, filter)
+  const txs = await transactionsColl.find(query).toArray()
+  const expandedTxs = expandTransactions(txs)
+  const convert = await getCurrencyConverter(budget.currency, expandedTxs.map((tx) => tx.currency))
+  const spent = expandedTxs.reduce((sum, tx) => {
+    if (
+      (tx.type === "expense" || (tx.type === "transfer" && tx.transferType === "debit")) &&
+      tx.categoryId === budget.categoryId
+    ) {
+      return sum + convert(tx.amount, tx.currency)
+    }
+    return sum
+  }, 0)
+
+  return serializeData({
+    ...budget,
+    spent,
+    categoryName: cat ? cat.name : "Category",
+    categoryColor: cat ? cat.color : "#94a3b8",
+    walletName: wallet ? wallet.name : undefined,
+  })
 }
 
 export const getBudgetWithSpendingById = cache(
   async (userId: string, budgetId: string): Promise<BudgetWithSpending | null> => {
-    const budget = await getBudgetById(userId, budgetId)
-    if (!budget) return null
-
     const scope = await getPrivateFinancialScope()
-    const filter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
-    const [categories, wallets] = await Promise.all([
-      getCategories(userId),
-      getWallets(userId),
-    ])
-
-    const cat = categories.find((c) => c._id.toString() === budget.categoryId)
-    const wallet = budget.walletId ? wallets.find((w) => w._id.toString() === budget.walletId) : undefined
-
-    const query = buildBudgetTransactionQuery(budget, filter)
-    const txs = await transactionsColl.find(query).toArray()
-    const expandedTxs = expandTransactions(txs)
-    const convert = await getCurrencyConverter(budget.currency, expandedTxs.map((tx) => tx.currency))
-    const spent = expandedTxs.reduce((sum, tx) => {
-      if (
-        (tx.type === "expense" || (tx.type === "transfer" && tx.transferType === "debit")) &&
-        tx.categoryId === budget.categoryId
-      ) {
-        return sum + convert(tx.amount, tx.currency)
-      }
-      return sum
-    }, 0)
-
-    return {
-      ...budget,
-      spent,
-      categoryName: cat ? cat.name : "Category",
-      categoryColor: cat ? cat.color : "#94a3b8",
-      walletName: wallet ? wallet.name : undefined,
-    }
+    return fetchBudgetWithSpendingById(userId, budgetId, scope.organizationId)
   }
 )
+
+async function fetchBudgetTransactions(
+  userId: string,
+  budgetId: string,
+  orgId?: string | null
+): Promise<Transaction[]> {
+  "use cache"
+  cacheTag(`budgets-${userId}`, `transactions-${userId}`)
+  cacheLife("minutes")
+
+  const budget = await fetchBudgetById(userId, budgetId, orgId)
+  if (!budget) return []
+
+  const filter = orgId
+    ? { organizationId: orgId }
+    : {
+        userId,
+        $or: [{ organizationId: null }, { organizationId: { $exists: false } }],
+      }
+  const transactionsColl = await getCollection<Transaction>("transactions")
+
+  const query = buildBudgetTransactionQuery(budget, filter)
+  return serializeData(await transactionsColl.find(query).sort({ date: -1 }).toArray())
+}
 
 // Returns the raw transaction list backing a budget's spend total, for display
 // on the budget detail page (most recent first).
 export const getBudgetTransactions = cache(
   async (userId: string, budgetId: string): Promise<Transaction[]> => {
-    const budget = await getBudgetById(userId, budgetId)
-    if (!budget) return []
-
     const scope = await getPrivateFinancialScope()
-    const filter = getScopeFilter(scope)
-    const transactionsColl = await getCollection<Transaction>("transactions")
-
-    const query = buildBudgetTransactionQuery(budget, filter)
-    return transactionsColl.find(query).sort({ date: -1 }).toArray()
+    return fetchBudgetTransactions(userId, budgetId, scope.organizationId)
   }
 )

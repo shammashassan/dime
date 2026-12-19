@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { cacheLife, cacheTag } from "next/cache"
 import type { ExchangeRate } from "@/types"
 import type { Collection } from "mongodb"
 
@@ -114,7 +115,6 @@ async function fetchExchangeRatesInternal(baseCurrency: string): Promise<Record<
     try {
       const res = await fetch(`${FREE_EXCHANGE_RATE_API}/${base}`, {
         signal: AbortSignal.timeout(timeoutMs),
-        next: { revalidate: 3600 },
       })
 
       if (!res.ok) {
@@ -187,11 +187,23 @@ async function fetchExchangeRatesInternal(baseCurrency: string): Promise<Record<
   return promise
 }
 
+async function fetchExchangeRatesCached(base: string): Promise<Record<string, number>> {
+  "use cache"
+  cacheTag("exchange-rates", `exchange-rates-${base}`)
+  cacheLife("hours")
+
+  return fetchExchangeRatesInternal(base)
+}
+
 /**
  * Get exchange rates for a base currency.
- * Wrapped with React cache() to deduplicate queries within the same RSC render tree.
+ * Cached across requests via Next.js "use cache" (stale: 5m, revalidate: 1h)
+ * and deduplicated within a single RSC render tree via React cache().
  */
-export const getExchangeRates = cache(fetchExchangeRatesInternal)
+export const getExchangeRates = cache(async (baseCurrency: string): Promise<Record<string, number>> => {
+  const base = baseCurrency.toUpperCase()
+  return fetchExchangeRatesCached(base)
+})
 
 /**
  * Converts an amount from one currency to another using live or cached rates,
