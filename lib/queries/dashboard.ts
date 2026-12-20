@@ -137,3 +137,33 @@ export const getDashboardFocusCounts = cache(async (userId: string): Promise<Das
   const scope = await getPrivateFinancialScope()
   return fetchDashboardFocusCounts(userId, scope.organizationId)
 })
+
+export async function getMonthlyCashFlowTotals(
+  trendData: Array<{ date: string; income?: number; expense?: number }>
+): Promise<{ monthlyInflow: number; monthlyOutflow: number }> {
+  "use cache"
+  cacheLife("minutes")
+
+  const now = new Date()
+  const currentMonthPrefix = now.toISOString().slice(0, 7)
+  let monthlyInflow = 0
+  let monthlyOutflow = 0
+  for (const day of trendData) {
+    if (day.date.startsWith(currentMonthPrefix)) {
+      monthlyInflow += Math.round((day.income || 0) * 100)
+      monthlyOutflow += Math.round((day.expense || 0) * 100)
+    }
+  }
+
+  if (monthlyInflow === 0 && monthlyOutflow === 0) {
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    for (const day of trendData) {
+      if (day.date >= thirtyDaysAgo) {
+        monthlyInflow += Math.round((day.income || 0) * 100)
+        monthlyOutflow += Math.round((day.expense || 0) * 100)
+      }
+    }
+  }
+
+  return { monthlyInflow, monthlyOutflow }
+}

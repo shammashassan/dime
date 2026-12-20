@@ -107,7 +107,7 @@ export const getLatestPrices = cache(async (holdingIds: string[]) => {
   return new Map<string, number>(Object.entries(record))
 })
 
-async function fetchPortfolioHoldings(
+export async function fetchPortfolioHoldings(
   userId: string,
   orgId?: string | null
 ): Promise<InvestmentHolding[]> {

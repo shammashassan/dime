@@ -29,7 +29,7 @@ export interface GetCashFlowCalendarOptions {
 async function fetchCashFlowCalendarData(
   userId: string,
   orgId: string | null | undefined,
-  month: string,
+  month: string | undefined,
   mode: "liquid" | "all"
 ): Promise<CashFlowMonthOverview> {
   "use cache"
@@ -44,6 +44,8 @@ async function fetchCashFlowCalendarData(
   )
   cacheLife("minutes")
 
+  const targetMonth = month || format(new Date(), "yyyy-MM")
+
   const filter = orgId
     ? { organizationId: orgId }
     : {
@@ -54,7 +56,7 @@ async function fetchCashFlowCalendarData(
   const prefs = await getPreferences(userId)
   const targetCurrency = prefs.defaultCurrency || "USD"
 
-  const [yearStr, monthStr] = month.split("-")
+  const [yearStr, monthStr] = targetMonth.split("-")
   const year = parseInt(yearStr, 10)
   const monthNum = parseInt(monthStr, 10)
 
@@ -99,7 +101,7 @@ async function fetchCashFlowCalendarData(
 
   return serializeData(
     calculateCashFlowCalendar({
-      targetMonth: month,
+      targetMonth,
       wallets,
       transactions,
       recurringRules,
@@ -119,8 +121,7 @@ async function fetchCashFlowCalendarData(
 export const getCashFlowCalendarData = cache(
   async (userId: string, options: GetCashFlowCalendarOptions = {}): Promise<CashFlowMonthOverview> => {
     const scope = await getPrivateFinancialScope()
-    const targetMonth = options.month || format(new Date(), "yyyy-MM")
     const mode = options.mode || "liquid"
-    return fetchCashFlowCalendarData(userId, scope.organizationId, targetMonth, mode)
+    return fetchCashFlowCalendarData(userId, scope.organizationId, options.month, mode)
   }
 )

@@ -35,7 +35,7 @@ import { getMonthlyReviewData } from "@/lib/queries/monthly-review"
 import { QuarterlyReviewView } from "@/components/reports/quarterly-review-view"
 import { AnnualReviewView } from "@/components/reports/annual-review-view"
 import { PeriodReviewFilters } from "@/components/reports/period-review-filters"
-import { getQuarterlyReviewData, getAnnualReviewData } from "@/lib/queries/annual-review"
+import { getQuarterlyReviewData, getAnnualReviewData, getCurrentReportPeriod } from "@/lib/queries/annual-review"
 import { unstable_rethrow } from "next/navigation"
 import { BarChart3 } from "lucide-react"
 
@@ -129,10 +129,9 @@ async function ReportsContent({
   }
 
   if (activeTab === "quarterly") {
-    const currentYear = new Date().getFullYear()
-    const currentQuarter = Math.ceil((new Date().getMonth() + 1) / 3) as 1 | 2 | 3 | 4
-    const year = params.year ? parseInt(params.year, 10) : currentYear
-    const quarter = params.quarter ? (parseInt(params.quarter, 10) as 1 | 2 | 3 | 4) : currentQuarter
+    const current = await getCurrentReportPeriod()
+    const year = params.year ? parseInt(params.year, 10) : current.year
+    const quarter = params.quarter ? (parseInt(params.quarter, 10) as 1 | 2 | 3 | 4) : current.quarter
 
     const quarterlyData = await getQuarterlyReviewData(userId, year, quarter)
     return (
@@ -176,8 +175,8 @@ async function ReportsContent({
   }
 
   if (activeTab === "annual") {
-    const currentYear = new Date().getFullYear()
-    const year = params.year ? parseInt(params.year, 10) : currentYear
+    const current = await getCurrentReportPeriod()
+    const year = params.year ? parseInt(params.year, 10) : current.year
 
     const annualData = await getAnnualReviewData(userId, year)
     return (

@@ -1,16 +1,18 @@
 import { cache } from "react"
 import { cacheLife, cacheTag } from "next/cache"
-import { subMonths, startOfMonth } from "date-fns"
+import { subMonths, startOfMonth, eachDayOfInterval, startOfDay } from "date-fns"
 import { loanRepaymentsCollection, transactionsCollection } from "@/lib/db/collections"
-import { getAllWalletsIncludingArchived } from "./wallets"
-import { getLoans, getActiveBaseCurrency } from "./loans"
-import { getAssetsAndValuationsForScope } from "./assets"
+import { fetchAllWalletsIncludingArchived, getAllWalletsIncludingArchived } from "./wallets"
+import { fetchLoans, fetchActiveBaseCurrency, getLoans, getActiveBaseCurrency } from "./loans"
+import { fetchAssetsAndValuationsForScope, getAssetsAndValuationsForScope } from "./assets"
 import { getPreferences } from "./preferences"
-import { getPortfolioHoldings } from "./investments"
-import { calculateCurrentNetWorth } from "@/lib/calculations/net-worth"
+import { fetchPortfolioHoldings, getPortfolioHoldings } from "./investments"
+import { calculateCurrentNetWorth, calculateNetWorthHistory } from "@/lib/calculations/net-worth"
+import { generateNetWorthOverviewViewModel } from "@/lib/calculations/net-worth-viewmodel"
 import { getCurrencyConverter } from "@/lib/currency"
+import { getPrivateFinancialScope } from "@/lib/scope"
 import { serializeData } from "@/lib/utils"
-import type { LoanRepayment, Transaction } from "@/types"
+import type { LoanRepayment, Transaction, Wallet, Loan, Asset } from "@/types"
 
 export interface NetWorthSummaryData {
   currentNetWorth: number
@@ -87,3 +89,95 @@ export const getNetWorthSummary = cache(
     }
   }
 )
+
+async function fetchNetWorthPageData(userId: string, orgId?: string | null) {
+  "use cache"
+  cacheTag(
+    `net-worth-${userId}`,
+    `wallets-${userId}`,
+    `loans-${userId}`,
+    `assets-${userId}`,
+    `investments-${userId}`,
+    `transactions-${userId}`,
+    `preferences-${userId}`,
+    `dashboard-${userId}`
+  )
+  cacheLife("minutes")
+
+  const [wallets, loans, { assets, valuations }, baseCurrency, investmentHoldings] = await Promise.all([
+    fetchAllWalletsIncludingArchived(userId, orgId),
+    fetchLoans(userId, orgId),
+    fetchAssetsAndValuationsForScope(userId, orgId),
+    fetchActiveBaseCurrency(userId),
+    fetchPortfolioHoldings(userId, orgId),
+  ])
+
+  const loanIds = loans.map((l) => l._id.toString())
+  const { repayments, transactions } = await getNetWorthHistorySources({
+    userId,
+    organizationId: orgId,
+    loanIds,
+  })
+
+  const serialized = serializeData({
+    wallets,
+    loans,
+    repayments,
+    transactions,
+    assets,
+    valuations,
+    investmentHoldings,
+  })
+
+  const sourceCurrencies = Array.from(
+    new Set([
+      ...serialized.wallets.map((w: Wallet) => w.currency),
+      ...serialized.loans.map((l: Loan) => l.currency),
+      ...serialized.assets.map((a: Asset) => a.currency),
+    ])
+  )
+
+  const convert = await getCurrencyConverter(baseCurrency, sourceCurrencies)
+
+  const historyStart = startOfMonth(subMonths(new Date(), 5))
+  const dates: Date[] = eachDayOfInterval({
+    start: historyStart,
+    end: startOfDay(new Date()),
+  })
+
+  const history = calculateNetWorthHistory({
+    wallets: serialized.wallets,
+    transactions: serialized.transactions,
+    loans: serialized.loans,
+    repayments: serialized.repayments,
+    assets: serialized.assets,
+    valuations: serialized.valuations,
+    investmentHoldings: serialized.investmentHoldings,
+    convert,
+    dates,
+  })
+
+  const viewModel = generateNetWorthOverviewViewModel({
+    wallets: serialized.wallets,
+    loans: serialized.loans,
+    assets: serialized.assets,
+    valuations: serialized.valuations,
+    repayments: serialized.repayments,
+    transactions: serialized.transactions,
+    investmentHoldings: serialized.investmentHoldings,
+    convert,
+    baseCurrency,
+    history,
+  })
+
+  return serializeData({
+    viewModel,
+    historyData: history,
+    assets: serialized.assets,
+  })
+}
+
+export const getNetWorthPageData = cache(async () => {
+  const scope = await getPrivateFinancialScope()
+  return fetchNetWorthPageData(scope.userId, scope.organizationId)
+})

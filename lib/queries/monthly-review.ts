@@ -307,39 +307,51 @@ export const getMonthlyReviewData = cache(
   }
 )
 
+async function fetchLatestCompletedMonthSummary(
+  userId: string,
+  orgId?: string | null
+): Promise<LatestCompletedMonthSummary> {
+  "use cache"
+  cacheTag(`transactions-${userId}`, `dashboard-${userId}`, `budgets-${userId}`)
+  cacheLife("minutes")
+
+  const now = new Date()
+  const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+  const y = prevDate.getUTCFullYear()
+  const m = String(prevDate.getUTCMonth() + 1).padStart(2, "0")
+  const prevMonthKey = `${y}-${m}`
+
+  try {
+    const review = await fetchMonthlyReviewData(userId, orgId, prevMonthKey)
+    const hasTransactions =
+      review.metrics.totalIncomeCents > 0 || review.metrics.totalExpenseCents > 0
+    const underBudgetCount = review.budgetPerformance.filter((b) => !b.isOverBudget).length
+
+    return {
+      monthKey: prevMonthKey,
+      monthLabel: review.monthLabel,
+      savingsRatePercentage: review.metrics.savingsRatePercentage,
+      netSavingsCents: review.metrics.netSavingsCents,
+      targetCurrency: review.targetCurrency,
+      underBudgetCategoryCount: underBudgetCount,
+      hasTransactions,
+    }
+  } catch {
+    return {
+      monthKey: prevMonthKey,
+      monthLabel: formatMonthLabel(prevMonthKey),
+      savingsRatePercentage: 0,
+      netSavingsCents: 0,
+      targetCurrency: "USD",
+      underBudgetCategoryCount: 0,
+      hasTransactions: false,
+    }
+  }
+}
+
 export const getLatestCompletedMonthSummary = cache(
   async (userId: string): Promise<LatestCompletedMonthSummary> => {
-    const now = new Date()
-    const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
-    const y = prevDate.getUTCFullYear()
-    const m = String(prevDate.getUTCMonth() + 1).padStart(2, "0")
-    const prevMonthKey = `${y}-${m}`
-
-    try {
-      const review = await getMonthlyReviewData(userId, prevMonthKey)
-      const hasTransactions =
-        review.metrics.totalIncomeCents > 0 || review.metrics.totalExpenseCents > 0
-      const underBudgetCount = review.budgetPerformance.filter((b) => !b.isOverBudget).length
-
-      return {
-        monthKey: prevMonthKey,
-        monthLabel: review.monthLabel,
-        savingsRatePercentage: review.metrics.savingsRatePercentage,
-        netSavingsCents: review.metrics.netSavingsCents,
-        targetCurrency: review.targetCurrency,
-        underBudgetCategoryCount: underBudgetCount,
-        hasTransactions,
-      }
-    } catch {
-      return {
-        monthKey: prevMonthKey,
-        monthLabel: formatMonthLabel(prevMonthKey),
-        savingsRatePercentage: 0,
-        netSavingsCents: 0,
-        targetCurrency: "USD",
-        underBudgetCategoryCount: 0,
-        hasTransactions: false,
-      }
-    }
+    const scope = await getPrivateFinancialScope()
+    return fetchLatestCompletedMonthSummary(userId, scope.organizationId)
   }
 )

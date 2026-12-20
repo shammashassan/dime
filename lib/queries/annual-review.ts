@@ -498,6 +498,20 @@ async function fetchAnnualReviewData(
   })
 }
 
+export async function getCurrentReportPeriod(): Promise<{
+  year: number
+  quarter: 1 | 2 | 3 | 4
+}> {
+  "use cache"
+  cacheLife("hours")
+
+  const now = new Date()
+  return {
+    year: now.getFullYear(),
+    quarter: Math.ceil((now.getMonth() + 1) / 3) as 1 | 2 | 3 | 4,
+  }
+}
+
 export const getAnnualReviewData = cache(
   async (userId: string, year: number): Promise<AnnualReviewData> => {
     const scope = await getPrivateFinancialScope()
