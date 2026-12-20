@@ -1,25 +1,16 @@
 "use client"
 
+import type * as React from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/shared/responsive-dialog"
-import { TransactionDetails } from "@/components/transactions/transaction-details"
-import { Transaction, Category, Wallet } from "@/types"
 
-interface TransactionDetailsModalProps {
-  transaction: Transaction
-  category: Category | null
-  wallet: Wallet | null
-  linkedWallet: Wallet | null
-  categories?: Category[]
+interface TransactionDetailsModalShellProps {
+  children: React.ReactNode
 }
 
-export function TransactionDetailsModal({
-  transaction,
-  category,
-  wallet,
-  linkedWallet,
-  categories,
-}: TransactionDetailsModalProps) {
+export function TransactionDetailsModalShell({
+  children,
+}: TransactionDetailsModalShellProps) {
   const router = useRouter()
 
   return (
@@ -33,16 +24,9 @@ export function TransactionDetailsModal({
           <DialogTitle className="text-xl font-extrabold tracking-tight truncate">Transaction Details</DialogTitle>
         </DialogHeader>
         <div className="px-6 pb-6 pt-2 min-w-0">
-          <TransactionDetails
-            transaction={transaction}
-            category={category}
-            wallet={wallet}
-            linkedWallet={linkedWallet}
-            categories={categories}
-          />
+          {children}
         </div>
       </DialogContent>
-
     </Dialog>
   )
 }
