@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache"
 import { getActiveRecurringRules } from "@/lib/queries/recurring"
 import { getBillInstances } from "@/lib/queries/bills"
 import { getCategories } from "@/lib/queries/categories"
@@ -19,16 +20,24 @@ interface UpcomingRecurringProps {
   className?: string
 }
 
+async function getStartOfTodayMs(): Promise<number> {
+  "use cache"
+  cacheLife("minutes")
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
 export async function UpcomingRecurring({ userId, className }: UpcomingRecurringProps) {
-  const [rules, billInstances, categories] = await Promise.all([
+  const [rules, billInstances, categories, todayMs] = await Promise.all([
     getActiveRecurringRules(userId),
     getBillInstances(),
-    getCategories(userId)
+    getCategories(userId),
+    getStartOfTodayMs(),
   ])
 
   const categoryMap = new Map(categories.map((c) => [c._id.toString(), c]))
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
+  const now = new Date(todayMs)
 
   // 1. Process Bill Instances
   // Filter for pending/overdue bill instances

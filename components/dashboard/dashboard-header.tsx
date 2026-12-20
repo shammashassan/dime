@@ -1,5 +1,12 @@
 import { format } from "date-fns"
+import { cacheLife } from "next/cache"
 import { Calendar } from "lucide-react"
+
+async function getFormattedToday(): Promise<string> {
+  "use cache"
+  cacheLife("hours")
+  return format(new Date(), "EEEE, MMMM d, yyyy")
+}
 
 export interface DashboardHeaderProps {
   userName: string
@@ -7,8 +14,8 @@ export interface DashboardHeaderProps {
   isOrganization?: boolean
 }
 
-export function DashboardHeader({ userName, scopeName, isOrganization }: DashboardHeaderProps) {
-  const todayFormatted = format(new Date(), "EEEE, MMMM d, yyyy")
+export async function DashboardHeader({ userName, scopeName, isOrganization }: DashboardHeaderProps) {
+  const todayFormatted = await getFormattedToday()
 
   return (
     <header className="flex flex-col gap-2 border-b border-border/60 pb-5 md:flex-row md:items-end md:justify-between">
